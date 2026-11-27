@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PPTER 工作台 · 网页版 PPT 编辑器</title>
+<link rel="icon" type="image/png" href="logo-mark.png" />
+<!-- 样式：styles/ 目录按层叠顺序拆分，顺序不可随意调整 -->
+<link rel="stylesheet" href="styles/tokens.css" />
+<link rel="stylesheet" href="styles/fonts.css" />
+<link rel="stylesheet" href="styles/base.css" />
+<link rel="stylesheet" href="styles/dropdown.css" />
+<link rel="stylesheet" href="styles/shell.css" />
+<link rel="stylesheet" href="styles/workspace.css" />
+<link rel="stylesheet" href="styles/settings.css" />
+<link rel="stylesheet" href="styles/propsbar.css" />
+<link rel="stylesheet" href="styles/ai-panel.css" />
+<link rel="stylesheet" href="styles/agent-card.css" />
+<link rel="stylesheet" href="styles/ai-input.css" />
+<link rel="stylesheet" href="styles/presenter.css" />
+<link rel="stylesheet" href="styles/toast.css" />
+<link rel="stylesheet" href="styles/onboarding.css" />
+<!-- 本地第三方库：PPTX 解析与打包（离线可用；JSZip MIT / PptxGenJS MIT） -->
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pptxgen.bundle.js"></script>
+<!-- 脚本：ES Module 入口；请通过本地服务器打开（node tools/serve.js） -->
+<script type="module" src="js/app/main.js"></script>
+
+</head>
+<body>
+
+<!-- ============ SVG 图标库 ============ -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 8v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.4 2.6L3 13"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M21 8v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6.4 2.6L21 13"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/></symbol>
+  <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 4.5-4.5 3.5 3.5 3-3L20 17"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5l-4-4L4 16z"/><path d="m13.5 5.5 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="2.4"/><circle cx="6.5" cy="17.5" r="2.4"/><path d="M8.6 8.2 19.5 17.5"/><path d="M8.6 15.8 19.5 6.5"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H6.5A2.5 2.5 0 0 0 4 7.5v11A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-11A2.5 2.5 0 0 0 17.5 5H15"/><rect x="9" y="3" width="6" height="4" rx="1.2"/></symbol>
+  <symbol id="i-caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-pptx" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="12.5" rx="2.2"/><path d="M8 20.5h8"/><path d="M12 16.5v4"/><path d="M8.5 7.5h3a2.1 2.1 0 0 1 0 4.2h-3z"/><path d="M8.5 7.5V13"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z" /><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></symbol>
+  <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v5M9.5 14.5h5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.9 2.3c-.8.5-1.4 1-1.4 1.9v.3"/><circle cx="12" cy="17.2" r="0.9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
+  <symbol id="i-align-center-h" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M6 18h12"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M7 18h13"/></symbol>
+  <symbol id="i-align-top" viewBox="0 0 24 24"><path d="M4 5h16M9 9v10M15 9v6"/></symbol>
+  <symbol id="i-align-middle-v" viewBox="0 0 24 24"><path d="M4 12h16M9 4v6M9 14v6M15 5v5M15 14v5"/></symbol>
+  <symbol id="i-align-bottom" viewBox="0 0 24 24"><path d="M4 19h16M9 5v10M15 9v6"/></symbol>
+  <symbol id="i-front" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" opacity=".28" stroke="none"/><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M4 10V5a1 1 0 0 1 1-1h5M20 14v5a1 1 0 0 1-1 1h-5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M4 10V5a1 1 0 0 1 1-1h5M20 14v5a1 1 0 0 1-1 1h-5" opacity=".45"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m4 11 8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-bg" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M4 16 20 6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4.5 12 20 4.5 16 20l-4.3-5.7z"/><path d="M11.7 14.3 20 4.5"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.7 4.8L17.5 9.5l-4.8 1.7L11 16l-1.7-4.8L4.5 9.5l4.8-1.7z"/><path d="M18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1.9z"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.4-2.9 7.7-7 9.5-4.1-1.8-7-5.1-7-9.5V6z"/><path d="m9 11.8 2 2 4-4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4"/><path d="M12 16h7"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 17l-5-9V3"/><path d="M7 14h10"/></symbol>
+  <!-- 品牌标识：官方 LOGO 单色化（继承 currentColor，可随选中态反白） -->
+  <symbol id="i-brand-deepseek" viewBox="0 0 24 24"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></symbol>
+  <symbol id="i-brand-openai" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+  <symbol id="i-brand-zhipu" viewBox="-2 -2 35.5 30.53"><path d="M16.5376 0.0307374L14.3326 3.13223C14.1617 3.37577 13.9331 3.57415 13.6667 3.71001C13.4004 3.84586 13.1045 3.91504 12.8048 3.9115H0.787598V0.015152H16.5376V0.0307374Z"/><path d="M31.5 0.0321655L12.6 26.5273H0L18.9 0.0321655H31.5Z"/><path d="M14.9624 26.5272L17.1832 23.4101C17.3564 23.1689 17.5856 22.9723 17.8513 22.8368C18.1171 22.7012 18.4119 22.6306 18.7109 22.6308H30.7124V26.5272H14.9624Z"/></symbol>
+  <symbol id="i-brand-kimi" viewBox="0 0 24 24"><path d="M21.765.351C22.998.351 24 1.353 24 2.586S22.998 4.82 21.765 4.82h-1.974c-.15 0-.26-.12-.26-.26V2.586A2.237 2.237 0 0 1 21.765.35M9.41 13.388l8.447-8.377c.16-.16.07-.471-.14-.471h-4.55s-.1.02-.14.06l-9.099 9.029c-.14.14-.35.02-.35-.21V4.81c0-.15-.1-.27-.221-.27H.22c-.12 0-.22.12-.22.27v18.57c0 .15.1.27.22.27h3.137c.12 0 .22-.12.22-.27v-3.79c0-.08.03-.16.08-.21l2.826-2.796c.07-.07.16-.08.241-.03l7.546 5.551a8.9 8.9 0 0 0 4.018 1.493c.12.01.23-.11.23-.27V19.76c0-.14-.08-.25-.19-.26a5.8 5.8 0 0 1-2.355-.942l-6.533-4.73c-.14-.09-.15-.32-.03-.441"/></symbol>
+  <symbol id="i-brand-siliconflow" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M22.956 6.521H12.522c-.577 0-1.044.468-1.044 1.044v3.13c0 .577-.466 1.044-1.043 1.044H1.044c-.577 0-1.044.467-1.044 1.044v4.174C0 17.533.467 18 1.044 18h10.434c.577 0 1.044-.467 1.044-1.043v-3.13c0-.578.466-1.044 1.043-1.044h9.391c.577 0 1.044-.467 1.044-1.044V7.565c0-.576-.467-1.044-1.044-1.044"/></symbol>
+  <symbol id="i-brand-volc" viewBox="0 0 24 24"><g fill-rule="evenodd"><path fill-opacity=".5" d="M7.29 5.36L3.148 21.737a.215.215 0 0 0 .203.261h8.29a.214.214 0 0 0 .215-.261L7.7 5.359a.214.214 0 0 0-.41 0z"/><path d="m4.553 16.18l-1.406 5.558a.214.214 0 0 0 .203.261h2.42h-4.551a.214.214 0 0 1-.214-.26l2.275-8.961a.214.214 0 0 1 .409 0z" clip-rule="evenodd"/><path fill-opacity=".5" d="M14.44.15a.214.214 0 0 0-.41 0L8.366 21.739A.214.214 0 0 0 8.58 22H19.9a.214.214 0 0 0 .215-.261z"/><path d="M16.694 22h3.207a.215.215 0 0 0 .214-.262l-1.839-6.993l1.164-4.592a.214.214 0 0 1 .411 0l2.951 11.586a.214.214 0 0 1-.214.261z" clip-rule="evenodd"/><path d="M10.278 7.741L6.685 21.736a.214.214 0 0 0 .214.264h7.17a.216.216 0 0 0 .214-.166.2.2 0 0 0 0-.098L10.687 7.742a.214.214 0 0 0-.409 0z"/></g></symbol>
+  <symbol id="i-brand-aliyun" viewBox="0 0 24 24"><path d="M3.996 4.517h5.291L8.01 6.324 4.153 7.506a1.668 1.668 0 0 0-1.165 1.601v5.786a1.668 1.668 0 0 0 1.165 1.6l3.857 1.183 1.277 1.807H3.996A3.996 3.996 0 0 1 0 15.487V8.513a3.996 3.996 0 0 1 3.996-3.996m16.008 0h-5.291l1.277 1.807 3.857 1.182c.715.227 1.17.889 1.165 1.601v5.786a1.668 1.668 0 0 1-1.165 1.6l-3.857 1.183-1.277 1.807h5.291A3.996 3.996 0 0 0 24 15.487V8.513a3.996 3.996 0 0 0-3.996-3.996m-4.007 8.345H8.002v-1.804h7.995Z"/></symbol>
+  <symbol id="i-brand-tencent" viewBox="0 0 24 24"><g fill-rule="evenodd"><path d="M20.048 17.142c-.353.35-1.061.874-2.3.874h-7.605c2.3-2.186 4.245-4.023 4.422-4.198s.62-.612 1.061-.962c.885-.787 1.592-.874 2.211-.874.885 0 1.592.35 2.211.874 1.238 1.137 1.238 3.149 0 4.286m1.504-5.685a4.97 4.97 0 0 0-3.626-1.574c-1.238 0-2.3.437-3.273 1.137-.353.35-.884.7-1.326 1.224-.354.35-7.96 7.696-7.96 7.696.442.088.973.088 1.415.088h9.64c.708 0 1.238 0 1.769-.088a5.47 5.47 0 0 0 3.272-1.4c2.034-1.923 2.034-5.159.089-7.083"/><path d="M9.17 10.932c-.973-.7-1.946-1.05-3.095-1.05a4.97 4.97 0 0 0-3.626 1.575 5.054 5.054 0 0 0 .088 7.171c.884.787 1.769 1.225 2.83 1.312l2.034-1.924h-1.15c-1.15-.087-1.857-.437-2.299-.874a3.12 3.12 0 0 1-.088-4.373c.619-.612 1.326-.875 2.21-.875.531 0 1.327.088 2.123.875.354.35 1.327 1.05 1.68 1.4h.09l1.326-1.313v-.087c-.62-.612-1.592-1.4-2.123-1.837"/><path d="M18.456 8.745c-.972-2.623-3.537-4.46-6.456-4.46-3.449 0-6.19 2.536-6.721 5.685.265 0 .53-.088.884-.088s.796.088 1.15.088C7.755 7.783 9.7 6.21 12 6.21a4.9 4.9 0 0 1 4.422 2.798s.089.087.089 0c.619-.088 1.326-.263 1.945-.263q0 .132 0 0"/></g></symbol>
+</defs>
+</svg>
+
+<div class="app">
+  <!-- ==================== 顶部工具栏 ==================== -->
+  <header class="topbar">
+    <a class="brand" href="index.html" title="返回 PPTER 介绍页">
+      <img class="brand-logo" src="logo-mark.png" alt="PPTER" />
+    </a>
+
+    <a class="tb-home" href="index.html" title="返回 PPTER 介绍页">
+      <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>
+      <span>返回主页</span>
+    </a>
+
+    <div class="tb-divider"></div>
+
+    <div class="tb-group">
+      <button class="tb-btn" id="btnNew" title="新建演示">
+        <svg class="icon"><use href="#i-file-plus"/></svg>
+      </button>
+      <button class="tb-btn" id="btnImport" title="导入 PPTX / JSON 文件">
+        <svg class="icon"><use href="#i-upload"/></svg>
+      </button>
+      <button class="tb-btn" id="btnSave" title="保存到浏览器本地 (Ctrl+S)">
+        <svg class="icon"><use href="#i-save"/></svg>
+      </button>
+      <button class="tb-btn" id="btnExportJson" title="导出 JSON">
+        <svg class="icon"><use href="#i-download"/></svg>
+      </button>
+      <button class="tb-btn" id="btnExportPng" title="导出当前页 PNG">
+        <svg class="icon"><use href="#i-image"/></svg>
+      </button>
+      <button class="tb-btn" id="btnExportPptx" title="导出 PPTX（全部页面 · 每页 8K 图片）">
+        <svg class="icon"><use href="#i-pptx"/></svg>
+      </button>
+    </div>
+
+    <div class="tb-divider"></div>
+
+    <div class="tb-group">
+      <button class="tb-btn" id="btnUndo" title="撤销 (Ctrl+Z)">
+        <svg class="icon"><use href="#i-undo"/></svg>
+      </button>
+      <button class="tb-btn" id="btnRedo" title="重做 (Ctrl+Shift+Z)">
+        <svg class="icon"><use href="#i-redo"/></svg>
+      </button>
+    </div>
+
+    <div class="tb-divider"></div>
+
+    <div class="tb-group">
+      <button class="tb-btn" id="btnAddText" title="插入文本框 (T)">
+        <svg class="icon"><use href="#i-text"/></svg>
+        <span>文字</span>
+      </button>
+      <div class="dd" id="shapeDD">
+        <button class="tb-btn" id="btnShape" title="插入形状">
+          <svg class="icon"><use href="#i-shape"/></svg>
+          <span>形状</span>
+          <svg class="icon caret"><use href="#i-caret"/></svg>
+        </button>
+        <div class="dd-menu shape-menu" id="shapeMenu"></div>
+      </div>
+      <button class="tb-btn" id="btnAddImage" title="插入图片">
+        <svg class="icon"><use href="#i-image"/></svg>
+        <span>图片</span>
+      </button>
+    </div>
+
+    <div class="topbar-spacer"></div>
+
+    <button class="tb-btn" id="btnGuide" title="新手指引" aria-label="新手指引">
+      <svg class="icon"><use href="#i-help"/></svg>
+    </button>
+    <button class="btn btn-ghost" id="btnClearPage" title="清空当前页元素">
+      <svg class="icon"><use href="#i-refresh"/></svg>
+      <span>清空本页</span>
+    </button>
+    <button class="btn btn-primary" id="btnPresent" title="开始演示 (F5)">
+      <svg class="icon icon-fill"><use href="#i-play"/></svg>
+      <span>演示</span>
+    </button>
+  </header>
+
+  <!-- ==================== 属性条（原右侧面板移到页面上方） ==================== -->
+  <section class="propsbar">
+    <div class="props-scroll" id="propsBar"></div>
+    <div class="pb-tail">
+      <button class="pb-more" id="btnMoreProps" title="展开完整属性">
+        <svg class="icon"><use href="#i-more"/></svg>
+        <span>更多</span>
+      </button>
+    </div>
+    <div class="props-pop" id="propsPop"></div>
+  </section>
+
+  <!-- ==================== 工作区 ==================== -->
+  <div class="workspace">
+    <!-- 左侧幻灯片列表 -->
+    <aside class="panel-left">
+      <div class="panel-head">
+        <span class="panel-title">幻灯片</span>
+        <span class="panel-count" id="slideCount">1 / 1</span>
+      </div>
+      <div class="slide-list" id="slideList"></div>
+      <div class="panel-foot">
+        <button class="btn btn-ghost btn-block" id="btnAddSlide">
+          <svg class="icon"><use href="#i-plus"/></svg>
+          <span>新建幻灯片</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 中间画布 -->
+    <div class="stage-wrap">
+      <!-- 分页导航：画布 / 模型设置 -->
+      <div class="stage-tabs">
+        <button class="stage-tab on" data-tab="canvas">
+          <svg class="icon"><use href="#i-bg"/></svg>
+          <span>画布</span>
+        </button>
+        <button class="stage-tab" data-tab="settings">
+          <svg class="icon"><use href="#i-settings"/></svg>
+          <span>模型设置</span>
+          <span class="stage-tab-close" data-close-tab="settings" title="关闭模型设置">
+            <svg class="icon"><use href="#i-close"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <main class="stage" id="stage">
+        <div class="stage-inner" id="stageInner">
+          <div class="slide-wrap" id="slideWrap">
+            <div class="slide" id="slide">
+              <div class="slide-bg" id="slideBg"></div>
+              <div class="elements" id="elementsLayer"></div>
+              <div class="guides" id="guidesLayer"></div>
+              <div class="selection" id="selectionLayer"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- 设置页 -->
+      <div class="settings-page" id="settingsPage">
+        <aside class="settings-nav">
+          <div class="settings-nav-title">设置</div>
+          <button class="settings-nav-item" data-settings="account">
+            <svg class="icon"><use href="#i-user"/></svg><span>账号</span>
+          </button>
+          <button class="settings-nav-item" data-settings="usage">
+            <svg class="icon"><use href="#i-chart"/></svg><span>用量管理</span>
+          </button>
+          <button class="settings-nav-item" data-settings="general">
+            <svg class="icon"><use href="#i-settings"/></svg><span>通用</span>
+          </button>
+          <button class="settings-nav-item" data-settings="permission">
+            <svg class="icon"><use href="#i-shield"/></svg><span>权限审批</span>
+          </button>
+          <button class="settings-nav-item on" data-settings="model">
+            <svg class="icon"><use href="#i-sparkle"/></svg><span>模型</span>
+          </button>
+          <button class="settings-nav-item" data-settings="plugins">
+            <svg class="icon"><use href="#i-grid"/></svg><span>插件市场</span>
+          </button>
+          <button class="settings-nav-item" data-settings="mcp">
+            <svg class="icon"><use href="#i-plug"/></svg><span>MCP</span>
+          </button>
+          <button class="settings-nav-item" data-settings="skills">
+            <svg class="icon"><use href="#i-terminal"/></svg><span>技能与命令</span>
+          </button>
+          <button class="settings-nav-item" data-settings="beta">
+            <svg class="icon"><use href="#i-flask"/></svg><span>Beta</span>
+          </button>
+          <button class="settings-nav-item" data-settings="about">
+            <svg class="icon"><use href="#i-info"/></svg><span>关于 PPTER</span>
+          </button>
+        </aside>
+
+        <div class="settings-body">
+          <!-- 账号 -->
+          <section class="settings-section" data-section="account" hidden>
+            <h1 class="settings-title">账号</h1>
+            <p class="settings-desc">当前为本地工作区模式，无需登录。所有文稿与配置只保存在这台设备的浏览器里。</p>
+            <div class="settings-group-title">工作区信息</div>
+            <div class="settings-card">
+              <div class="settings-row"><span>模式</span><span class="settings-value">本地浏览器</span></div>
+              <div class="settings-row"><span>自动保存</span><span class="settings-value" id="accountAutosave">已开启</span></div>
+              <div class="settings-row"><span>存储占用</span><span class="settings-value" id="accountStorage">—</span></div>
+              <div class="settings-row"><span>最近保存</span><span class="settings-value" id="accountSavedAt">—</span></div>
+            </div>
+            <div class="settings-actions">
+              <button class="settings-btn ghost" id="accountExport">导出当前文稿</button>
+            </div>
+          </section>
+
+          <!-- 用量管理 -->
+          <section class="settings-section" data-section="usage" hidden>
+            <h1 class="settings-title">用量管理</h1>
+            <p class="settings-desc">当前文稿的内容规模与画布规格。</p>
+            <div class="settings-card">
+              <div class="settings-row"><span>画布尺寸</span><span class="settings-value">1280 × 720 px · 16:9</span></div>
+              <div class="settings-row"><span>幻灯片</span><span class="settings-value" id="usageSlides">—</span></div>
+              <div class="settings-row"><span>元素总数</span><span class="settings-value" id="usageElements">—</span></div>
+              <div class="settings-row"><span>图片数量</span><span class="settings-value" id="usageImages">—</span></div>
+              <div class="settings-row"><span>AI 对话</span><span class="settings-value" id="usageMessages">—</span></div>
+            </div>
+          </section>
+
+          <!-- 通用 -->
+          <section class="settings-section" data-section="general" hidden>
+            <h1 class="settings-title">通用</h1>
+            <p class="settings-desc">调整编辑器的常用行为，设置会自动保存在本机。</p>
+            <div class="settings-card">
+              <div class="settings-row">
+                <span>拖动吸附对齐</span>
+                <label class="switch"><input type="checkbox" id="optSnap" checked /><span class="track"></span></label>
+              </div>
+              <div class="settings-row">
+                <span>自动保存到本地</span>
+                <label class="switch"><input type="checkbox" id="optAutosave" checked /><span class="track"></span></label>
+              </div>
+              <div class="settings-row">
+                <span>PNG 导出倍率</span>
+                <div class="cs cs--settings" data-cs>
+                  <input type="hidden" id="optPngScale" value="2" />
+                  <button type="button" class="cs-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="PNG 导出倍率">
+                    <span class="cs-text">2×</span>
+                    <svg class="icon cs-caret"><use href="#i-caret"/></svg>
+                  </button>
+                  <div class="cs-menu" role="listbox" hidden>
+                    <button type="button" class="cs-opt" role="option" aria-selected="false" data-value="1">
+                      <span class="cs-opt-label">1×</span>
+                      <svg class="icon cs-check"><use href="#i-check"/></svg>
+                    </button>
+                    <button type="button" class="cs-opt on" role="option" aria-selected="true" data-value="2">
+                      <span class="cs-opt-label">2×</span>
+                      <svg class="icon cs-check"><use href="#i-check"/></svg>
+                    </button>
+                    <button type="button" class="cs-opt" role="option" aria-selected="false" data-value="3">
+                      <span class="cs-opt-label">3×</span>
+                      <svg class="icon cs-check"><use href="#i-check"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="settings-hint">关闭吸附后，拖动元素将不再自动对齐画布或其他元素。</p>
+          </section>
+
+          <!-- 权限审批 -->
+          <section class="settings-section" data-section="permission" hidden>
+            <h1 class="settings-title">权限审批</h1>
+            <p class="settings-desc">控制 AI 助手执行破坏性操作前是否需要确认。</p>
+            <div class="settings-card">
+              <div class="settings-row">
+                <span>删除类操作前确认</span>
+                <label class="switch"><input type="checkbox" id="optAiConfirm" checked /><span class="track"></span></label>
+              </div>
+            </div>
+            <p class="settings-hint">开启后，AI 执行「清空本页」「删除当前页」时会先弹窗询问。</p>
+          </section>
+
+          <!-- 模型 -->
+          <section class="settings-section" data-section="model">
+            <h1 class="settings-title">模型管理</h1>
+            <p class="settings-desc">配置 API Key 添加更多可用模型，预置模型默认使用稳定版本。</p>
+
+            <div class="model-toolbar">
+              <button class="model-add" id="modelAddBtn">
+                <svg class="icon"><use href="#i-plus"/></svg>
+                <span>添加模型</span>
+              </button>
+              <div class="model-toolbar-actions">
+                <button class="settings-btn ghost" id="modelLoadFileBtn" title="读取项目根目录的 ppter.config.json">读取本地配置</button>
+                <button class="settings-btn ghost" id="modelImportBtn">导入配置</button>
+                <button class="settings-btn ghost" id="modelExportBtn" title="导出包含 API Key 的本地配置文件">导出配置</button>
+                <input type="file" id="modelConfigInput" accept="application/json,.json" hidden />
+              </div>
+            </div>
+            <p class="settings-hint">可将导出的 ppter.config.json 放到项目根目录，首次打开或点击「读取本地配置」即可载入。文件包含 API Key，请勿上传或分享。</p>
+
+            <div class="model-table">
+              <div class="model-thead">
+                <span class="col-name">模型</span>
+                <span class="col-vendor">服务商</span>
+                <span class="col-op">操作</span>
+              </div>
+
+              <div class="model-group" id="modelGroupBuiltin">
+                <button class="model-group-head" data-group="builtin">
+                  <svg class="icon caret"><use href="#i-caret"/></svg>
+                  <span>内置</span>
+                </button>
+                <div class="model-group-body" id="modelBuiltinList"></div>
+              </div>
+
+              <div class="model-group" id="modelGroupCustom">
+                <button class="model-group-head" data-group="custom">
+                  <svg class="icon caret"><use href="#i-caret"/></svg>
+                  <span>自定义</span>
+                </button>
+                <div class="model-group-body" id="modelCustomList"></div>
+              </div>
+            </div>
+
+            <div class="settings-status" id="settingsStatus">
+              <span class="dot"></span>
+              <span class="text">未接入模型 · 当前使用内置指令</span>
+            </div>
+          </section>
+
+          <!-- 插件市场 -->
+
+          <section class="settings-section" data-section="plugins" hidden>
+            <h1 class="settings-title">插件市场</h1>
+            <p class="settings-desc">为编辑器扩展更多能力，以下插件正在规划中。</p>
+            <div class="settings-plugin-list">
+              <div class="settings-plugin">
+                <span class="settings-plugin-icon"><svg class="icon"><use href="#i-grid"/></svg></span>
+                <div class="settings-plugin-main">
+                  <div class="settings-plugin-name">图标与素材库</div>
+                  <div class="settings-plugin-desc">插入常用图标、图形与矢量素材</div>
+                </div>
+                <button disabled>即将上线</button>
+              </div>
+              <div class="settings-plugin">
+                <span class="settings-plugin-icon"><svg class="icon"><use href="#i-chart"/></svg></span>
+                <div class="settings-plugin-main">
+                  <div class="settings-plugin-name">图表生成</div>
+                  <div class="settings-plugin-desc">用数据快速生成柱状图、折线图与饼图</div>
+                </div>
+                <button disabled>即将上线</button>
+              </div>
+              <div class="settings-plugin">
+                <span class="settings-plugin-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
+                <div class="settings-plugin-main">
+                  <div class="settings-plugin-name">模板市场</div>
+                  <div class="settings-plugin-desc">一键套用封面、目录与内容页模板</div>
+                </div>
+                <button disabled>即将上线</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- MCP -->
+          <section class="settings-section" data-section="mcp" hidden>
+            <h1 class="settings-title">MCP</h1>
+            <p class="settings-desc">通过 MCP（Model Context Protocol）把外部工具接入 AI 助手，让它能读取素材库、生成图表等。</p>
+            <div class="settings-card">
+              <div class="settings-row"><span>已连接服务</span><span class="settings-value">0 个</span></div>
+              <div class="settings-row"><span>运行状态</span><span class="settings-badge">未启用</span></div>
+            </div>
+            <div class="settings-actions">
+              <button class="settings-btn ghost" disabled>添加 MCP 服务</button>
+            </div>
+            <p class="settings-hint">MCP 能力将在后续版本开放，敬请期待。</p>
+          </section>
+
+          <!-- 技能与命令 -->
+          <section class="settings-section" data-section="skills" hidden>
+            <h1 class="settings-title">技能与命令</h1>
+            <p class="settings-desc">AI 助手内置的指令集，在对话框中输入关键词即可触发。</p>
+            <div class="settings-skill-grid">
+              <div class="settings-skill"><code>新增一页</code><span>在当前页之后插入空白幻灯片</span></div>
+              <div class="settings-skill"><code>复制这一页</code><span>复制当前幻灯片到下一页</span></div>
+              <div class="settings-skill"><code>删除这一页</code><span>删除当前幻灯片</span></div>
+              <div class="settings-skill"><code>深色背景</code><span>把当前页背景换成深色渐变</span></div>
+              <div class="settings-skill"><code>白色背景</code><span>把当前页背景换成纯白</span></div>
+              <div class="settings-skill"><code>灰色背景</code><span>把当前页背景换成浅灰</span></div>
+              <div class="settings-skill"><code>插入标题</code><span>插入大号标题文本框</span></div>
+              <div class="settings-skill"><code>插入矩形</code><span>插入一个矩形形状</span></div>
+              <div class="settings-skill"><code>元素居中</code><span>把选中元素水平垂直居中</span></div>
+              <div class="settings-skill"><code>清空本页</code><span>移除当前页所有元素</span></div>
+              <div class="settings-skill"><code>开始演示</code><span>进入全屏演示模式</span></div>
+              <div class="settings-skill"><code>导出 PNG</code><span>导出当前页为图片</span></div>
+            </div>
+          </section>
+
+          <!-- Beta -->
+          <section class="settings-section" data-section="beta" hidden>
+            <h1 class="settings-title">Beta</h1>
+            <p class="settings-desc">这些功能仍在打磨中，欢迎试用。</p>
+            <div class="settings-card">
+              <div class="settings-row"><span>AI 对话面板</span><span class="settings-badge live">Beta</span></div>
+              <div class="settings-row"><span>多模型接入</span><span class="settings-badge live">Beta</span></div>
+              <div class="settings-row"><span>附件分析与上下文</span><span class="settings-badge live">Beta</span></div>
+              <div class="settings-row"><span>MCP 工具扩展</span><span class="settings-badge">规划中</span></div>
+            </div>
+          </section>
+
+          <!-- 关于 -->
+          <section class="settings-section" data-section="about" hidden>
+            <h1 class="settings-title">关于 PPTER</h1>
+            <p class="settings-desc">一个纯前端实现的网页版 PPT 编辑器，所有内容都在浏览器本地运行，无需安装任何软件。</p>
+            <div class="settings-card">
+              <div class="settings-row"><span>版本</span><span class="settings-value">v1.0 Beta</span></div>
+              <div class="settings-row"><span>技术栈</span><span class="settings-value">HTML · CSS · 原生 JavaScript</span></div>
+              <div class="settings-row"><span>数据存储</span><span class="settings-value">浏览器本地存储</span></div>
+            </div>
+            <div class="settings-group-title">常用快捷键</div>
+            <div class="settings-card">
+              <div class="settings-row"><span>撤销 / 重做</span><span class="settings-value">Ctrl+Z / Ctrl+Shift+Z</span></div>
+              <div class="settings-row"><span>复制 / 粘贴 / 快速复制</span><span class="settings-value">Ctrl+C / V / D</span></div>
+              <div class="settings-row"><span>编辑文本</span><span class="settings-value">双击文本</span></div>
+              <div class="settings-row"><span>开始演示</span><span class="settings-value">F5</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 添加 / 编辑模型弹窗 -->
+      <div class="model-modal" id="modelModal">
+        <div class="model-modal-card">
+          <div class="model-modal-head">
+            <button class="model-modal-back" id="modelBack" hidden>
+              <svg class="icon"><use href="#i-caret"/></svg>
+            </button>
+            <span class="model-modal-title" id="modelModalTitle">添加模型</span>
+            <button class="model-modal-close" id="modelClose">
+              <svg class="icon"><use href="#i-close"/></svg>
+            </button>
+          </div>
+
+          <div class="model-modal-body">
+            <!-- 视图一：选择服务商 -->
+            <div id="modelProviderView">
+              <button class="model-provider-row" id="modelCustomEntry">
+                <span class="model-logo big"><svg class="icon"><use href="#i-grid"/></svg></span>
+                <span class="model-provider-name">自定义模型</span>
+                <svg class="icon arrow"><use href="#i-caret"/></svg>
+              </button>
+              <div class="model-provider-grid" id="modelProviderGrid"></div>
+            </div>
+
+            <!-- 视图二：自定义模型表单 -->
+            <div id="modelFormView" hidden>
+              <div class="model-field">
+                <label>API 格式</label>
+                <div class="cs cs--block" data-cs>
+                  <input type="hidden" id="modelApiFormat" value="openai" />
+                  <button type="button" class="cs-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="API 格式">
+                    <span class="cs-text">OpenAI Chat Completions 格式</span>
+                    <svg class="icon cs-caret"><use href="#i-caret"/></svg>
+                  </button>
+                  <div class="cs-menu" role="listbox" hidden>
+                    <button type="button" class="cs-opt on" role="option" aria-selected="true" data-value="openai">
+                      <span class="cs-opt-label">OpenAI Chat Completions 格式</span>
+                      <svg class="icon cs-check"><use href="#i-check"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="model-field">
+                <label><em>*</em>自定义请求地址</label>
+                <p class="model-hint">请填写兼容 OpenAI API 的服务端点地址，不要以斜杠结尾。</p>
+                <input class="model-input" id="modelBaseUrlInput" type="text" placeholder="例如 https://api.openai.com/v1" />
+              </div>
+
+              <div class="model-field">
+                <label><em>*</em>模型 ID</label>
+                <p class="model-hint">请填写供应商文档中的完整模型 ID，例如 DeepSeek 官方为 deepseek-flash；填错会返回 400 / 404。</p>
+                <input class="model-input" id="modelIdInput" type="text" placeholder="例如 deepseek-flash" />
+              </div>
+
+              <div class="model-field">
+                <label>模型展示名称</label>
+                <p class="model-hint">在模型列表中展示的名称，未设置时默认显示模型 ID。</p>
+                <input class="model-input" id="modelNameInput" type="text" placeholder="请输入模型展示名称" maxlength="64" />
+              </div>
+
+              <div class="model-field">
+                <label><em>*</em>API 密钥</label>
+                <input class="model-input" id="modelKeyInput" type="password" placeholder="请输入 API Key" />
+              </div>
+
+              <div class="model-field model-switch-row">
+                <div class="model-switch-main">
+                  <label>联网搜索工具</label>
+                  <p class="model-hint">声明 deepseek_web_search，让模型自行搜索网页或图片。DeepSeek 官方仅 deepseek-flash 支持，搜索可能产生额外费用。</p>
+                </div>
+                <label class="switch sm">
+                  <input type="checkbox" id="modelWebSearch" />
+                  <span class="track"></span>
+                </label>
+              </div>
+
+              <p class="model-test-status" id="modelTestStatus" hidden></p>
+
+              <div class="model-form-foot">
+                <span class="model-foot-tip">
+                  <svg class="icon"><use href="#i-info"/></svg>
+                  配置仅保存在本机浏览器
+                </span>
+                <div class="model-foot-actions">
+                  <button class="settings-btn ghost" id="modelTestBtn">测试连接</button>
+                  <button class="settings-btn ghost" id="modelFormReset">重置</button>
+                  <button class="settings-btn primary" id="modelFormSave">添加模型</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="zoom-bar" id="zoomBar">
+        <button class="zoom-btn" id="btnZoomOut" title="缩小">
+          <svg class="icon"><use href="#i-minus"/></svg>
+        </button>
+        <span class="zoom-value" id="zoomValue" title="点击恢复为适应窗口">100%</span>
+        <button class="zoom-btn" id="btnZoomIn" title="放大">
+          <svg class="icon"><use href="#i-plus"/></svg>
+        </button>
+        <button class="zoom-btn" id="btnZoomFit" title="适应窗口">
+          <svg class="icon"><use href="#i-fit"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 右侧：AI 交互对话面板 -->
+    <aside class="panel-ai">
+      <div class="ai-head">
+        <svg class="ai-logotype" viewBox="0 0 112 25" role="img" aria-label="PPTER">
+          <path d="M3 22 V3 H11 A6.5 6.5 0 0 1 11 16 H3
+                   M25 22 V3 H33 A6.5 6.5 0 0 1 33 16 H25
+                   M46 3 H64 M55 3 V22
+                   M87 3 H71 V22 H87 M71 12 H83
+                   M94 22 V3 H102 A6.5 6.5 0 0 1 102 16 H94 M102 16 L109 22" />
+        </svg>
+        <div class="ai-head-actions">
+          <button class="ai-memory-btn" id="btnAiMemory" title="查看修改记忆">记忆</button>
+          <button class="ai-icon-btn" id="btnAiNew" title="新对话">
+            <svg class="icon"><use href="#i-plus"/></svg>
+          </button>
+          <button class="ai-icon-btn" id="btnAiConfig" title="模型设置">
+            <svg class="icon"><use href="#i-settings"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="ai-config" id="aiConfig">
+        <div class="ai-field">
+          <label>API 地址</label>
+          <input id="aiBaseUrl" type="text" placeholder="https://api.openai.com/v1" />
+        </div>
+        <div class="ai-field">
+          <label>API Key</label>
+          <input id="aiKey" type="password" placeholder="sk-..." />
+        </div>
+        <div class="ai-field">
+          <label>模型</label>
+          <input id="aiModel" type="text" placeholder="gpt-4o-mini" />
+        </div>
+        <div class="ai-config-actions">
+          <button class="ai-btn" id="btnAiSave">保存配置</button>
+          <button class="ai-btn ghost" id="btnAiClear">清除</button>
+        </div>
+        <p class="ai-tip">配置仅保存在本机浏览器；不配置时使用内置指令助手。</p>
+      </div>
+
+      <div class="ai-scroll" id="aiScroll">
+        <div class="ai-welcome" id="aiWelcome">
+          <div class="ai-welcome-brand">
+            <img class="ai-welcome-logo" src="logo-mark.png" alt="PPTER" />
+            <span class="ai-welcome-name">Agent</span>
+          </div>
+          <p class="ai-welcome-slogan">让Code编码去改变你的PPT</p>
+        </div>
+        <div class="ai-messages" id="aiMessages"></div>
+      </div>
+
+      <div class="ai-composer">
+        <div class="ai-attach-list" id="aiAttachList"></div>
+        <div class="ai-input-card">
+          <textarea id="aiInput" rows="1" placeholder="描述你想做的修改，例如：换成深色背景"></textarea>
+          <div class="ai-input-tools">
+            <div class="ai-tools-left">
+              <button class="ai-plus-btn" id="btnAiAttach" title="上传图片或文件">
+                <svg class="icon"><use href="#i-plus"/></svg>
+              </button>
+              <button class="ai-model-btn" id="btnAiModel" title="选择模型">
+                <span class="ai-model-dot" id="aiModelDot"></span>
+                <span id="aiModelLabel">模型选择</span>
+                <svg class="icon caret"><use href="#i-caret"/></svg>
+              </button>
+            </div>
+            <div class="ai-send-wrap">
+              <span class="ai-kbd">Enter</span>
+              <button class="ai-send" id="btnAiSend" title="发送" disabled>
+                <svg class="icon"><use href="#i-arrow-up"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="ai-footnote" id="aiFootnote">未接入模型 · 使用内置指令</p>
+
+        <!-- 模型选择弹窗 -->
+        <div class="ai-model-pop" id="aiModelPop">
+          <div class="ai-model-pop-head">
+            <span class="ai-model-pop-title">模型选择</span>
+            <span class="ai-model-pop-sub">配置仅保存在本机</span>
+          </div>
+          <div class="ai-model-group">内置模型</div>
+          <div class="ai-model-list" id="aiModelList"></div>
+          <div class="ai-model-pop-foot">
+            <button class="ai-model-add" id="btnAiAddModel">
+              <svg class="icon"><use href="#i-settings"/></svg>
+              自定义添加模型
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== 缩略图右键菜单 ==================== -->
+  <div class="ctx-menu" id="thumbCtxMenu">
+    <div class="ctx-toolbar">
+      <button data-ctx-act="new" title="新建幻灯片"><svg class="icon"><use href="#i-plus"/></svg></button>
+      <button data-ctx-act="dup" title="复制幻灯片"><svg class="icon"><use href="#i-copy"/></svg></button>
+      <button data-ctx-act="del" title="删除幻灯片"><svg class="icon"><use href="#i-trash"/></svg></button>
+      <span class="ctx-tool-sep"></span>
+      <button class="ctx-up" data-ctx-act="up" title="上移一页"><svg class="icon"><use href="#i-caret"/></svg></button>
+      <button data-ctx-act="down" title="下移一页"><svg class="icon"><use href="#i-caret"/></svg></button>
+      <button data-ctx-act="png" title="导出本页 PNG"><svg class="icon"><use href="#i-download"/></svg></button>
+    </div>
+    <button class="ctx-item" data-ctx-act="new"><svg class="icon"><use href="#i-file"/></svg><span>新建幻灯片</span><em>N</em></button>
+    <button class="ctx-item" data-ctx-act="dup"><svg class="icon"><use href="#i-copy"/></svg><span>复制幻灯片</span><em>D</em></button>
+    <button class="ctx-item danger" data-ctx-act="del"><svg class="icon"><use href="#i-trash"/></svg><span>删除幻灯片</span><em>Delete</em></button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-ctx-act="up"><svg class="icon ctx-up"><use href="#i-caret"/></svg><span>上移一页</span></button>
+    <button class="ctx-item" data-ctx-act="down"><svg class="icon"><use href="#i-caret"/></svg><span>下移一页</span></button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-ctx-act="bg-white"><svg class="icon"><use href="#i-bg"/></svg><span>设为白色背景</span></button>
+    <button class="ctx-item" data-ctx-act="bg-dark"><svg class="icon"><use href="#i-bg"/></svg><span>设为深色背景</span></button>
+    <button class="ctx-item" data-ctx-act="bg-gray"><svg class="icon"><use href="#i-bg"/></svg><span>设为浅灰背景</span></button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-ctx-act="png"><svg class="icon"><use href="#i-download"/></svg><span>导出本页 PNG</span></button>
+  </div>
+
+  <!-- ==================== 元素右键菜单 ==================== -->
+  <div class="ctx-menu" id="elCtxMenu">
+    <div class="ctx-toolbar">
+      <button data-el-act="cut" title="剪切"><svg class="icon"><use href="#i-cut"/></svg></button>
+      <button data-el-act="copy" title="复制"><svg class="icon"><use href="#i-copy"/></svg></button>
+      <button data-el-act="paste" title="粘贴"><svg class="icon"><use href="#i-paste"/></svg></button>
+      <span class="ctx-tool-sep"></span>
+      <button data-el-act="arrange-front" title="置于顶层"><svg class="icon"><use href="#i-front"/></svg></button>
+      <button data-el-act="arrange-back" title="置于底层"><svg class="icon"><use href="#i-back"/></svg></button>
+      <button data-el-act="delete" title="删除"><svg class="icon"><use href="#i-trash"/></svg></button>
+    </div>
+    <button class="ctx-item" data-el-act="duplicate"><svg class="icon"><use href="#i-copy"/></svg><span>复制元素</span><em>Ctrl+D</em></button>
+    <button class="ctx-item danger" data-el-act="delete"><svg class="icon"><use href="#i-trash"/></svg><span>删除元素</span><em>Delete</em></button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-el-act="arrange-front"><svg class="icon"><use href="#i-front"/></svg><span>置于顶层</span></button>
+    <button class="ctx-item" data-el-act="arrange-up"><svg class="icon ctx-up"><use href="#i-caret"/></svg><span>上移一层</span></button>
+    <button class="ctx-item" data-el-act="arrange-down"><svg class="icon"><use href="#i-caret"/></svg><span>下移一层</span></button>
+    <button class="ctx-item" data-el-act="arrange-back"><svg class="icon"><use href="#i-back"/></svg><span>置于底层</span></button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-el-act="align-center-h"><svg class="icon"><use href="#i-align-center-h"/></svg><span>水平居中</span></button>
+    <button class="ctx-item" data-el-act="align-middle-v"><svg class="icon"><use href="#i-align-middle-v"/></svg><span>垂直居中</span></button>
+    <div class="ctx-sep" data-el-sep="type"></div>
+    <button class="ctx-item" data-el-act="edit-text" hidden><svg class="icon"><use href="#i-text"/></svg><span>编辑文字</span><em>双击</em></button>
+    <button class="ctx-item" data-el-act="replace-image" hidden><svg class="icon"><use href="#i-image"/></svg><span>替换图片</span></button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-el-act="export-png"><svg class="icon"><use href="#i-download"/></svg><span>导出本页 PNG</span></button>
+  </div>
+
+  <!-- ==================== 状态栏 ==================== -->
+  <footer class="statusbar">
+    <div class="status-left">
+      <span class="status-dot"></span>
+      <span id="statusHint">双击文本可直接编辑 · 拖动元素自动吸附对齐</span>
+    </div>
+    <div class="status-right">
+      <span id="statusElems">0 个元素</span>
+      <span class="status-sep"></span>
+      <span id="statusSave">自动保存已开启</span>
+      <span class="status-sep"></span>
+      <span id="statusZoom">100%</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ==================== 演示模式 ==================== -->
+<div class="presenter" id="presenter">
+  <div class="presenter-stage" id="presenterStage"></div>
+  <div class="presenter-zone prev" id="presenterPrev"></div>
+  <div class="presenter-zone next" id="presenterNext"></div>
+  <div class="presenter-ui">
+    <span class="presenter-page" id="presenterPage">1 / 1</span>
+    <button class="presenter-btn" id="btnPresentExit">退出 (Esc)</button>
+  </div>
+</div>
+
+<!-- ==================== 其他 ==================== -->
+<div class="toast-wrap" id="toastWrap"></div>
+<input type="file" id="fileInput" accept=".pptx,.json,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/json" hidden />
+<input type="file" id="imageInput" accept="image/*" hidden />
+<input type="file" id="bgImageInput" accept="image/*" hidden />
+<input type="file" id="aiFileInput" accept="image/*,.txt,.md,.json,.csv,.log" multiple hidden />
+
+</body>
+</html>

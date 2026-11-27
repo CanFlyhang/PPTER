@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>更新日志 · PPTER</title>
+<meta name="description" content="PPTER 更新日志：从 TRAE AI 全国大学生创造力大赛出发，2026 年 11 月完成开发并发布 V1.0.0 灰度测试版。" />
+<meta name="theme-color" content="#f7f8fb" />
+<link rel="icon" type="image/png" href="logo-mark.png" />
+<link rel="stylesheet" href="styles/landing.css" />
+<link rel="stylesheet" href="styles/changelog.css" />
+<script defer src="js/landing.js"></script>
+</head>
+<body class="landing">
+
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<!-- 本页用到的图标 -->
+<svg class="icon-sprite" aria-hidden="true">
+<defs>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 9V6.2A2.2 2.2 0 0 0 12.8 4H6.2A2.2 2.2 0 0 0 4 6.2v6.6C4 14 5 15 6.2 15H9"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.6"/><path d="m7.5 9 3 3-3 3"/><path d="M13 15h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+</defs>
+</svg>
+
+<!-- ==================== 顶部导航 ==================== -->
+<header class="site-header" id="siteHeader">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="PPTER 首页">
+      <img class="brand-logo" src="assets/landing/logo.png" alt="" width="38" height="38" />
+      <span class="brand-text">
+        <strong>PPTER</strong>
+        <small>Web PPT Agent</small>
+      </span>
+    </a>
+
+    <nav class="nav" id="siteNav" aria-label="主导航">
+      <a href="index.html#features">产品能力</a>
+      <a href="index.html#agents">Agent 群链</a>
+      <a href="index.html#beautify">美化模式</a>
+      <a href="index.html#start">上手方式</a>
+      <a href="docs/AGENT-CHAIN.md">文档</a>
+      <a class="is-active" href="changelog.html" aria-current="page">更新日志</a>
+      <a href="letter.html">致用户的一封信</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="btn btn-ghost" href="README.md">使用说明</a>
+      <a class="btn btn-dark" href="work.html">
+        打开工作台
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="打开导航菜单">
+        <svg class="icon icon-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+        <svg class="icon icon-close" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ==================== Hero ==================== -->
+  <section class="cl-hero">
+    <div class="wrap">
+      <p class="label">CHANGELOG</p>
+      <h1>更新日志</h1>
+      <p class="cl-lead">
+        从「TRAE AI 全国大学生创造力大赛」出发，PPTER 在 2026 年 11 月完成产品开发并发布上线。
+        这里记录每个版本的变化，以及灰度测试阶段的边界。
+      </p>
+      <div class="cl-hero-meta">
+        <span class="tag tag-blue">V1.0.0 · 灰度测试</span>
+        <span class="cl-date">2026-11-27 发布上线</span>
+      </div>
+      <div class="cl-hero-actions">
+        <a class="btn btn-dark" href="#v1">查看 V1.0.0<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-ghost" href="work.html">打开工作台</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 起点与状态 ==================== -->
+  <section class="section cl-story">
+    <div class="wrap cl-story-grid">
+      <article class="cl-story-card reveal">
+        <p class="label">ORIGIN</p>
+        <h2>从比赛作品开始</h2>
+        <p>
+          PPTER 的设计起点是「TRAE AI 全国大学生创造力大赛」。我们希望把 AI 的设计能力，
+          落到真正可编辑的页面上，而不是一张无法继续修改的图片。
+        </p>
+        <div class="cl-dates">
+          <div>
+            <b>2026.11.26</b>
+            <span>完成产品开发</span>
+          </div>
+          <div>
+            <b>2026.11.27</b>
+            <span>发布上线</span>
+          </div>
+        </div>
+      </article>
+
+      <aside class="cl-status-card reveal">
+        <span class="tag tag-pink">当前版本</span>
+        <strong>V1.0.0</strong>
+        <span class="cl-status-sub">灰度测试版</span>
+        <p>仅支持 DeepSeek 模型的 API 接入；其他模型接入会在后续版本逐步验证和开放。</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== 版本记录 ==================== -->
+  <section class="section cl-release" id="v1">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <div>
+          <p class="label">RELEASES</p>
+          <h2>版本记录</h2>
+        </div>
+        <p class="section-sub">按时间倒序记录。灰度测试期间，功能和模型支持会持续迭代。</p>
+      </header>
+
+      <div class="cl-timeline">
+        <article class="cl-version reveal">
+          <div class="cl-version-side">
+            <span class="cl-dot" aria-hidden="true"></span>
+            <time datetime="2026-11-27">2026-11-27</time>
+            <span>首个公开版本</span>
+          </div>
+          <div class="cl-version-card">
+            <div class="cl-version-head">
+              <h3>V1.0.0</h3>
+              <span class="tag tag-blue">灰度测试</span>
+              <span class="tag">2026-11-27 发布</span>
+            </div>
+            <p class="cl-version-lead">
+              PPTER 首个公开版本上线：一句话生成可编辑的页面，并把整份演示导出为 8K 图片版 PPTX。
+            </p>
+            <figure class="cl-demo">
+              <video controls playsinline preload="metadata" poster="assets/video/ppter-v1-demo-cover.png">
+                <source src="assets/video/ppter-v1-demo.mp4" type="video/mp4" />
+                当前浏览器不支持视频播放，<a href="assets/video/ppter-v1-demo.mp4">下载演示视频</a>。
+              </video>
+              <figcaption>V1.0.0 全流程演示（41 秒）：一句话生成 → 自由拖拽 → 就地编辑 → 撤销回退 → 一键演示。</figcaption>
+            </figure>
+            <ul class="cl-list">
+              <li>总控 Agent + 内容、素材、排版专家协作，方案评审通过后才落到原生元素。</li>
+              <li>原生可编辑画布、演示模式、PNG / JSON 导出与 PPTX 导入。</li>
+              <li>全部页面逐页渲染为 8K 图片，并打包成宽屏 PPTX。</li>
+              <li>删除守卫：需求中没有删除意图时，保留原有元素。</li>
+              <li>模型接入：仅支持 DeepSeek 模型的 API 接入。</li>
+            </ul>
+            <div class="cl-note">
+              <strong>灰度说明</strong>
+              <p>本版本用于小范围验证，暂不承诺生产级 SLA。PPTX 导入为基础版式还原，图表、表格、SmartArt、动画与母版装饰元素暂不导入；其他模型预设仅作预览，不作为 V1.0.0 的正式支持范围。</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="cl-version cl-version-next reveal">
+          <div class="cl-version-side">
+            <span class="cl-dot" aria-hidden="true"></span>
+            <time>接下来</time>
+            <span>持续迭代</span>
+          </div>
+          <div class="cl-version-card cl-next">
+            <h3>更多版本正在路上</h3>
+            <p>模型接入、PPTX 还原度与协作能力会继续完善。正式版本信息以更新日志为准。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CTA ==================== -->
+  <section class="section cta-section">
+    <div class="wrap">
+      <div class="cta-panel reveal">
+        <div class="cta-copy">
+          <p class="label">START NOW</p>
+          <h2>现在，试着说一句话</h2>
+          <p>打开工作台，配置 DeepSeek API Key，从一个主题开始。V1.0.0 为灰度测试版，欢迎反馈问题与建议。</p>
+          <div class="cta-actions">
+            <a class="btn btn-dark" href="work.html">打开工作台<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-ghost" href="index.html">回到首页</a>
+          </div>
+        </div>
+        <img class="cta-mascots" src="assets/landing/partner.webp" alt="PPTER 吉祥物合照" width="1120" height="1031" loading="lazy" />
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== 页脚 ==================== -->
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="assets/landing/logo.png" alt="" width="34" height="34" />
+        <span class="brand-text"><strong>PPTER</strong><small>Web PPT Agent</small></span>
+      </a>
+      <p>把想法直接变成可编辑的页面。纯前端、本地优先。</p>
+    </div>
+    <nav class="footer-col" aria-label="产品链接">
+      <b>产品</b>
+      <a href="index.html#features">产品能力</a>
+      <a href="index.html#agents">Agent 群链</a>
+      <a href="index.html#beautify">美化模式</a>
+      <a href="work.html">打开工作台</a>
+      <a href="changelog.html">更新日志</a>
+      <a href="letter.html">致用户的一封信</a>
+    </nav>
+    <nav class="footer-col" aria-label="文档链接">
+      <b>文档</b>
+      <a href="README.md">使用说明</a>
+      <a href="docs/ARCHITECTURE.md">架构说明</a>
+      <a href="docs/AGENT-CHAIN.md">Agent 群链</a>
+      <a href="docs/CONFIGURATION.md">配置与存储</a>
+    </nav>
+    <div class="footer-col">
+      <b>本地运行</b>
+      <span class="footer-note">在项目目录执行：</span>
+      <div class="cmd cmd-small">
+        <code>node tools/serve.js</code>
+        <button class="copy-btn" type="button" data-copy="node tools/serve.js" aria-label="复制启动命令">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
+        </button>
+      </div>
+      <span class="footer-note">默认地址 127.0.0.1:5178</span>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© <span id="year">2026</span> PPTER · 网页版 PPT Agent</span>
+    <span>V1.0.0 · 灰度测试 · 本地优先</span>
+  </div>
+</footer>
+
+</body>
+</html>

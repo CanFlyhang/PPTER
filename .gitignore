@@ -1,0 +1,31 @@
+# 本地模型配置与密钥
+ppter.config.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 项目依赖
+node_modules/
+
+# 编辑器与本地工作区
+.vscode/
+.idea/
+.trae/
+.trae-html-share-packages
+
+# 备份、截图与运行日志
+.backup/
+.screenshots/
+*.log
+*.tmp
+
+# 可重新生成的导出文件
+demo-video/out/
+demo-video/public/capture/workbench.webm
+poster-16K.png
+
+# 操作系统文件
+.DS_Store
+Thumbs.db

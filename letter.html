@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>致用户的一封信 · PPTER</title>
+<meta name="description" content="PPTER 第一代作者 CanFlyhang 写给用户的一封信：从比赛、AI 浪潮到 PPTER 的诞生。" />
+<meta name="theme-color" content="#f7f8fb" />
+<link rel="icon" type="image/png" href="logo-mark.png" />
+<link rel="stylesheet" href="styles/landing.css" />
+<link rel="stylesheet" href="styles/letter.css" />
+<script defer src="js/landing.js"></script>
+</head>
+<body class="landing">
+
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<!-- 本页用到的图标 -->
+<svg class="icon-sprite" aria-hidden="true">
+<defs>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 9V6.2A2.2 2.2 0 0 0 12.8 4H6.2A2.2 2.2 0 0 0 4 6.2v6.6C4 14 5 15 6.2 15H9"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.6"/><path d="m7.5 9 3 3-3 3"/><path d="M13 15h4"/></symbol>
+</defs>
+</svg>
+
+<!-- ==================== 顶部导航 ==================== -->
+<header class="site-header" id="siteHeader">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="PPTER 首页">
+      <img class="brand-logo" src="assets/landing/logo.png" alt="" width="38" height="38" />
+      <span class="brand-text">
+        <strong>PPTER</strong>
+        <small>Web PPT Agent</small>
+      </span>
+    </a>
+
+    <nav class="nav" id="siteNav" aria-label="主导航">
+      <a href="index.html#features">产品能力</a>
+      <a href="index.html#agents">Agent 群链</a>
+      <a href="index.html#beautify">美化模式</a>
+      <a href="index.html#start">上手方式</a>
+      <a href="docs/AGENT-CHAIN.md">文档</a>
+      <a href="changelog.html">更新日志</a>
+      <a class="is-active" href="letter.html" aria-current="page">致用户的一封信</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="btn btn-ghost" href="README.md">使用说明</a>
+      <a class="btn btn-dark" href="work.html">
+        打开工作台
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="打开导航菜单">
+        <svg class="icon icon-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+        <svg class="icon icon-close" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ==================== Hero ==================== -->
+  <section class="letter-hero">
+    <div class="wrap">
+      <p class="label">A LETTER TO USERS</p>
+      <h1>致用户的一封信</h1>
+      <p class="letter-meta">CanFlyhang · PPTER 第一代作者 · 2026 年 11 月 27 日</p>
+      <div class="letter-hero-tags">
+        <span class="tag tag-blue">从比赛出发</span>
+        <span class="tag">约 3 分钟阅读</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 信件 ==================== -->
+  <section class="section letter-section">
+    <div class="wrap letter-layout">
+      <article class="letter-paper reveal">
+        <div class="letter-paper-top">
+          <span class="letter-stamp">PPTER · LETTER 001</span>
+          <span class="letter-date">2026.11.27</span>
+        </div>
+
+        <div class="letter-body">
+          <p class="letter-greeting">大家好，</p>
+          <p class="letter-first">我是 PPTER 的第一代作者 CanFlyhang。我来自一所很普通的本科院校，专业是计算机科学与技术。</p>
+          <p>我制作这款产品的初心也很简单。在 AI 浪潮到来之前，我对未来有过很高的憧憬与期待。AI 出现之后，时代的发展变得越来越快，我也从一名「古法编程师」慢慢变成了「Yes 工程师」——很多程序，在一个小小的对话框里就完成了。这种微妙的变化，相信很多人都能感受到。</p>
+          <p>我参加过两届中国国际大学生创新大赛和一届挑战杯。参赛的过程中，我越来越强烈地感觉到：这些创赛正在慢慢失去真正的意义，大家开始只关注 PPT 是否好看。市面上很多创赛 PPT 仍然靠人工一页一页手搓，既耗时又耗力。</p>
+          <p>自从 GPT 的生图功能火了以后，确实出现了一批创赛级的图片版 PPT。但它们最大的通病是<strong>无法修改</strong>。后来，市面上又陆续出现了一些 Skills，可以把 GPT 生成的创赛级 PPT 解析成可编辑内容，但效果往往不尽如人意。大模型更迭之后，网页版 PPT 成了主流，可真正让用户去使用时就会发现：网页版 PPT 也<strong>很难改</strong>。</p>
+          <p>于是，PPTER 应运而生。</p>
+          <blockquote>不是又一个只会生成的工具，而是把修改权一起交还给你。</blockquote>
+          <p>它的设计借鉴了 TRAE 的设计理念，也依托 TRAE 完成交互设计：你可以在右侧对话框里用自然语言调动对应的 PPT 页面，也可以直接手动修改，最终导出为图片版的 PPT 文件。</p>
+          <p>这款产品才刚刚开始。相信后面会陆陆续续出现很多相似的产品，PPTER 也会开源到 GitHub。希望有越来越多的开发者和使用者加入进来，一起共建、一起迭代。</p>
+          <p>谢谢你读到这里。</p>
+        </div>
+
+        <div class="letter-sign">
+          <strong>CanFlyhang</strong>
+          <span>PPTER 第一代作者</span>
+          <span>2026 年 11 月 27 日</span>
+        </div>
+      </article>
+
+      <aside class="letter-aside reveal">
+        <div class="letter-author">
+          <div class="letter-author-head">
+            <span class="letter-avatar"><img src="CanFlyhang.png" alt="" width="30" height="30" /></span>
+            <div>
+              <strong>CanFlyhang</strong>
+              <span>PPTER 第一代作者</span>
+            </div>
+          </div>
+          <ul class="letter-facts">
+            <li>计算机科学与技术</li>
+            <li>产品起点：TRAE AI 全国大学生创造力大赛</li>
+            <li>两届中国国际大学生创新大赛 · 一届挑战杯</li>
+          </ul>
+        </div>
+
+        <div class="letter-links">
+          <a href="work.html">打开工作台<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a href="changelog.html">查看 V1.0.0 更新日志<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a href="index.html">回到首页<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+
+        <div class="letter-quote-card">
+          <span class="label">PPTER</span>
+          <p>把生成能力，和修改权一起交给用户。</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== 结尾 ==================== -->
+  <section class="section letter-cta-section">
+    <div class="wrap">
+      <div class="letter-cta reveal">
+        <div>
+          <p class="label">JOIN US</p>
+          <h2>这封信写给你，也写给下一个版本</h2>
+          <p>PPTER 会开源到 GitHub，欢迎开发者和使用者一起共建、一起迭代。V1.0.0 为灰度测试版本，欢迎反馈问题与建议。</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-dark" href="work.html">打开工作台<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-ghost" href="changelog.html">查看更新日志</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== 页脚 ==================== -->
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="assets/landing/logo.png" alt="" width="34" height="34" />
+        <span class="brand-text"><strong>PPTER</strong><small>Web PPT Agent</small></span>
+      </a>
+      <p>把想法直接变成可编辑的页面。纯前端、本地优先。</p>
+    </div>
+    <nav class="footer-col" aria-label="产品链接">
+      <b>产品</b>
+      <a href="index.html#features">产品能力</a>
+      <a href="index.html#agents">Agent 群链</a>
+      <a href="index.html#beautify">美化模式</a>
+      <a href="work.html">打开工作台</a>
+      <a href="changelog.html">更新日志</a>
+      <a href="letter.html">致用户的一封信</a>
+    </nav>
+    <nav class="footer-col" aria-label="文档链接">
+      <b>文档</b>
+      <a href="README.md">使用说明</a>
+      <a href="docs/ARCHITECTURE.md">架构说明</a>
+      <a href="docs/AGENT-CHAIN.md">Agent 群链</a>
+      <a href="docs/CONFIGURATION.md">配置与存储</a>
+    </nav>
+    <div class="footer-col">
+      <b>本地运行</b>
+      <span class="footer-note">在项目目录执行：</span>
+      <div class="cmd cmd-small">
+        <code>node tools/serve.js</code>
+        <button class="copy-btn" type="button" data-copy="node tools/serve.js" aria-label="复制启动命令">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
+        </button>
+      </div>
+      <span class="footer-note">默认地址 127.0.0.1:5178</span>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© <span id="year">2026</span> PPTER · 网页版 PPT Agent</span>
+    <span>V1.0.0 · 灰度测试 · 本地优先</span>
+  </div>
+</footer>
+
+</body>
+</html>

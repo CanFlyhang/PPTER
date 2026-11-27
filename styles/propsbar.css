@@ -1,0 +1,179 @@
+/* ============================================================
+ * 顶部属性条与完整属性浮层
+ * 来源：index.html 原第 1574–1748 行
+ * 说明：样式按层叠顺序拆分，调整顺序前请确认选择器权重。
+ * ============================================================ */
+/* ============================================================
+ * 顶部属性条（承载幻灯片版面设置与元素属性）
+ * ============================================================ */
+.propsbar {
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 30;
+}
+.props-scroll {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.props-scroll::-webkit-scrollbar { height: 0; }
+
+.pb-tag {
+  height: 24px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-2);
+  white-space: nowrap;
+  flex: none;
+}
+.pb-note { font-size: 11px; color: var(--text-3); white-space: nowrap; flex: none; }
+.pb-sep { width: 1px; height: 18px; background: var(--border); flex: none; }
+.pb-label { font-size: 10.5px; color: var(--text-3); white-space: nowrap; flex: none; }
+
+.pb-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 7px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  flex: none;
+  transition: border-color 0.14s var(--ease);
+}
+.pb-field:focus-within { border-color: #a1a1aa; }
+.pb-field > label { font-size: 10px; color: var(--text-3); user-select: none; }
+.pb-field > input {
+  width: 42px;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 11.5px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+}
+.pb-field > input::-webkit-outer-spin-button,
+.pb-field > input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.pb-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 7px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  flex: none;
+}
+.pb-color > label { font-size: 10px; color: var(--text-3); white-space: nowrap; user-select: none; }
+.pb-color input[type="color"] { width: 18px; height: 18px; }
+
+.pb-swatches { display: flex; gap: 3px; flex: none; }
+.pb-sw {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease);
+}
+.pb-sw:hover { transform: scale(1.12); box-shadow: 0 0 0 2px var(--accent); }
+
+.pb-grads { display: flex; gap: 4px; flex: none; }
+.pb-grad {
+  width: 32px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease);
+}
+.pb-grad:hover { transform: scale(1.08); box-shadow: 0 0 0 2px var(--accent); }
+
+.pb-icons { display: flex; gap: 2px; flex: none; }
+.pb-icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.12s var(--ease);
+}
+.pb-icon:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border); }
+.pb-icon.on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.pb-icon.danger:hover { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+.pb-icon .icon { width: 14px; height: 14px; display: block; flex: none; margin: 0; }
+
+.pb-tail {
+  flex: none;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+.pb-more {
+  height: 28px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: #ffffff;
+  color: var(--text-2);
+  font-size: 11.5px;
+  transition: all 0.12s var(--ease);
+}
+.pb-more:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border-strong); }
+.pb-more.on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.pb-more .icon { width: 14px; height: 14px; }
+
+/* 完整属性浮层 */
+.props-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 12px;
+  width: 322px;
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+  padding: 4px 14px 16px;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-2);
+  display: none;
+  z-index: 60;
+}
+.props-pop.open { display: block; }
+.props-pop .insp-group { padding: 12px 0; }

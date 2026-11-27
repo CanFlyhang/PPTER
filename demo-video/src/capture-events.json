@@ -1,0 +1,67 @@
+{
+  "prompt": "生成一页高级感智慧农业 PPT，包含感知、决策、执行三个模块。",
+  "duration": 30.9,
+  "recordedAt": "2026-11-27T03:06:25.326Z",
+  "events": [
+    {
+      "name": "workspace",
+      "seconds": 0
+    },
+    {
+      "name": "input-click",
+      "seconds": 2.384
+    },
+    {
+      "name": "typing-start",
+      "seconds": 2.708
+    },
+    {
+      "name": "typing-end",
+      "seconds": 4.59
+    },
+    {
+      "name": "send-click",
+      "seconds": 6.291
+    },
+    {
+      "name": "agent-complete",
+      "seconds": 11.024
+    },
+    {
+      "name": "drag-start",
+      "seconds": 13.615
+    },
+    {
+      "name": "drag-end",
+      "seconds": 15.48
+    },
+    {
+      "name": "edit-open",
+      "seconds": 18.049
+    },
+    {
+      "name": "edit-type-end",
+      "seconds": 18.942
+    },
+    {
+      "name": "edit-commit",
+      "seconds": 20.279
+    },
+    {
+      "name": "undo-text",
+      "seconds": 22.332
+    },
+    {
+      "name": "undo-drag",
+      "seconds": 24.162
+    },
+    {
+      "name": "present-click",
+      "seconds": 26.622
+    },
+    {
+      "name": "recording-end",
+      "seconds": 30.888
+    }
+  ]
+}

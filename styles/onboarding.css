@@ -1,0 +1,236 @@
+/* ============================================================
+ * 新手指引：遮罩、聚光灯与步骤卡片
+ * 仅 work.html 引入；不影响介绍页与演示模式。
+ * ============================================================ */
+
+.onboard-root {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+  font-family: var(--font);
+}
+
+.onboard-root.is-visible { opacity: 1; }
+
+.onboard-blocker {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(9, 9, 11, 0.62);
+  pointer-events: auto;
+  transition: background 0.24s var(--ease);
+}
+
+.onboard-root.has-spotlight .onboard-blocker { background: transparent; }
+
+.onboard-spotlight {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 14px;
+  opacity: 0;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.92),
+    0 0 0 9999px rgba(9, 9, 11, 0.64);
+  transition:
+    left 0.3s var(--ease),
+    top 0.3s var(--ease),
+    width 0.3s var(--ease),
+    height 0.3s var(--ease),
+    opacity 0.18s var(--ease);
+}
+
+.onboard-root.has-spotlight .onboard-spotlight { opacity: 1; }
+
+.onboard-card {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  width: min(374px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-panel);
+  color: var(--text);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.34),
+    0 2px 8px rgba(0, 0, 0, 0.1);
+  transform: translateY(8px);
+  transition:
+    left 0.3s var(--ease),
+    top 0.3s var(--ease),
+    transform 0.25s var(--ease);
+}
+
+.onboard-root.is-visible .onboard-card { transform: none; }
+
+.onboard-card.is-welcome {
+  width: min(430px, calc(100vw - 32px));
+  padding: 28px 28px 22px;
+  text-align: center;
+}
+
+.onboard-skip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.onboard-skip:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.onboard-logo {
+  display: none;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: var(--sh-1);
+}
+
+.onboard-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.onboard-card.is-welcome .onboard-logo { display: block; }
+
+.onboard-kicker {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.onboard-title {
+  margin: 7px 0 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.onboard-body {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.72;
+}
+
+.onboard-card.is-welcome .onboard-title { font-size: 24px; }
+
+.onboard-card.is-welcome .onboard-body {
+  max-width: 340px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.onboard-hint {
+  display: none;
+  margin: 10px 0 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.onboard-card.is-welcome .onboard-hint { display: block; }
+
+.onboard-dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 14px;
+}
+
+.onboard-card.is-welcome .onboard-dots { justify-content: center; }
+
+.onboard-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d4d4d8;
+  transition: width 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.onboard-dots i.on {
+  width: 18px;
+  border-radius: 999px;
+  background: var(--text);
+}
+
+.onboard-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.onboard-back {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.onboard-back:hover { background: var(--bg-hover); }
+
+.onboard-next {
+  flex: 1;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--text);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onboard-next:hover { background: var(--accent-hover); }
+
+@media (max-width: 720px) {
+  .onboard-card {
+    width: calc(100vw - 24px);
+    padding: 20px 18px 16px;
+  }
+  .onboard-card.is-welcome {
+    width: calc(100vw - 24px);
+    padding: 24px 20px 18px;
+  }
+  .onboard-title { font-size: 18px; }
+  .onboard-card.is-welcome .onboard-title { font-size: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboard-root,
+  .onboard-card,
+  .onboard-spotlight,
+  .onboard-blocker,
+  .onboard-dots i {
+    transition: none !important;
+  }
+}

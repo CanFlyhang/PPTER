@@ -1,0 +1,82 @@
+{
+  "badge": "已完成",
+  "steps": [
+    "需求分析",
+    "文本 Agent",
+    "素材 Agent",
+    "排版 Agent",
+    "方案评审",
+    "动作编译",
+    "代码校验",
+    "应用并结束"
+  ],
+  "elementCount": 18,
+  "presenterPage": "1 / 1",
+  "mockLog": [
+    {
+      "type": "intent",
+      "at": 1795748795414,
+      "stream": true
+    },
+    {
+      "type": "orchestrator",
+      "at": 1795748796018,
+      "stream": false
+    },
+    {
+      "type": "content",
+      "at": 1795748796198,
+      "stream": true
+    },
+    {
+      "type": "orchestrator",
+      "at": 1795748796827,
+      "stream": false
+    },
+    {
+      "type": "orchestrator",
+      "at": 1795748797004,
+      "stream": false
+    },
+    {
+      "type": "layout",
+      "at": 1795748797181,
+      "stream": true
+    },
+    {
+      "type": "orchestrator",
+      "at": 1795748798824,
+      "stream": false
+    },
+    {
+      "type": "review",
+      "at": 1795748799005,
+      "stream": true
+    },
+    {
+      "type": "orchestrator",
+      "at": 1795748799528,
+      "stream": false
+    },
+    {
+      "type": "orchestrator",
+      "at": 1795748799706,
+      "stream": false
+    },
+    {
+      "type": "orchestrator",
+      "at": 1795748799886,
+      "stream": false
+    }
+  ],
+  "runtimeErrors": [],
+  "checks": {
+    "kpiLeftBefore": "80px",
+    "kpiLeftAfterDrag": "174.7px",
+    "titleBefore": "让每一寸土地\n都有数据在场",
+    "titleAfterEdit": "让土地自己说话",
+    "titleAfterUndo": "让每一寸土地\n都有数据在场",
+    "kpiLeftAfterUndo": "80px"
+  },
+  "consoleErrors": []
+}

@@ -1,0 +1,250 @@
+/* ============================================================
+ * Agent 编排任务卡与群链步骤
+ * 来源：index.html 原第 1995–2240 行
+ * 说明：样式按层叠顺序拆分，调整顺序前请确认选择器权重。
+ * ============================================================ */
+/* ---------- 精细编排任务卡 ---------- */
+.pipe-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  padding: 10px;
+}
+.pipe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.pipe-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pipe-title::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.pipe-badge {
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-3);
+  font-size: 10px;
+}
+.pipe-steps { display: flex; flex-direction: column; gap: 2px; }
+.pipe-step { display: flex; gap: 8px; padding: 4px 0; }
+.pipe-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  flex: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: transparent;
+}
+.pipe-step.running .pipe-dot {
+  background: var(--text);
+  border-color: var(--text);
+  animation: pipePulse 1s ease-in-out infinite;
+}
+.pipe-step.done .pipe-dot { background: var(--text); border-color: var(--text); }
+.pipe-step.error .pipe-dot {
+  background: transparent;
+  border: 2px solid var(--text);
+}
+.pipe-step.skipped .pipe-dot { border-style: dashed; }
+@keyframes pipePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(24, 24, 27, 0.18); }
+  50% { box-shadow: 0 0 0 4px rgba(24, 24, 27, 0); }
+}
+.pipe-step-body { flex: 1; min-width: 0; }
+.pipe-step-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+}
+.pipe-step-name { font-size: 11.5px; font-weight: 600; color: var(--text); }
+.pipe-step-state {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-4);
+  flex: none;
+}
+.pipe-view {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 10px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pipe-view:hover { color: var(--text); }
+.pipe-step-summary {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text-3);
+  word-break: break-word;
+}
+.pipe-step-reason {
+  margin: 2px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-4);
+  word-break: break-word;
+}
+.pipe-step-reason:empty { display: none; }
+.pipe-artifact {
+  margin: 6px 0 0;
+  padding: 8px;
+  max-height: 190px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-panel-2);
+  color: var(--text-2);
+  font-size: 9.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+/* 实时思考流：流式输出模型增量内容 */
+.pipe-stream {
+  margin: 6px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-panel-2);
+  overflow: hidden;
+}
+.pipe-stream-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 7px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-4);
+  font-size: 9.5px;
+}
+.pipe-stream.live .pipe-stream-state { color: var(--text-2); }
+.pipe-stream-state::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+.pipe-stream.live .pipe-stream-state::before { animation: pipePulse 1s ease-in-out infinite; }
+.pipe-stream-body {
+  margin: 0;
+  padding: 7px;
+  max-height: 120px;
+  overflow: auto;
+  color: var(--text-3);
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 9.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pipe-stream.live .pipe-stream-body::after {
+  content: "▌";
+  color: var(--text-2);
+  animation: streamCaret 1s steps(1) infinite;
+}
+@keyframes streamCaret { 50% { opacity: 0; } }
+.pipe-result {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-2);
+  white-space: pre-wrap;
+}
+.pipe-foot { display: flex; gap: 6px; margin-top: 8px; }
+.pipe-btn {
+  height: 24px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  color: var(--text-2);
+  font-size: 10.5px;
+}
+.pipe-btn:hover { background: var(--bg-hover); color: var(--text); }
+.pipe-btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+.ai-mini-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s var(--ease);
+}
+.ai-mini-btn:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border); }
+.ai-mini-btn.ok { color: var(--success); background: rgba(31, 157, 99, 0.08); border-color: rgba(31, 157, 99, 0.3); }
+.ai-mini-btn .icon { width: 13px; height: 13px; display: block; flex: none; margin: 0; }
+
+/* AI 修改后的撤销入口：常驻可见，避免藏进悬停操作区 */
+.ai-undo-btn {
+  height: 24px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.12s var(--ease);
+}
+.ai-undo-btn:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border-strong); }
+.ai-undo-btn:disabled { opacity: 0.45; cursor: default; background: transparent; }
+.ai-undo-btn .icon { width: 12px; height: 12px; display: block; flex: none; margin: 0; }
+
+/* 正在输入 */
+.ai-typing { display: inline-flex; gap: 4px; align-items: center; height: 16px; }
+.ai-typing span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-4);
+  animation: ai-blink 1.2s infinite ease-in-out;
+}
+.ai-typing span:nth-child(2) { animation-delay: 0.18s; }
+.ai-typing span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes ai-blink {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}

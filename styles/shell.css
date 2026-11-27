@@ -1,0 +1,223 @@
+/* ============================================================
+ * 应用骨架：顶部工具栏与布局
+ * 来源：index.html 原第 282–426 行
+ * 说明：样式按层叠顺序拆分，调整顺序前请确认选择器权重。
+ * ============================================================ */
+/* ============================================================
+ * 应用骨架
+ * ============================================================ */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ---------- 顶部工具栏 ---------- */
+.topbar {
+  height: var(--h-topbar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 40;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+  margin-right: 2px;
+  user-select: none;
+  text-decoration: none;
+}
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+  flex: none;
+}
+
+/* 返回介绍页 */
+.tb-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.tb-home:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.tb-home .icon { width: 14px; height: 14px; }
+
+.tb-group { display: flex; align-items: center; gap: 2px; }
+.tb-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 6px;
+  flex: none;
+}
+.topbar-spacer { flex: 1; }
+
+.tb-btn {
+  height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  transition: background 0.14s var(--ease), color 0.14s var(--ease), transform 0.1s var(--ease);
+  white-space: nowrap;
+  position: relative;
+}
+.tb-btn:hover { background: var(--bg-hover); color: var(--text); }
+.tb-btn:active { transform: scale(0.96); }
+.tb-btn[disabled] { opacity: 0.32; pointer-events: none; }
+.tb-btn .icon { width: 17px; height: 17px; }
+.tb-btn .caret { width: 12px; height: 12px; opacity: 0.6; }
+
+.btn {
+  height: 32px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12.5px;
+  transition: all 0.14s var(--ease);
+}
+.btn:hover { background: var(--bg-hover); border-color: #454e5d; }
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: linear-gradient(135deg, #3f3f46 0%, #18181b 100%);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #52525b 0%, #27272a 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-2);
+}
+.btn-block { width: 100%; }
+.btn .icon { width: 15px; height: 15px; }
+
+/* 下拉菜单 */
+.dd { position: relative; }
+.dd-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: none;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-2);
+  padding: 8px;
+  z-index: 60;
+}
+.dd.open .dd-menu { display: block; }
+.shape-menu {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  width: 236px;
+}
+.dd.open .shape-menu { display: grid; }
+.shape-item {
+  height: 50px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--r-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 10px;
+  transition: all 0.12s var(--ease);
+}
+.shape-item:hover { background: var(--bg-hover); border-color: var(--border-strong); color: var(--text); }
+.shape-item svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+/* PPTX 导入 / 导出进度 */
+.pptx-progress {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(24, 24, 27, 0.46);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.pptx-progress-card {
+  width: min(380px, 100%);
+  padding: 22px 24px 20px;
+  border-radius: 14px;
+  background: var(--bg-panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+.pptx-progress-title {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pptx-progress-text {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.pptx-progress-bar {
+  height: 6px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: var(--bg-active);
+  overflow: hidden;
+}
+.pptx-progress-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #52525b, #18181b);
+  transition: width 0.22s var(--ease);
+}
+.pptx-progress-hint {
+  margin-top: 10px;
+  color: var(--text-4);
+  font-size: 11px;
+}

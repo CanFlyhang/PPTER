@@ -1,0 +1,381 @@
+/* ============================================================
+ * 致用户的一封信
+ * 依赖 styles/landing.css 的导航、按钮与页脚基础样式。
+ * ============================================================ */
+
+/* ==================== Hero ==================== */
+.letter-hero {
+  position: relative;
+  padding: 66px 0 20px;
+  overflow: hidden;
+}
+
+.letter-hero::before {
+  content: "";
+  position: absolute;
+  inset: -20% 0 auto;
+  height: 135%;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 380px at 14% 6%, rgba(47, 107, 255, 0.12), transparent 68%),
+    radial-gradient(480px 360px at 84% 0%, rgba(244, 114, 182, 0.14), transparent 70%),
+    radial-gradient(400px 300px at 55% 30%, rgba(245, 183, 59, 0.08), transparent 72%);
+}
+
+.letter-hero .wrap { position: relative; }
+
+.letter-hero h1 {
+  margin-top: 13px;
+  color: var(--ink);
+  font-size: clamp(44px, 5.6vw, 68px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+
+.letter-meta {
+  margin-top: 14px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.letter-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ==================== 信件布局 ==================== */
+.letter-section { padding-top: 24px; }
+
+.letter-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) minmax(220px, 280px);
+  gap: 32px;
+  justify-content: center;
+  align-items: start;
+}
+
+.letter-paper {
+  position: relative;
+  padding: 40px 48px 36px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.letter-paper::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #2f6bff, #7c5cff, #f472b6);
+  opacity: 0.85;
+}
+
+.letter-paper::after {
+  content: "";
+  position: absolute;
+  left: 30px;
+  top: 36px;
+  bottom: 36px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(244, 114, 182, 0.28) 12%, rgba(244, 114, 182, 0.28) 88%, transparent);
+}
+
+.letter-paper-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--text-3);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.letter-stamp { font-weight: 600; }
+
+.letter-date { letter-spacing: 0.04em; }
+
+.letter-body {
+  margin-top: 28px;
+  color: #30333a;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", Georgia, serif;
+  font-size: 16.5px;
+  line-height: 2.05;
+}
+
+.letter-body p { margin: 0 0 18px; }
+.letter-body p:last-child { margin-bottom: 0; }
+
+.letter-greeting {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.letter-first::first-letter {
+  float: left;
+  margin: 6px 10px 0 0;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 3.1em;
+  font-weight: 700;
+  line-height: 0.86;
+}
+
+.letter-body strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.letter-body blockquote {
+  position: relative;
+  margin: 26px 0;
+  padding: 18px 22px 18px 24px;
+  border-radius: 0 16px 16px 0;
+  background: linear-gradient(135deg, #f3f7ff, #fff3f8);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.letter-body blockquote::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #2f6bff, #f472b6);
+}
+
+.letter-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+
+.letter-sign strong {
+  color: var(--ink);
+  font-family: "Segoe Script", "Bradley Hand", "Songti SC", Georgia, serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.letter-sign span {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+/* ==================== 侧栏 ==================== */
+.letter-aside {
+  position: sticky;
+  top: 94px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.letter-author {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-card);
+}
+
+.letter-author-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.letter-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #eef3ff, #fdeef6);
+  flex: none;
+}
+
+.letter-avatar img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.letter-author-head div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.letter-author-head strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.letter-author-head span {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.letter-facts {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.letter-facts li {
+  position: relative;
+  padding-left: 12px;
+}
+
+.letter-facts li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #c4c8d2;
+}
+
+.letter-links {
+  display: grid;
+  gap: 8px;
+}
+
+.letter-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--text-2);
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.letter-links a:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.letter-links .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+
+.letter-quote-card {
+  padding: 18px;
+  border: 1px solid rgba(47, 107, 255, 0.14);
+  border-radius: 18px;
+  background: linear-gradient(150deg, #f3f7ff, #fff5fa);
+}
+
+.letter-quote-card .label {
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+
+.letter-quote-card p {
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+/* ==================== 结尾 ==================== */
+.letter-cta-section { padding-top: 36px; }
+
+.letter-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 32px 36px;
+  border: 1px solid rgba(47, 107, 255, 0.14);
+  border-radius: 26px;
+  background: linear-gradient(135deg, #eef4ff, #fff4fa);
+}
+
+.letter-cta h2 {
+  color: var(--ink);
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.letter-cta p {
+  max-width: 620px;
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.letter-cta .cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: none;
+}
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 1080px) {
+  .letter-layout { grid-template-columns: minmax(0, 760px); }
+  .letter-aside {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .letter-author { grid-column: 1 / -1; }
+}
+
+@media (max-width: 720px) {
+  .letter-hero { padding: 42px 0 16px; }
+  .letter-hero h1 { font-size: clamp(38px, 11vw, 52px); }
+  .letter-meta { font-size: 12px; line-height: 1.6; }
+  .letter-section { padding-top: 16px; }
+  .letter-paper { padding: 28px 22px 26px; border-radius: 22px; }
+  .letter-paper::after { display: none; }
+  .letter-paper-top { font-size: 10px; }
+  .letter-body { margin-top: 22px; font-size: 16px; line-height: 2; }
+  .letter-body blockquote { padding: 16px 16px 16px 20px; font-size: 17px; }
+  .letter-first::first-letter { font-size: 2.7em; margin-right: 8px; }
+  .letter-sign strong { font-size: 23px; }
+  .letter-aside { grid-template-columns: 1fr; }
+  .letter-cta { flex-direction: column; align-items: flex-start; padding: 24px 22px; }
+  .letter-cta .cta-actions { width: 100%; }
+  .letter-cta .cta-actions .btn { flex: 1 1 auto; justify-content: center; }
+}

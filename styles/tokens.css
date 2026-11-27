@@ -1,0 +1,62 @@
+/* ============================================================
+ * 设计令牌：颜色、圆角、阴影、尺寸、动效
+ * 来源：index.html 原第 8–65 行
+ * 说明：样式按层叠顺序拆分，调整顺序前请确认选择器权重。
+ * ============================================================ */
+/* ============================================================
+ * 设计令牌（Design Tokens）
+ * ============================================================ */
+:root {
+  /* 表面层级：灰白主视觉 */
+  --bg-root: #f2f2f3;
+  --bg-stage: #e8e8eb;
+  --bg-panel: #ffffff;
+  --bg-panel-2: #f8f8f9;
+  --bg-input: #f4f4f5;
+  --bg-hover: #eeeef0;
+  --bg-active: #e4e4e7;
+
+  /* 描边 */
+  --border: #e6e6e9;
+  --border-strong: #d4d4d9;
+
+  /* 文本 */
+  --text: #18181b;
+  --text-2: #52525b;
+  --text-3: #8b8b94;
+  --text-4: #b6b6bd;
+
+  /* 强调色：以深炭灰替代彩色，保持纯灰白调性 */
+  --accent: #27272a;
+  --accent-hover: #3f3f46;
+  --accent-soft: rgba(24, 24, 27, 0.055);
+  --accent-line: #3f3f46;
+  --danger: #dc2626;
+  --success: #1f9d63;
+  --guide: #e11d48;
+
+  /* 圆角 */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+
+  /* 阴影 */
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --sh-2: 0 10px 30px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --sh-slide: 0 14px 44px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06),
+    0 0 0 1px rgba(0, 0, 0, 0.03);
+
+  /* 尺寸 */
+  --h-topbar: 52px;
+  --h-status: 28px;
+  --w-left: 226px;
+  --w-right: 320px;
+
+  /* 动效 */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* 字体 */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+}

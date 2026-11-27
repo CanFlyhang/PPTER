@@ -1,0 +1,166 @@
+/* ============================================================
+ * 自定义下拉框（统一替代原生 select）
+ * 来源：index.html 原第 120–281 行
+ * 说明：样式按层叠顺序拆分，调整顺序前请确认选择器权重。
+ * ============================================================ */
+/* ============================================================
+ * 自定义下拉框（统一替代浏览器原生 select）
+ * ============================================================ */
+.cs {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  vertical-align: middle;
+}
+.cs > input[type="hidden"] { display: none; }
+
+.cs-btn {
+  height: 30px;
+  min-width: 0;
+  padding: 0 9px 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.14s var(--ease), box-shadow 0.14s var(--ease), background 0.14s var(--ease);
+}
+.cs-btn:hover { border-color: var(--border-strong); }
+.cs-btn:focus-visible {
+  border-color: #a1a1aa;
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
+}
+.cs.open .cs-btn {
+  border-color: #a1a1aa;
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.07);
+}
+
+.cs-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.cs-caret {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--text-4);
+  transition: transform 0.18s var(--ease), color 0.14s var(--ease);
+}
+.cs.open .cs-caret { transform: rotate(180deg); color: var(--text-3); }
+
+/* 变体：设置页行内下拉 */
+.cs--settings { flex: none; }
+.cs--settings .cs-btn { min-width: 82px; justify-content: space-between; }
+
+/* 变体：模型表单（与 .model-input 同规格） */
+.cs--block { display: flex; width: 100%; }
+.cs--block .cs-btn {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--bg-panel-2);
+  font-size: 12.5px;
+}
+.cs--block .cs-btn:hover { border-color: var(--border-strong); background: #ffffff; }
+.cs--block.open .cs-btn { background: #ffffff; }
+.cs--block .cs-menu { max-width: 420px; }
+
+/* 变体：顶部属性条（与 .pb-field 同规格） */
+.cs--pb { flex: none; }
+.cs--pb .cs-btn {
+  height: 28px;
+  padding: 0 6px 0 8px;
+  gap: 6px;
+  border-radius: var(--r-sm);
+  font-size: 11.5px;
+}
+
+/* 变体：属性浮层内的裸下拉（外层 .field 已提供边框） */
+.cs--bare { flex: 1; min-width: 0; }
+.cs--bare .cs-btn {
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  gap: 4px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  font-size: 12px;
+}
+.cs--bare .cs-btn:hover,
+.cs--bare .cs-btn:focus-visible { border: none; box-shadow: none; }
+.cs--bare .cs-caret { width: 11px; height: 11px; }
+
+/* 下拉菜单 */
+.cs-menu {
+  position: fixed;
+  z-index: 500;
+  min-width: 120px;
+  max-width: 280px;
+  max-height: 264px;
+  overflow-y: auto;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(24, 24, 27, 0.12), 0 2px 8px rgba(24, 24, 27, 0.06);
+  animation: csIn 0.12s var(--ease);
+}
+.cs-menu[hidden] { display: none; }
+.cs-menu.up { animation-name: csInUp; }
+
+@keyframes csIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes csInUp {
+  from { opacity: 0; transform: translateY(4px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cs-opt {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cs-opt:hover,
+.cs-opt.active { background: var(--bg-hover); color: var(--text); }
+.cs-opt.on { color: var(--text); font-weight: 600; }
+.cs-opt-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-check {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  opacity: 0;
+  color: var(--text);
+}
+.cs-opt.on .cs-check { opacity: 1; }

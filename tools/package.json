@@ -1,0 +1,13 @@
+{
+  "name": "ppter-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PPTER 构建与拆分工具",
+  "dependencies": {
+    "acorn": "^8.14.0",
+    "eslint-scope": "^8.2.0",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^25.19.0"
+  }
+}

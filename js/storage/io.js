@@ -1,0 +1,441 @@
+/* ============================================================
+ * 本地存档、JSON 导入导出、PNG 导出
+ * 模块：js/storage/io.js（拆分自 index.html，可继续迭代）
+ * ============================================================ */
+import { shared } from '../core/shared.js';
+import { AUTOSAVE_DELAY, FONT_FAMILIES, GRADIENTS, SLIDE_H, SLIDE_W, STORAGE_KEY } from '../core/constants.js';
+import { el } from '../core/dom.js';
+import { snapshot, updateHistoryButtons } from '../core/history.js';
+import { state } from '../core/state.js';
+import { currentSlide, download, hexA, hexToRgba, toast, uid } from '../core/utils.js';
+import { applyZoom, imageFilterCss, renderAll, shapePathD } from '../render/dom.js';
+import { uiPrefs } from '../settings/prefs.js';
+
+/* ============================================================
+ * 十四、导入 / 导出 / 保存
+ * ============================================================ */
+
+/**
+ * 保存到 localStorage
+ * @param {boolean} silent 是否静默保存
+ */
+function saveToStorage(silent) {
+  try {
+    const payload = JSON.stringify({
+      version: 1,
+      updatedAt: Date.now(),
+      slides: state.slides,
+      current: state.current
+    });
+    localStorage.setItem(STORAGE_KEY, payload);
+    const d = new Date();
+    const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    el.statusSave.textContent = '已保存 ' + time;
+    if (!silent) toast('已保存到浏览器本地');
+    return true;
+  } catch (err) {
+    if (!silent) toast('保存失败：存储空间可能不足', 'warn');
+    return false;
+  }
+}
+
+/**
+ * 延迟自动保存
+ */
+function scheduleAutoSave() {
+  if (!uiPrefs.autosave) return;
+  clearTimeout(shared.autosaveTimer);
+  shared.autosaveTimer = setTimeout(function () {
+    saveToStorage(true);
+  }, AUTOSAVE_DELAY);
+}
+
+/**
+ * 从 localStorage 恢复
+ */
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.slides) || !data.slides.length) return null;
+    return data;
+  } catch (err) {
+    return null;
+  }
+}
+
+/**
+ * 导出 JSON 文件
+ */
+function exportJson() {
+  const payload = JSON.stringify({
+    version: 1,
+    app: 'PPTER',
+    exportedAt: new Date().toISOString(),
+    slides: state.slides
+  }, null, 2);
+  download(new Blob([payload], { type: 'application/json' }), 'ppter-presentation.json');
+  toast('已导出 JSON');
+}
+
+/**
+ * 导入 JSON 文件
+ */
+function importJson(file) {
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const data = JSON.parse(String(reader.result));
+      const slides = data.slides || data;
+      if (!Array.isArray(slides) || !slides.length) throw new Error('invalid');
+      // 规范化数据结构，补齐缺失字段
+      state.slides = slides.map(function (slide) {
+        return {
+          id: slide.id || uid('slide'),
+          background: slide.background || { type: 'color', value: '#ffffff' },
+          elements: (slide.elements || []).map(function (element) {
+            return normalizeElement(element);
+          })
+        };
+      });
+      state.current = 0;
+      state.selection = [];
+      // 导入内容作为新的历史起点，避免撤销穿越到空快照
+      state.history.past.length = 0;
+      state.history.future.length = 0;
+      shared.lastSnapshot = snapshot();
+      renderAll();
+      applyZoom();
+      updateHistoryButtons();
+      toast('导入成功，共 ' + state.slides.length + ' 页');
+    } catch (err) {
+      toast('文件格式不正确，导入失败', 'warn');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/**
+ * 规范化单个元素数据，避免缺字段导致渲染异常
+ */
+function normalizeElement(source) {
+  const element = Object.assign({
+    id: uid('e'),
+    type: 'shape',
+    shape: 'rect',
+    x: 100, y: 100, w: 200, h: 120,
+    rotation: 0,
+    opacity: 1,
+    fill: '#3f3f46',
+    fillOpacity: 1,
+    stroke: '#ffffff',
+    strokeWidth: 0,
+    strokeOpacity: 1,
+    radius: 0
+  }, source);
+  if (element.type === 'text') {
+    element.text = element.text == null ? '文本' : String(element.text);
+    element.fontSize = element.fontSize || 32;
+    element.fontFamily = element.fontFamily || FONT_FAMILIES[0].value;
+    element.fontWeight = element.fontWeight || 400;
+    element.color = element.color || '#1a1a1a';
+    element.align = element.align || 'left';
+    element.valign = element.valign || 'top';
+    element.lineHeight = element.lineHeight || 1.35;
+    element.letterSpacing = element.letterSpacing || 0;
+  }
+  return element;
+}
+
+/**
+ * 绘制背景到 Canvas（供 PNG 导出使用）
+ */
+/**
+ * 加载图片元素（用于 Canvas 绘制）
+ * @param {string} src 图片地址
+ * @returns {Promise<HTMLImageElement|null>} 图片对象
+ */
+function loadCanvasImage(src) {
+  return new Promise(function (resolve) {
+    if (!src) { resolve(null); return; }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () { resolve(img); };
+    img.onerror = function () { resolve(null); };
+    img.src = src;
+    setTimeout(function () { resolve(null); }, 8000);
+  });
+}
+
+/**
+ * 在 Canvas 上按 cover / contain 绘制图片
+ * @param {CanvasRenderingContext2D} ctx 画布上下文
+ * @param {HTMLImageElement} img 图片对象
+ * @param {string} fit 填充方式
+ */
+function drawCanvasImage(ctx, img, fit) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+  const scale = fit === 'contain'
+    ? Math.min(SLIDE_W / iw, SLIDE_H / ih)
+    : Math.max(SLIDE_W / iw, SLIDE_H / ih);
+  const w = iw * scale;
+  const h = ih * scale;
+  ctx.drawImage(img, (SLIDE_W - w) / 2, (SLIDE_H - h) / 2, w, h);
+}
+
+/**
+ * 在 Canvas 上填充渐变（支持透明度）
+ * @param {CanvasRenderingContext2D} ctx 画布上下文
+ * @param {object} gradient 渐变预设
+ * @param {number} [opacity] 透明度 0~1
+ */
+function fillCanvasGradient(ctx, gradient, opacity) {
+  const alpha = opacity == null ? 1 : opacity;
+  const rad = (gradient.angle * Math.PI) / 180;
+  const dx = Math.sin(rad);
+  const dy = -Math.cos(rad);
+  const len = Math.abs(SLIDE_W * dx) + Math.abs(SLIDE_H * dy);
+  const cx = SLIDE_W / 2;
+  const cy = SLIDE_H / 2;
+  const grad = ctx.createLinearGradient(
+    cx - (dx * len) / 2, cy - (dy * len) / 2,
+    cx + (dx * len) / 2, cy + (dy * len) / 2
+  );
+  gradient.stops.forEach(function (s) { grad.addColorStop(s[0], hexToRgba(s[1], alpha)); });
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+}
+
+/**
+ * 在 Canvas 上绘制背景遮罩
+ * @param {CanvasRenderingContext2D} ctx 画布上下文
+ * @param {object} overlay 遮罩配置
+ */
+function drawCanvasOverlay(ctx, overlay) {
+  if (!overlay) return;
+  const opacity = overlay.opacity == null ? 1 : overlay.opacity;
+  if (overlay.type === 'gradient') {
+    const g = GRADIENTS.find(function (x) { return x.id === overlay.value; });
+    if (g) fillCanvasGradient(ctx, g, opacity);
+    return;
+  }
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.fillStyle = overlay.value || '#000000';
+  ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+  ctx.restore();
+}
+
+/**
+ * 绘制背景到 Canvas（供 PNG 导出使用，支持纯色 / 渐变 / 图片 + 遮罩）
+ * @param {CanvasRenderingContext2D} ctx 画布上下文
+ * @param {object} bg 背景配置
+ */
+async function drawBackgroundToCanvas(ctx, bg) {
+  if (bg && bg.type === 'image') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+    const img = await loadCanvasImage(bg.value);
+    if (img) drawCanvasImage(ctx, img, bg.fit);
+    drawCanvasOverlay(ctx, bg.overlay);
+    return;
+  }
+  if (bg && bg.type === 'gradient') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+    const g = GRADIENTS.find(function (x) { return x.id === bg.value; }) || GRADIENTS[0];
+    fillCanvasGradient(ctx, g, bg.opacity);
+    return;
+  }
+  ctx.fillStyle = (bg && bg.value) || '#ffffff';
+  ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+}
+
+/**
+ * 文本自动换行（兼顾中英文混排）
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} text
+ * @param {number} maxWidth
+ * @returns {string[]}
+ */
+function wrapCanvasText(ctx, text, maxWidth) {
+  const lines = [];
+  const paragraphs = String(text == null ? '' : text).split('\n');
+  paragraphs.forEach(function (para) {
+    if (!para) { lines.push(''); return; }
+    const chars = Array.from(para);
+    let line = '';
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxWidth && line !== '') {
+        const isWordChar = /[A-Za-z0-9]/.test(ch);
+        const prevIsWordChar = /[A-Za-z0-9]/.test(line.slice(-1));
+        if (isWordChar && prevIsWordChar) {
+          const spaceAt = line.lastIndexOf(' ');
+          if (spaceAt > 0) {
+            lines.push(line.slice(0, spaceAt));
+            line = line.slice(spaceAt + 1) + ch;
+            continue;
+          }
+        }
+        lines.push(line);
+        line = ch;
+      } else {
+        line = test;
+      }
+    }
+    lines.push(line);
+  });
+  return lines;
+}
+
+/**
+ * 将单个元素绘制到 Canvas
+ */
+function drawElementToCanvas(ctx, element) {
+  return new Promise(function (resolve) {
+    ctx.save();
+    ctx.globalAlpha = element.opacity == null ? 1 : element.opacity;
+    const cx = element.x + element.w / 2;
+    const cy = element.y + element.h / 2;
+    ctx.translate(cx, cy);
+    if (element.rotation) ctx.rotate((element.rotation * Math.PI) / 180);
+    ctx.translate(-element.w / 2, -element.h / 2);
+
+    if (element.type === 'text') {
+      const font = (element.italic ? 'italic ' : '') + (element.fontWeight || 400) + ' ' +
+        (element.fontSize || 32) + 'px ' + (element.fontFamily || FONT_FAMILIES[0].value);
+      ctx.font = font;
+      ctx.fillStyle = element.color || '#1a1a1a';
+      if ('letterSpacing' in ctx) {
+        ctx.letterSpacing = (element.letterSpacing || 0) + 'px';
+      }
+      const lineH = (element.fontSize || 32) * (element.lineHeight || 1.35);
+      const lines = wrapCanvasText(ctx, element.text || '', element.w);
+      const totalH = lines.length * lineH;
+      let startY = 0;
+      if (element.valign === 'middle') startY = (element.h - totalH) / 2;
+      else if (element.valign === 'bottom') startY = element.h - totalH;
+
+      ctx.textBaseline = 'top';
+      ctx.textAlign = element.align === 'center' ? 'center'
+        : element.align === 'right' ? 'right' : 'left';
+      const tx = element.align === 'center' ? element.w / 2
+        : element.align === 'right' ? element.w : 0;
+
+      lines.forEach(function (line, i) {
+        const offset = (lineH - (element.fontSize || 32)) / 2;
+        ctx.fillText(line, tx, startY + i * lineH + offset);
+      });
+      ctx.restore();
+      resolve();
+      return;
+    }
+
+    if (element.type === 'shape') {
+      const sw = element.strokeWidth || 0;
+      const d = shapePathD(element.shape, element.w, element.h, element.radius, sw);
+      const path = new Path2D(d);
+      if (element.shape !== 'line' && element.fill && element.fill !== 'none') {
+        ctx.fillStyle = hexA(element.fill, element.fillOpacity == null ? 1 : element.fillOpacity);
+        ctx.fill(path);
+      }
+      if (sw > 0) {
+        ctx.strokeStyle = hexA(element.stroke || '#000000', element.strokeOpacity == null ? 1 : element.strokeOpacity);
+        ctx.lineWidth = sw;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke(path);
+      }
+      ctx.restore();
+      resolve();
+      return;
+    }
+
+    if (element.type === 'image') {
+      const img = new Image();
+      img.onload = function () {
+        ctx.save();
+        if ('filter' in ctx) ctx.filter = imageFilterCss(element) || 'none';
+        if (element.radius) {
+          const r = Math.min(element.radius, element.w / 2, element.h / 2);
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.lineTo(element.w - r, 0);
+          ctx.quadraticCurveTo(element.w, 0, element.w, r);
+          ctx.lineTo(element.w, element.h - r);
+          ctx.quadraticCurveTo(element.w, element.h, element.w - r, element.h);
+          ctx.lineTo(r, element.h);
+          ctx.quadraticCurveTo(0, element.h, 0, element.h - r);
+          ctx.lineTo(0, r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.closePath();
+          ctx.clip();
+        }
+        // 按 object-fit 语义绘制
+        const iw = img.naturalWidth || element.w;
+        const ih = img.naturalHeight || element.h;
+        if (element.fit === 'contain') {
+          const k = Math.min(element.w / iw, element.h / ih);
+          const dw = iw * k;
+          const dh = ih * k;
+          ctx.drawImage(img, (element.w - dw) / 2, (element.h - dh) / 2, dw, dh);
+        } else {
+          const k = Math.max(element.w / iw, element.h / ih);
+          const sw2 = element.w / k;
+          const sh2 = element.h / k;
+          ctx.drawImage(img, (iw - sw2) / 2, (ih - sh2) / 2, sw2, sh2, 0, 0, element.w, element.h);
+        }
+        ctx.restore();
+        ctx.restore(); // 恢复外层变换与透明度，避免影响后续元素
+        resolve();
+      };
+      img.onerror = function () { ctx.restore(); resolve(); };
+      img.src = element.src;
+      return;
+    }
+
+    ctx.restore();
+    resolve();
+  });
+}
+
+/**
+ * 导出当前页为 PNG（2 倍分辨率）
+ */
+async function exportPng() {
+  const slide = currentSlide();
+  if (!slide) return;
+  toast('正在生成图片…');
+  try {
+    const SCALE = uiPrefs.pngScale || 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = SLIDE_W * SCALE;
+    canvas.height = SLIDE_H * SCALE;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+    await drawBackgroundToCanvas(ctx, slide.background);
+
+    for (let i = 0; i < slide.elements.length; i++) {
+      await drawElementToCanvas(ctx, slide.elements[i]);
+    }
+
+    try {
+      canvas.toBlob(function (blob) {
+        if (!blob) { toast('图片生成失败', 'warn'); return; }
+        download(blob, 'slide-' + (state.current + 1) + '.png');
+        toast('PNG 已导出');
+      }, 'image/png');
+    } catch (err) {
+      toast('导出失败：画布包含跨域图片', 'warn');
+    }
+  } catch (err) {
+    toast('导出失败：' + err.message, 'warn');
+  }
+}
+
+export { saveToStorage, scheduleAutoSave, loadFromStorage, exportJson, importJson, normalizeElement, loadCanvasImage, drawCanvasImage, fillCanvasGradient, drawCanvasOverlay, drawBackgroundToCanvas, wrapCanvasText, drawElementToCanvas, exportPng };

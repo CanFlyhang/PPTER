@@ -1,0 +1,66 @@
+/* ============================================================
+ * 演示模式
+ * 来源：index.html 原第 2763–2824 行
+ * 说明：样式按层叠顺序拆分，调整顺序前请确认选择器权重。
+ * ============================================================ */
+/* ============================================================
+ * 演示模式
+ * ============================================================ */
+.presenter {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.presenter.on { display: flex; }
+.presenter-stage {
+  position: relative;
+  transform-origin: center center;
+  box-shadow: 0 0 80px rgba(0, 0, 0, 0.9);
+}
+.presenter-stage .slide-surface { display: block; }
+.presenter-ui {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 8px 0 14px;
+  border-radius: 10px;
+  background: rgba(24, 27, 33, 0.78);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  opacity: 0;
+  transition: opacity 0.24s var(--ease);
+  z-index: 2;
+}
+.presenter:hover .presenter-ui, .presenter.ui-open .presenter-ui { opacity: 1; }
+.presenter-page { font-size: 12px; color: #c8cfdb; font-variant-numeric: tabular-nums; }
+.presenter-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e7ebf2;
+  font-size: 11.5px;
+  transition: background 0.12s var(--ease);
+}
+.presenter-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.presenter-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 26%;
+  cursor: pointer;
+  z-index: 1;
+}
+.presenter-zone.prev { left: 0; }
+.presenter-zone.next { right: 0; }

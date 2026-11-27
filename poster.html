@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>PPTER · 产品平面海报</title>
+<meta name="description" content="PPTER 产品海报：一句话生成一整页 PPT，多 Agent 协作，原生元素可编辑。" />
+<meta name="theme-color" content="#07111f" />
+<link rel="icon" type="image/png" href="logo-mark.png" />
+<style>
+  /* ==================== 海报基础与色彩 ==================== */
+  :root {
+    color-scheme: dark;
+    --night: #07111f;
+    --night-deep: #030810;
+    --ink: #101722;
+    --white: #f6f9ff;
+    --muted: #a2b2c7;
+    --blue: #8fb5ff;
+    --brand: #2f6bff;
+    --amber: #f5c95b;
+    --line: rgba(208, 226, 255, 0.14);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--night-deep);
+    color: var(--white);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; }
+  h1, h2, h3, p, figure { margin: 0; }
+  ul { margin: 0; padding: 0; list-style: none; }
+
+  .skip-link {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 100;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #fff;
+    color: #101722;
+    text-decoration: none;
+    transform: translateY(-160%);
+  }
+  .skip-link:focus { transform: none; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+
+  .poster {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 1600px);
+    min-height: 100svh;
+    margin-inline: auto;
+    padding: 24px clamp(18px, 3vw, 48px) 26px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(ellipse at 76% 11%, rgba(63, 108, 166, 0.18), transparent 37%),
+      radial-gradient(ellipse at 12% 61%, rgba(34, 83, 142, 0.2), transparent 42%),
+      linear-gradient(145deg, #0a1625 0%, #07111f 47%, #040a13 100%);
+    box-shadow: 0 0 100px rgba(0, 0, 0, 0.45);
+  }
+
+  .poster > :not(.terrain):not(.grain) { position: relative; z-index: 1; }
+  .terrain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .grain {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.42) 0.5px, transparent 0.6px);
+    background-size: 5px 5px;
+    mix-blend-mode: soft-light;
+  }
+
+  /* ==================== 品牌栏与主标题 ==================== */
+  .poster-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: 50px;
+  }
+  .event-mark, .version {
+    color: #91a3bb;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .event-mark {
+    display: flex;
+    justify-self: start;
+    align-items: center;
+    width: max-content;
+    gap: 10px;
+    padding: 7px 11px;
+    border: 1px solid rgba(85, 232, 181, 0.22);
+    border-radius: 11px;
+    background: rgba(11, 31, 39, 0.68);
+    color: #d9eee8;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.035em;
+  }
+  .event-logo {
+    width: 27px;
+    height: 27px;
+    flex: none;
+    object-fit: contain;
+    filter: drop-shadow(0 0 9px rgba(50, 241, 173, 0.32));
+  }
+  .version { justify-self: end; display: flex; align-items: center; gap: 8px; }
+  .version i { width: 1px; height: 10px; background: var(--line); }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .brand img { width: 42px; height: 42px; object-fit: contain; }
+  .brand-copy { display: flex; flex-direction: column; line-height: 1; }
+  .brand-copy strong { font-size: 23px; letter-spacing: 0.025em; }
+  .brand-copy small {
+    margin-top: 5px;
+    color: #9fb0c6;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.16em;
+  }
+
+  .hero { margin-top: 26px; text-align: center; }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    color: #a6bad3;
+    font-family: var(--mono);
+    font-size: clamp(9px, 0.75vw, 11px);
+    letter-spacing: 0.14em;
+  }
+  .eyebrow::before, .eyebrow::after {
+    content: "";
+    width: 26px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(143, 181, 255, 0.58));
+  }
+  .eyebrow::after { transform: rotate(180deg); }
+  .hero h1 {
+    margin-top: 12px;
+    font-size: clamp(34px, 4.15vw, 66px);
+    font-weight: 760;
+    line-height: 1.14;
+    letter-spacing: -0.055em;
+  }
+  .hero h1 span { color: var(--blue); }
+  .title-spark {
+    display: inline-block;
+    width: 0.46em;
+    height: 0.46em;
+    margin-left: 0.12em;
+    color: var(--amber);
+    vertical-align: top;
+  }
+  .lede {
+    max-width: 700px;
+    margin: 13px auto 0;
+    color: var(--muted);
+    font-size: clamp(13px, 1.1vw, 16px);
+    line-height: 1.7;
+  }
+
+  /* ==================== 产品设备：基础样式 ==================== */
+  .visual-stage {
+    position: relative;
+    display: grid;
+    gap: 28px;
+    margin-top: 104px;
+  }
+  .laptop { min-width: 0; filter: drop-shadow(0 28px 30px rgba(0, 0, 0, 0.48)); }
+  .laptop-lid {
+    position: relative;
+    padding: 7px 7px 9px;
+    border: 1px solid rgba(202, 216, 235, 0.52);
+    border-radius: 14px 14px 7px 7px;
+    background: linear-gradient(145deg, #3b4350, #111720 55%, #39424e);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.8);
+  }
+  .laptop-screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 6px 6px 3px 3px;
+    background: #f4f5f7;
+  }
+  .laptop-screen img { width: 100%; height: 100%; object-fit: contain; }
+  .notch {
+    position: absolute;
+    z-index: 2;
+    top: 7px;
+    left: 50%;
+    width: 14%;
+    height: 9px;
+    border-radius: 0 0 7px 7px;
+    background: #111720;
+    transform: translateX(-50%);
+  }
+  .laptop-base {
+    position: relative;
+    width: 106%;
+    height: 12px;
+    margin-left: -3%;
+    clip-path: polygon(1.8% 0, 98.2% 0, 100% 100%, 0 100%);
+    border-radius: 0 0 15px 15px;
+    background: linear-gradient(180deg, #cbd3dc 0%, #7d8996 45%, #39434e 100%);
+    box-shadow: 0 5px 8px rgba(0, 0, 0, 0.35);
+  }
+  .laptop-base::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 43%;
+    width: 14%;
+    height: 4px;
+    border-radius: 0 0 8px 8px;
+    background: #6d7884;
+  }
+  .partners, .trae-bao {
+    position: absolute;
+    z-index: 8;
+    height: auto;
+    filter: drop-shadow(0 15px 15px rgba(0, 0, 0, 0.36));
+    pointer-events: none;
+  }
+  .partners { top: auto; bottom: calc(100% - 2px); left: 4px; width: 104px; }
+  .trae-bao { top: auto; bottom: calc(100% - 2px); right: 8px; width: 70px; }
+
+  /* ==================== 手机中的真实产品能力 ==================== */
+  .phones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .phone {
+    min-width: 0;
+    aspect-ratio: 9 / 18.5;
+    padding: 5px;
+    border: 1px solid rgba(211, 224, 240, 0.6);
+    border-radius: 29px;
+    background: linear-gradient(145deg, #414b58, #111720 52%, #53606e);
+    box-shadow: 0 24px 35px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    container-type: inline-size;
+  }
+  .phone-screen {
+    position: relative;
+    height: 100%;
+    padding: 22px 10px 12px;
+    overflow: hidden;
+    border-radius: 23px;
+    background: #f5f7fa;
+    color: #18202c;
+    font-size: clamp(8px, 5cqw, 13px);
+  }
+  .phone-screen::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 30%;
+    height: 5px;
+    border-radius: 999px;
+    background: #151b24;
+    transform: translateX(-50%);
+  }
+  .mobile-head { display: flex; align-items: center; gap: 7px; }
+  .mini-avatar { width: 29px; height: 29px; object-fit: contain; flex: none; }
+  .mobile-title { min-width: 0; display: flex; flex: 1; flex-direction: column; line-height: 1.25; }
+  .mobile-title strong { font-size: 1.05em; }
+  .mobile-title small { margin-top: 2px; color: #7b8594; font-size: 0.68em; }
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #42a979;
+    box-shadow: 0 0 0 3px rgba(66, 169, 121, 0.12);
+  }
+  .prompt-bubble {
+    margin-top: 13px;
+    padding: 9px;
+    border-radius: 9px 9px 9px 2px;
+    background: #e7effe;
+    color: #31517f;
+    font-size: 0.76em;
+    line-height: 1.55;
+  }
+  .agent-list { margin-top: 12px; }
+  .agent-list li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 1px;
+    border-bottom: 1px solid #e6eaf0;
+    font-size: 0.75em;
+  }
+  .check {
+    display: inline-grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    flex: none;
+    border-radius: 50%;
+    background: #e2f3ea;
+    color: #28875c;
+    font-size: 9px;
+    font-weight: 800;
+  }
+  .agent-list li span:last-child { margin-left: auto; color: #9aa3af; font-size: 0.82em; }
+  .agent-result {
+    margin-top: 12px;
+    padding: 9px;
+    border: 1px solid #dfe5ed;
+    border-radius: 9px;
+    background: #fff;
+    text-align: center;
+  }
+  .agent-result strong { display: block; color: #245ac6; font-size: 1.35em; }
+  .agent-result span { color: #7a8594; font-size: 0.65em; }
+
+  .edit-preview {
+    position: relative;
+    margin-top: 13px;
+    padding: 16px 11px;
+    overflow: hidden;
+    border-radius: 11px;
+    background: #111c27;
+    color: #fff;
+  }
+  .edit-preview::after {
+    content: "";
+    position: absolute;
+    right: -18px;
+    bottom: -25px;
+    width: 80px;
+    height: 80px;
+    border: 1px solid rgba(143, 181, 255, 0.35);
+    border-radius: 50%;
+    box-shadow: 0 0 0 14px rgba(143, 181, 255, 0.04);
+  }
+  .edit-preview small { color: #8fa3bb; font-family: var(--mono); font-size: 0.55em; letter-spacing: 0.12em; }
+  .edit-preview h3 { margin-top: 8px; font-size: 1.12em; line-height: 1.35; letter-spacing: -0.04em; }
+  .selection-box {
+    position: absolute;
+    inset: 9px 7px;
+    border: 1px dashed rgba(143, 181, 255, 0.75);
+    border-radius: 7px;
+    pointer-events: none;
+  }
+  .selection-box::before, .selection-box::after {
+    content: "";
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border: 1px solid #4f83e8;
+    background: #fff;
+  }
+  .selection-box::before { top: -3px; left: -3px; }
+  .selection-box::after { right: -3px; bottom: -3px; }
+  .control-list { margin-top: 11px; }
+  .control-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 2px;
+    border-bottom: 1px solid #e4e8ee;
+    font-size: 0.75em;
+  }
+  .control-list li span { color: #85909f; font-size: 0.85em; }
+  .export-ready {
+    margin-top: 12px;
+    padding: 8px;
+    border-radius: 999px;
+    background: #1c62e5;
+    color: #fff;
+    text-align: center;
+    font-size: 0.72em;
+    font-weight: 650;
+  }
+
+  /* ==================== 卖点与访问入口 ==================== */
+  .feature-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 28px;
+    color: #b2c0d2;
+    font-size: 11px;
+  }
+  .feature-line span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; }
+  .feature-line i { width: 4px; height: 4px; border-radius: 50%; background: #5e8fe8; }
+  .poster-footer { margin-top: auto; padding-top: 14px; text-align: center; }
+  .site-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    max-width: 100%;
+    padding: 12px 17px;
+    border: 1px solid rgba(186, 209, 240, 0.16);
+    border-radius: 14px;
+    background: rgba(16, 28, 44, 0.88);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    text-decoration: none;
+    transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+  }
+  .site-cta:hover { border-color: rgba(143, 181, 255, 0.44); background: rgba(24, 40, 61, 0.96); transform: translateY(-1px); }
+  .site-cta svg { width: 15px; height: 15px; flex: none; fill: none; stroke: #8fb5ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .cta-label { color: #d7e2ef; font-size: 11px; white-space: nowrap; }
+  .site-url { color: #f3f7fd; font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; }
+  .footer-note { margin-top: 9px; color: #6f829a; font-size: 10px; letter-spacing: 0.06em; }
+
+  /* ==================== 宽屏：参考海报的叠放式多设备构图 ==================== */
+  @media (min-width: 1024px) {
+    .poster { padding-top: 26px; }
+    .hero { margin-top: clamp(22px, 3.2vh, 36px); }
+    .visual-stage { display: block; height: clamp(390px, 35.5vw, 560px); margin-top: clamp(16px, 2.2vh, 26px); }
+    .laptop, .phone { position: absolute; }
+    .laptop-main { z-index: 2; top: 0; left: 22%; width: 57%; }
+    .laptop-result { z-index: 5; top: 26%; left: 5%; width: 43%; transform: rotate(-1.2deg); }
+    .partners { top: auto; bottom: calc(74% - 3px); left: 3.2%; width: 12%; }
+    .trae-bao { top: auto; bottom: calc(60% - 3px); right: 1.4%; width: 9%; }
+    .phones { position: absolute; inset: 0; z-index: 7; display: block; pointer-events: none; }
+    .phone { pointer-events: auto; }
+    .phone-agent { z-index: 1; top: 24%; right: 9.5%; width: 11%; transform: rotate(-2deg); }
+    .phone-export { z-index: 2; top: 40%; right: 1%; width: 10.5%; transform: rotate(2.2deg); }
+    .feature-line { margin-top: 0; }
+    .feature-line span { padding-inline: clamp(12px, 1.7vw, 26px); }
+    .feature-line span + span { border-left: 1px solid var(--line); }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    .event-mark { max-width: 230px; padding: 6px 9px; font-size: 10px; line-height: 1.5; }
+    .event-logo { width: 23px; height: 23px; }
+    .laptop-main { left: 18%; width: 61%; }
+    .laptop-result { left: 2%; width: 44%; }
+    .phone-agent { right: 9.5%; width: 11%; }
+    .phone-export { right: 1%; width: 11%; }
+    .agent-result, .export-ready { display: none; }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1599px), (max-width: 359px) {
+    .phone-screen { padding: 18px 6px 9px; font-size: clamp(6px, 4.6cqw, 8px); }
+    .mini-avatar { width: 22px; height: 22px; }
+    .prompt-bubble { margin-top: 8px; padding: 6px; }
+    .agent-list { margin-top: 7px; }
+    .agent-list li { gap: 4px; padding: 5px 1px; }
+    .check { width: 11px; height: 11px; font-size: 7px; }
+    .agent-result { margin-top: 7px; padding: 6px; }
+    .edit-preview { margin-top: 8px; padding: 12px 8px; }
+    .control-list { margin-top: 7px; }
+    .control-list li { padding: 6px 2px; }
+    .export-ready { margin-top: 8px; padding: 6px; }
+  }
+
+  /* ==================== 小屏：保留海报层级，改为自然流式展示 ==================== */
+  @media (max-width: 767px) {
+    .poster { min-height: 100svh; padding-inline: 18px; }
+    .poster-header { grid-template-columns: 1fr auto; }
+    .event-mark { display: none; }
+    .brand { justify-self: start; }
+    .version { font-size: 8px; }
+    .hero { margin-top: 38px; }
+    .hero h1 { max-width: 420px; margin-inline: auto; line-height: 1.22; }
+    .hero h1 span { display: block; }
+    .lede { max-width: 400px; }
+    .visual-stage { margin-top: 110px; }
+    .laptop-result { width: 94%; margin-left: 3%; }
+    .phones { width: min(100%, 410px); margin-inline: auto; }
+    .partners { width: 104px; }
+    .trae-bao { width: 64px; }
+    .feature-line { max-width: 360px; margin-inline: auto; margin-top: 30px; }
+    .feature-line span { padding: 6px 9px; }
+    .poster-footer { padding-top: 26px; }
+    .site-cta { width: 100%; gap: 8px; padding-inline: 12px; }
+    .site-url { font-size: 9px; }
+    .cta-label { font-size: 10px; }
+    .footer-note { line-height: 1.7; }
+  }
+
+  @media (max-width: 390px) {
+    .brand img { width: 36px; height: 36px; }
+    .brand-copy strong { font-size: 20px; }
+    .version { max-width: 82px; line-height: 1.5; text-align: right; }
+    .phone-screen { padding-inline: 8px; }
+    .mini-avatar { width: 24px; height: 24px; }
+    .site-cta .cta-label { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+  }
+
+  @media print {
+    body { background: #07111f; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .poster { width: 100%; min-height: auto; box-shadow: none; }
+    .site-cta:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#poster-title">跳到海报标题</a>
+
+<main class="poster" id="poster">
+  <!-- 深色绸缎式地貌：与产品无关的装饰仅承担空间纵深 -->
+  <svg class="terrain" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient="waveA" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#152b43" stop-opacity="0.2" />
+        <stop offset="0.48" stop-color="#1d3854" stop-opacity="0.72" />
+        <stop offset="1" stop-color="#050c16" stop-opacity="0.94" />
+      </linearGradient>
+      <linearGradient="waveB" x1="0" y1="0" x2="0.9" y2="0.4">
+        <stop offset="0" stop-color="#07111d" stop-opacity="0.2" />
+        <stop offset="0.52" stop-color="#213c58" stop-opacity="0.58" />
+        <stop offset="1" stop-color="#08101c" stop-opacity="0.1" />
+      </linearGradient>
+      <linearGradient="edgeLight" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#92b9e8" stop-opacity="0" />
+        <stop offset="0.52" stop-color="#b9d8f9" stop-opacity="0.58" />
+        <stop offset="0.76" stop-color="#8cb8e9" stop-opacity="0.18" />
+        <stop offset="1" stop-color="#92b9e8" stop-opacity="0" />
+      </linearGradient>
+      <radialGradient="floorGlow">
+        <stop offset="0" stop-color="#5983b5" stop-opacity="0.18" />
+        <stop offset="1" stop-color="#07111f" stop-opacity="0" />
+      </radialGradient>
+      <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="5" />
+      </filter>
+    </defs>
+    <ellipse cx="800" cy="780" rx="720" ry="260" fill="url(#floorGlow)" />
+    <path d="M-100 710 C180 510 380 690 650 540 C920 390 1090 100 1320 128 C1460 145 1540 230 1700 172 L1700 1100 L-100 1100 Z" fill="url(#waveA)" />
+    <path d="M-100 840 C170 610 390 810 720 650 C1050 490 1250 410 1700 570 L1700 1100 L-100 1100 Z" fill="url(#waveB)" />
+    <path d="M-100 940 C260 720 480 900 800 770 C1110 645 1390 600 1700 790 L1700 1100 L-100 1100 Z" fill="#050c16" fill-opacity="0.78" />
+    <path d="M770 445 C980 335 1110 105 1320 128 C1430 140 1515 202 1600 190" fill="none" stroke="url(#edgeLight)" stroke-width="15" filter="url(#softGlow)" opacity="0.42" />
+    <path d="M770 445 C980 335 1110 105 1320 128 C1430 140 1515 202 1600 190" fill="none" stroke="url(#edgeLight)" stroke-width="1.2" opacity="0.74" />
+    <path d="M-40 727 C190 565 390 720 625 602" fill="none" stroke="url(#edgeLight)" stroke-width="1" opacity="0.3" />
+  </svg>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- 品牌与版本 -->
+  <header class="poster-header">
+    <div class="event-mark"><img class="event-logo" src="assets/poster/trae-logo.png" alt="TRAE" width="21" height="21" /><span>TRAE AI · 全国大学生创造力大赛</span></div>
+    <a class="brand" href="index.html" aria-label="返回 PPTER 首页">
+      <img src="logo-mark.png" alt="" width="42" height="42" />
+      <span class="brand-copy"><strong>PPTER</strong><small>WEB PPT AGENT</small></span>
+    </a>
+    <div class="version"><span>V1.0.0</span><i></i><span>灰度测试</span></div>
+  </header>
+
+  <!-- 核心产品主张 -->
+  <section class="hero" aria-labelledby="poster-title">
+    <p class="eyebrow">YOUR PROMPT · REAL ELEMENTS · FULL CONTROL</p>
+    <h1 id="poster-title">把一句话，变成<span>一整页 PPT</span><svg class="title-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.7 7.4 4.6 11.3 12 12-7.4.7-11.3 4.6-12 12C11.3 16.6 7.4 12.7 0 12 7.4 11.3 11.3 7.4 12 0Z" /></svg></h1>
+    <p class="lede">总控 Agent 调度内容、素材与排版专家协作，生成真正可继续编辑的文字、形状与图片。</p>
+  </section>
+
+  <!-- 多设备产品展示 -->
+  <section class="visual-stage" aria-label="PPTER 工作台、生成结果与移动能力展示">
+    <img class="partners" src="assets/landing/partner.webp" alt="PPTER 蓝色与粉色吉祥物" width="1120" height="1031" />
+    <img class="trae-bao" src="assets/poster/trae-bao-action.png" alt="TRAE 宝抱着小电脑并抬手打招呼，引导观众查看 AI 协作区" width="650" height="900" />
+
+    <figure class="laptop laptop-main" aria-label="PPTER 真实 AI 工作台">
+      <div class="laptop-lid">
+        <span class="notch" aria-hidden="true"></span>
+        <div class="laptop-screen"><img src="assets/poster/workbench.png" alt="PPTER 工作台中，AI 已生成智慧农业页面，右侧显示 Agent 协作任务卡" width="1920" height="1080" /></div>
+      </div>
+      <div class="laptop-base" aria-hidden="true"></div>
+    </figure>
+
+    <figure class="laptop laptop-result" aria-label="PPTER 生成的原生可编辑页面">
+      <div class="laptop-lid">
+        <span class="notch" aria-hidden="true"></span>
+        <div class="laptop-screen"><img src="assets/poster/result.png" alt="由 PPTER 生成的深色智慧农业 PPT 页面" width="1920" height="1080" /></div>
+      </div>
+      <div class="laptop-base" aria-hidden="true"></div>
+    </figure>
+
+    <div class="phones">
+      <article class="phone phone-agent" aria-label="多 Agent 协作过程">
+        <div class="phone-screen">
+          <header class="mobile-head">
+            <img class="mini-avatar" src="assets/landing/male.webp" alt="蓝色吉祥物" width="760" height="968" />
+            <div class="mobile-title"><strong>Agent 协作</strong><small>方案评审通过</small></div>
+            <span class="live-dot" aria-label="已完成"></span>
+          </header>
+          <div class="prompt-bubble">“生成一页高级感智慧农业 PPT，包含感知、决策、执行三个模块。”</div>
+          <ul class="agent-list">
+            <li><span class="check">✓</span>需求分析<span>总控</span></li>
+            <li><span class="check">✓</span>内容专家<span>完成</span></li>
+            <li><span class="check">✓</span>素材专家<span>完成</span></li>
+            <li><span class="check">✓</span>排版专家<span>完成</span></li>
+            <li><span class="check">✓</span>方案评审<span>通过</span></li>
+          </ul>
+          <div class="agent-result"><strong>18</strong><span>个原生元素已就位</span></div>
+        </div>
+      </article>
+
+      <article class="phone phone-export" aria-label="自由编辑与导出能力">
+        <div class="phone-screen">
+          <header class="mobile-head">
+            <img class="mini-avatar" src="assets/landing/female.webp" alt="粉色吉祥物" width="760" height="916" />
+            <div class="mobile-title"><strong>由你掌控</strong><small>生成之后，修改继续</small></div>
+            <span class="live-dot" aria-label="可编辑"></span>
+          </header>
+          <div class="edit-preview">
+            <span class="selection-box" aria-hidden="true"></span>
+            <small>AGRITECH / 2026</small>
+            <h3>让每一寸土地<br />都有数据在场</h3>
+          </div>
+          <ul class="control-list">
+            <li>自由拖拽<span>调整位置</span></li>
+            <li>双击编辑<span>修改文案</span></li>
+            <li>撤销回退<span>恢复上一步</span></li>
+            <li>本地保存<span>作品可带走</span></li>
+          </ul>
+          <div class="export-ready">8K 图片版 PPTX · 准备导出</div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 核心卖点与唯一访问动作 -->
+  <div class="feature-line" aria-label="产品核心能力">
+    <span><i></i>AI 整页生成</span>
+    <span><i></i>自由拖拽</span>
+    <span><i></i>就地编辑</span>
+    <span><i></i>撤销回退</span>
+    <span><i></i>8K PPTX 导出</span>
+  </div>
+
+  <footer class="poster-footer">
+    <a class="site-cta" href="https://37m8cxfsv64njy2grgh.traesite.cn" target="_blank" rel="noopener noreferrer" aria-label="在新窗口体验 PPTER">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1" /><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1" /></svg>
+      <span class="cta-label">立即体验 PPTER</span>
+      <strong class="site-url">37m8cxfsv64njy2grgh.traesite.cn</strong>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+    </a>
+    <p class="footer-note">本地优先 · 原生可编辑 · 把生成能力和修改权一起交还给你</p>
+  </footer>
+</main>
+</body>
+</html>

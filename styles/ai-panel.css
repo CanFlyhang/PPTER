@@ -1,0 +1,250 @@
+/* ============================================================
+ * 右侧 AI 面板：头部、配置、消息
+ * 来源：index.html 原第 1749–1994 行
+ * 说明：样式按层叠顺序拆分，调整顺序前请确认选择器权重。
+ * ============================================================ */
+/* ============================================================
+ * 右侧 AI 对话面板（参考 Trae 对话布局）
+ * ============================================================ */
+.panel-ai {
+  width: var(--w-right);
+  flex: none;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ---------- 头部 ---------- */
+.ai-head {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+/* 手绘几何字标：PPTER */
+.ai-logotype {
+  height: 17px;
+  width: auto;
+  display: block;
+  color: #18181b;
+}
+.ai-logotype path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ai-head-actions { display: flex; align-items: center; gap: 2px; }
+.ai-memory-btn {
+  height: 24px;
+  padding: 0 7px;
+  margin-right: 2px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 1;
+  transition: all 0.12s var(--ease);
+}
+.ai-memory-btn:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border-strong); }
+.ai-icon-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s var(--ease);
+}
+.ai-icon-btn:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border); }
+.ai-icon-btn.on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.ai-icon-btn .icon { width: 15px; height: 15px; display: block; flex: none; margin: 0; }
+
+/* ---------- 模型配置 ---------- */
+.ai-config {
+  display: none;
+  flex: none;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel-2);
+}
+.ai-config.open { display: block; }
+.ai-field { margin-bottom: 8px; }
+.ai-field label { display: block; font-size: 10.5px; color: var(--text-3); margin-bottom: 4px; }
+.ai-field input {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: #ffffff;
+  color: var(--text);
+  font-size: 11.5px;
+  outline: none;
+}
+.ai-field input:focus { border-color: #a1a1aa; }
+.ai-config-actions { display: flex; gap: 6px; margin-top: 4px; }
+.ai-btn {
+  flex: 1;
+  height: 28px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 11.5px;
+  transition: background 0.12s var(--ease);
+}
+.ai-btn:hover { background: var(--accent-hover); }
+.ai-btn.ghost { background: #ffffff; color: var(--text-2); border-color: var(--border); }
+.ai-btn.ghost:hover { background: var(--bg-hover); color: var(--text); }
+.ai-tip { margin: 8px 0 0; font-size: 10.5px; line-height: 1.6; color: var(--text-4); }
+
+/* ---------- 对话滚动区 ---------- */
+.ai-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- 空状态欢迎区 ---------- */
+.ai-welcome {
+  padding: 44px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+}
+.ai-welcome-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.ai-welcome-logo {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+  /* 将彩色标识统一渲染为黑色 */
+  filter: brightness(0);
+}
+.ai-welcome-name {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1;
+}
+.ai-welcome-slogan {
+  margin: 18px 0 0;
+  /* 毛笔艺术字：内嵌子集字体（Ma Shan Zheng 裁剪），离线可用、缩放不失真 */
+  font-family: "PPTER Brush", "STXingkai", "华文行楷", "KaiTi", "楷体", cursive;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  /* 墨色渐变：浓淡过渡模拟笔锋的墨韵 */
+  background: linear-gradient(180deg, #3f3f46 0%, #18181b 58%, #52525b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.ai-chip {
+  height: 34px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text-2);
+  font-size: 11.5px;
+  text-align: left;
+  transition: all 0.12s var(--ease);
+}
+.ai-chip::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-4);
+  flex: none;
+}
+.ai-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+/* ---------- 消息 ---------- */
+.ai-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 12px 14px;
+}
+.ai-messages:not(:empty) { padding-top: 16px; }
+.ai-msg { display: flex; gap: 8px; }
+.ai-msg.user { justify-content: flex-end; }
+.ai-msg-bubble {
+  max-width: 88%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border-bottom-right-radius: 4px;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.65;
+  word-break: break-word;
+}
+.ai-msg.assistant { align-items: flex-start; }
+.ai-msg-avatar {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-top: 0;
+}
+/* 助手头像使用黑色版品牌标识 */
+.ai-msg-avatar img {
+  width: 24px;
+  height: 24px;
+  display: block;
+  object-fit: contain;
+  filter: brightness(0);
+}
+.ai-msg-body { flex: 1; min-width: 0; }
+.ai-text {
+  font-size: 12.5px;
+  line-height: 1.78;
+  color: var(--text);
+  word-break: break-word;
+}
+.ai-msg-actions {
+  display: flex;
+  gap: 2px;
+  margin-top: 3px;
+  opacity: 0;
+  transition: opacity 0.14s var(--ease);
+}
+.ai-msg:hover .ai-msg-actions { opacity: 1; }
+.ai-msg-actions.show { opacity: 1; }

@@ -1,0 +1,240 @@
+/* ============================================================
+ * 群链主循环与任务入口
+ * 模块：js/ai/loop.js（拆分自 index.html，可继续迭代）
+ * ============================================================ */
+import { createAgentCard } from './card.js';
+import { aiState, hasAiApi, saveAiChatHistory, updateAiSendState } from './chat.js';
+import { buildAiSlideContext, describeFetchError } from './legacy-actions.js';
+import { agentStateFingerprint, aiOrchestratorDecide, fallbackAgentDecision } from './orchestrator.js';
+import { isRetryableAiError } from './repair.js';
+import { agentAnswerStep, agentApplyResult, agentAssetsStep, agentAuditStep, agentCompileStep, agentContentStep, agentIntentStep, agentLayoutStep, agentPlanStep, agentRepairStep, agentResolveStep, agentRestyleStep, agentReviewStep, agentValidateStep } from './tools.js';
+import { AI_AGENT_MAX_STEPS, AI_AGENT_TOOL_LIMITS, AI_AGENT_TOOLS } from './transport.js';
+import { undo } from '../core/history.js';
+import { currentSlide, toast } from '../core/utils.js';
+
+/**
+ * 生成带上游来源的步骤原因，让协作链在任务卡上可见
+ * @param {string} tool 工具 id
+ * @param {object} decision 总控决策
+ * @returns {string} 展示文案
+ */
+function stepReason(tool, decision) {
+  const from = AI_AGENT_TOOLS[tool] && AI_AGENT_TOOLS[tool].from;
+  const reason = decision.reason || '';
+  return reason + (from ? ' · 上游：' + from : '');
+}
+
+/**
+ * 总控循环：由总控决定下一步，直到完成、失败或达到步数上限
+ * @param {object} agent Agent 运行状态
+ * @returns {Promise<object>} 执行结果
+ */
+async function runAgentLoop(agent) {
+  const card = agent.card;
+  let decision = {
+    next: 'intent',
+    reason: '先理解用户需求与修改范围',
+    raw: { next: 'intent', reason: '先理解用户需求与修改范围', source: 'bootstrap' }
+  };
+  let steps = 0;
+  let lastFingerprint = '';
+  let stagnant = 0;
+
+  while (steps < AI_AGENT_MAX_STEPS) {
+    steps += 1;
+    const tool = decision.next;
+
+    if (!AI_AGENT_TOOLS[tool]) {
+      const fallback = fallbackAgentDecision(agent);
+      decision = { next: fallback.next, reason: '非法动作，回退本地策略：' + fallback.reason, raw: fallback };
+      continue;
+    }
+
+    if (agent.attempts[tool] >= AI_AGENT_TOOL_LIMITS[tool]) {
+      const forced = fallbackAgentDecision(agent);
+      if (forced.next === tool) {
+        const stopStep = card.beginStep('流程停止', '动作「' + AI_AGENT_TOOLS[tool].name + '」已达到重试上限',
+          { next: 'finish', reason: 'tool-limit', tool: tool });
+        stopStep.error('达到最大重试次数，流程停止');
+        return { ok: false, reason: '动作「' + AI_AGENT_TOOLS[tool].name + '」达到最大重试次数' };
+      }
+      decision = { next: forced.next, reason: '重试上限切换：' + forced.reason, raw: forced };
+      continue;
+    }
+    agent.attempts[tool] += 1;
+    agent.lastTool = tool;
+
+    if (tool === 'finish') {
+      const step = card.beginStep(AI_AGENT_TOOLS.finish.name, stepReason('finish', decision),
+        decision.raw || { next: 'finish', reason: decision.reason });
+      const result = agentApplyResult(agent, step);
+      if (!result.ok) return { ok: false, reason: result.reason };
+      return { ok: true, summary: result.summary, answered: !!result.answered };
+    }
+
+    if (tool === 'answer') {
+      const step = card.beginStep(AI_AGENT_TOOLS.answer.name, stepReason('answer', decision),
+        decision.raw || { next: 'answer', reason: decision.reason });
+      try {
+        const answer = await agentAnswerStep(agent, step);
+        return { ok: true, answered: true, answer: answer };
+      } catch (err) {
+        const reason = err && err.message ? err.message : '回答失败';
+        step.error(reason);
+        if (!isRetryableAiError(err)) throw err;
+        return { ok: false, reason: reason };
+      }
+    }
+
+    const step = card.beginStep(AI_AGENT_TOOLS[tool].name, stepReason(tool, decision),
+      decision.raw || { next: tool, reason: decision.reason });
+    agent.currentStep = step;
+    try {
+      if (tool === 'intent') await agentIntentStep(agent, step);
+      else if (tool === 'resolve') agentResolveStep(agent, step);
+      else if (tool === 'audit') agentAuditStep(agent, step);
+      else if (tool === 'restyle') await agentRestyleStep(agent, step);
+      else if (tool === 'content') await agentContentStep(agent, step);
+      else if (tool === 'assets') await agentAssetsStep(agent, step);
+      else if (tool === 'layout') await agentLayoutStep(agent, step);
+      else if (tool === 'plan') await agentPlanStep(agent, step);
+      else if (tool === 'review') await agentReviewStep(agent, step);
+      else if (tool === 'compile') agentCompileStep(agent, step);
+      else if (tool === 'validate') await agentValidateStep(agent, step);
+      else if (tool === 'repair') await agentRepairStep(agent, step);
+    } catch (err) {
+      const reason = err && err.message ? err.message : '执行失败';
+      step.error(reason);
+      agent.lastError = reason;
+      if (!isRetryableAiError(err)) return { ok: false, reason: reason };
+    }
+
+    const fingerprint = agentStateFingerprint(agent);
+    if (fingerprint === lastFingerprint) stagnant += 1;
+    else stagnant = 0;
+    lastFingerprint = fingerprint;
+
+    let nextDecision = null;
+    try {
+      nextDecision = await aiOrchestratorDecide(agent);
+    } catch (err) {
+      if (!isRetryableAiError(err)) return { ok: false, reason: err && err.message ? err.message : '总控调用失败' };
+      const fallback = fallbackAgentDecision(agent);
+      nextDecision = {
+        next: fallback.next,
+        reason: '总控暂不可用，本地策略：' + fallback.reason,
+        raw: { next: fallback.next, reason: fallback.reason, source: 'fallback' }
+      };
+    }
+
+    if (stagnant >= 3) {
+      const forced = fallbackAgentDecision(agent);
+      if (forced.next === tool) {
+        const stopStep = card.beginStep('流程停止', '连续多轮状态没有变化，停止以避免空转',
+          { next: 'finish', reason: 'no-progress', tool: tool });
+        stopStep.error('连续 ' + stagnant + ' 轮没有进展：' + (agent.lastError || '状态未变化'));
+        return { ok: false, reason: '连续多轮没有进展：' + (agent.lastError || '状态未变化') };
+      }
+      nextDecision = {
+        next: forced.next,
+        reason: '无进展切换：' + forced.reason,
+        raw: { next: forced.next, reason: forced.reason, source: 'guard' }
+      };
+    }
+
+    decision = nextDecision;
+  }
+
+  const stopStep = card.beginStep('流程停止', '已达到最大步骤数 ' + AI_AGENT_MAX_STEPS,
+    { next: 'finish', reason: 'max-steps' });
+  stopStep.error('总控在 ' + AI_AGENT_MAX_STEPS + ' 步内没有完成');
+  return { ok: false, reason: '总控在 ' + AI_AGENT_MAX_STEPS + ' 步内没有完成' };
+}
+
+/**
+ * Agent 编排主流程
+ * @param {string} text 用户指令
+ */
+async function runAiPipeline(text) {
+  if (aiState.busy || !hasAiApi()) return;
+  const slide = currentSlide();
+  if (!slide) {
+    toast('当前没有可编辑的幻灯片', 'warn');
+    return;
+  }
+  const slideId = slide.id;
+  const startSnapshot = JSON.stringify(slide);
+  const promptText = String(text || '').trim() || '请根据附件内容设计当前页';
+  const extraContext = aiState.pendingContext;
+  const card = createAgentCard();
+  let agent = null;
+  let completed = false;
+  aiState.busy = true;
+  updateAiSendState();
+
+  try {
+    const context = buildAiSlideContext();
+    const contextText = JSON.stringify(context);
+    const extraText = extraContext ? String(extraContext).slice(0, 6000) : '';
+    agent = {
+      promptText: promptText,
+      extraText: extraText,
+      contextText: contextText,
+      context: context,
+      slideId: slideId,
+      slide: slide,
+      startSnapshot: startSnapshot,
+      card: card,
+      intent: null,
+      resolution: null,
+      audit: null,
+      content: null,
+      assets: null,
+      plan: null,
+      review: null,
+      compiled: null,
+      report: null,
+      answer: '',
+      applied: false,
+      attempts: {
+        intent: 0, resolve: 0, audit: 0, restyle: 0,
+        content: 0, assets: 0, layout: 0,
+        plan: 0, review: 0, compile: 0, validate: 0, repair: 0, answer: 0, finish: 0
+      },
+      handoffs: [],
+      lastTool: '',
+      lastError: '',
+      currentStep: null
+    };
+
+    const outcome = await runAgentLoop(agent);
+    if (!outcome.ok) {
+      card.fail(outcome.reason || '执行失败', function () {
+        runAiPipeline(promptText);
+      });
+      return;
+    }
+    if (outcome.answered) {
+      aiState.history.push({ role: 'assistant', text: outcome.answer || agent.answer });
+      saveAiChatHistory();
+      return;
+    }
+    card.finish(outcome.summary || '已完成', true, undo);
+    aiState.history.push({ role: 'assistant', text: 'Agent 编排完成：' + (outcome.summary || '已完成') });
+    saveAiChatHistory();
+    completed = true;
+  } catch (err) {
+    const reason = describeFetchError(err, 90);
+    card.fail(reason, function () {
+      runAiPipeline(promptText);
+    });
+  } finally {
+    aiState.pendingContext = '';
+    // 成功应用后清理待放置图片；失败时保留，方便直接重试
+    if (completed) aiState.pendingImages = [];
+    aiState.busy = false;
+    updateAiSendState();
+  }
+}
+
+export { runAgentLoop, runAiPipeline };

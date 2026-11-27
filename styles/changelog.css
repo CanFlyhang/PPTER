@@ -1,0 +1,364 @@
+/* ============================================================
+ * 更新日志页
+ * 依赖 styles/landing.css 的布局、按钮、卡片与页脚基础样式。
+ * ============================================================ */
+
+/* ==================== Hero ==================== */
+.cl-hero {
+  position: relative;
+  padding: 72px 0 24px;
+  overflow: hidden;
+}
+
+.cl-hero::before {
+  content: "";
+  position: absolute;
+  inset: -18% 0 auto;
+  height: 132%;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 380px at 12% 6%, rgba(47, 107, 255, 0.13), transparent 68%),
+    radial-gradient(520px 380px at 82% 0%, rgba(244, 114, 182, 0.15), transparent 70%),
+    radial-gradient(420px 320px at 55% 30%, rgba(245, 183, 59, 0.1), transparent 72%);
+}
+
+.cl-hero .wrap { position: relative; }
+
+.cl-hero h1 {
+  margin-top: 14px;
+  color: var(--ink);
+  font-size: clamp(44px, 6vw, 76px);
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+}
+
+.cl-lead {
+  max-width: 680px;
+  margin-top: 18px;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.78;
+}
+
+.cl-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.cl-date {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.cl-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+/* ==================== 起点与状态 ==================== */
+.cl-story {
+  padding-top: 34px;
+  padding-bottom: 24px;
+}
+
+.cl-story-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.cl-story-card {
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cl-story-card h2 {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
+}
+
+.cl-story-card p:not(.label) {
+  max-width: 600px;
+  margin-top: 12px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+
+.cl-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.cl-dates b {
+  display: block;
+  color: var(--ink);
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.cl-dates span {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.cl-status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 28px;
+  border: 1px solid rgba(47, 107, 255, 0.16);
+  border-radius: 28px;
+  background: linear-gradient(155deg, #eef4ff, #fff4fa 88%);
+}
+
+.cl-status-card strong {
+  margin-top: 14px;
+  color: var(--ink);
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.cl-status-sub {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.cl-status-card p {
+  margin-top: auto;
+  padding-top: 26px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.72;
+}
+
+/* ==================== 版本记录 ==================== */
+.cl-release { padding-top: 48px; }
+
+.cl-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.cl-timeline::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 10px;
+  bottom: 64px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.cl-version {
+  position: relative;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 28px;
+  padding-bottom: 26px;
+}
+
+.cl-version-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 24px;
+  padding-top: 2px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.cl-version-side time {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cl-dot {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.cl-version-card {
+  padding: 26px 28px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cl-version-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cl-version-head h3 {
+  margin-right: 4px;
+  color: var(--ink);
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+
+.cl-version-lead {
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.cl-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  list-style: none;
+}
+
+.cl-list li {
+  position: relative;
+  padding-left: 16px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.cl-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #b4b4bc;
+}
+
+.cl-note {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fafafa;
+}
+
+.cl-note strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.cl-note p {
+  margin-top: 5px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.cl-version-next { padding-bottom: 0; }
+
+/* V1.0.0 演示视频 */
+.cl-demo {
+  margin: 20px 0 4px;
+}
+
+.cl-demo video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #0b0b0d;
+  box-shadow: var(--shadow-card);
+  object-fit: cover;
+}
+
+.cl-demo figcaption {
+  margin-top: 10px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.cl-demo figcaption a {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.cl-next {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+
+.cl-next h3 {
+  color: var(--text-2);
+  font-size: 16px;
+}
+
+.cl-next p {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.cl-release + .cta-section { padding-top: 52px; }
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 960px) {
+  .cl-story-grid { grid-template-columns: 1fr; }
+  .cl-version { grid-template-columns: 1fr; gap: 10px; }
+  .cl-timeline::before,
+  .cl-dot { display: none; }
+  .cl-version-side {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    padding-left: 0;
+  }
+  .cl-version-side span:last-child { color: var(--text-3); }
+}
+
+@media (max-width: 640px) {
+  .cl-hero { padding: 42px 0 18px; }
+  .cl-hero h1 { font-size: clamp(38px, 11vw, 52px); }
+  .cl-lead { font-size: 14.5px; }
+  .cl-story { padding-top: 18px; }
+  .cl-story-card,
+  .cl-status-card { padding: 22px; border-radius: 22px; }
+  .cl-dates { grid-template-columns: 1fr; gap: 12px; }
+  .cl-version-card { padding: 20px; }
+  .cl-version-head h3 { font-size: 22px; }
+  .cl-version-side { padding-top: 4px; }
+}

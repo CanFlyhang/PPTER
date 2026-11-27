@@ -1,0 +1,44 @@
+/* ============================================================
+ * Toast 提示与淡入动效
+ * 来源：index.html 原第 2825–2863 行
+ * 说明：样式按层叠顺序拆分，调整顺序前请确认选择器权重。
+ * ============================================================ */
+/* ============================================================
+ * 通用：Toast 提示
+ * ============================================================ */
+.toast-wrap {
+  position: fixed;
+  bottom: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 1200;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--sh-2);
+  color: var(--text);
+  font-size: 12px;
+  animation: toast-in 0.22s var(--ease);
+}
+.toast .icon { width: 15px; height: 15px; color: var(--success); }
+.toast.warn .icon { color: #d97706; }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 淡入 */
+.fade-in { animation: fade-in 0.2s var(--ease); }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
