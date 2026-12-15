@@ -442,7 +442,10 @@ async function docSnapshot(page) {
 
 /** 重置为 1 页 v2 文档并安装 Mock */
 async function resetDeck(page, pages) {
-  await page.evaluate(function (count) {
+  await page.evaluate(async function (count) {
+    // 先落盘旧状态并清掉待保存标记，避免刷新兜底把刚写入的种子存档覆盖
+    const io = await import('/js/storage/io.js');
+    io.flushAutoSave();
     localStorage.clear();
     localStorage.setItem('ppter.onboarding.v1', '1');
     const slides = [];
@@ -1020,6 +1023,31 @@ async function readSlides(page) {
     check('[persist] 刷新后恢复大纲与主题',
       restored.items === 12 && restored.theme === 'tech-dark' && restored.slides === 12 && restored.schemaVersion === 2,
       restored);
+
+    // F2. D11：防抖窗口内（<900ms）刷新也要保住刚改的大纲
+    await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const history = await import('/js/core/history.js');
+      stateMod.state.deck.outline = {
+        pageCount: 6,
+        items: [1, 2, 3, 4, 5, 6].map(function (n) {
+          return { id: 'draft_' + n, role: n === 1 ? 'cover' : (n === 6 ? 'end' : 'content'), title: '草稿页 ' + n, points: ['要点'], status: 'planned' };
+        })
+      };
+      history.commit();
+    });
+    // 不等待 900ms 防抖，立即刷新
+    await page.reload({ waitUntil: 'networkidle2', timeout: 30000 });
+    const draftRestored = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const outline = stateMod.state.deck ? stateMod.state.deck.outline : null;
+      return {
+        items: outline && outline.items ? outline.items.length : 0,
+        titles: outline && outline.items ? outline.items.map(function (i) { return i.title; }) : []
+      };
+    });
+    check('[persist] 防抖窗口内刷新不丢大纲（D11）',
+      draftRestored.items === 6 && draftRestored.titles[0] === '草稿页 1', draftRestored);
 
     // G. 失败隔离与单页重试
     await resetDeck(page, 1);

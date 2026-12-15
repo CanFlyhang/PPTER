@@ -30,7 +30,7 @@
 - `js/ui/outline-panel.js`：大纲卡片、编辑、拖拽、确认条
 - `js/ui/theme-panel.js`：主题卡片与基础参数
 - `styles/deck.css`：11 个界面改动点的样式（只用 tokens.css 变量）
-- `tools/e2e-deck-m1.cjs`：M1 专用 E2E（105 条）
+- `tools/e2e-deck-m1.cjs`：M1 专用 E2E（113 条）
 
 修改（15 个文件）：
 
@@ -69,7 +69,7 @@
 
 ## 4. 验收标准实测（AC-M1-01–14）
 
-E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **RESULT PASS 105**
+E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **RESULT PASS 113**
 
 | AC | 结果 | 实测证据 |
 | --- | --- | --- |
@@ -98,10 +98,10 @@ M0 的 `e2e-deck.cjs` 有 4 条断言专门验证「M0 整稿安全拦截、不�
 
 这是本次唯一修改既有测试的地方，未修改任何 M0 契约代码。
 
-## 5. 未完成 / 待办（如实上报）
+## 5. 待办与风险（如实上报）
 
 1. **S7 真实模型联调未执行**：环境无 API Key，全部生成链使用页面内 Mock 验证。AC-M1-01/03/04/07 的「真实模型」部分不成立，需在具备 Key 的环境重跑。
-2. **设计把关未签字**：`docs/design/M1-review.md` 只有开发自检与截图，没有设计师签字，M1 不得据此发版。
+2. **设计把关已签字（已关闭）**：2026-12-15 设计终评通过，报告见 `/trae/shared/agv2_4e1573a42ddf2c091dd5a73e824c8c583b5f9df4/ppter2/PPTER2-M1-design-final.md`；返工过程与结论见 `docs/design/M1-review.md`。
 3. **真机性能数值未采**：AC-M1-14 的「Deck 视图 30 卡片滚动无可感知卡顿」只在 headless Chrome 测量渲染耗时，未做真机滚动采样。
 4. `diag.js` 仍有 1 条既有 `ppter.config.json` 404 console error（M0 基线即存在，非 M1 引入）。
 5. 主题面板在 800px 高窗口下需要滚动才能看到「装饰密度」与提示（已在设计记录中列为待调整）。
@@ -126,3 +126,10 @@ EDGE_PATH=/opt/google/chrome/chrome CHROME_PATH=/opt/google/chrome/chrome node t
 ## 7. 提交
 
 未 push。M1 改动在本地提交（提交信息见 `git log -1`），方便按里程碑回滚；如需拆分可回退该提交后按 S1–S9 重新分批。
+
+## 8. 已知遗留（验收不阻断，本轮不改）
+
+| 项 | 现状 | 影响 | 处理计划 |
+| --- | --- | --- | --- |
+| `ppter.config.json` 404 控制台报错 | 页面启动会自动探测该可选配置文件，仓库不内置 | 仅 `e2e-agent` 的「正常任务无控制台报错」1 条断言失败（46 PASS / 1 FAIL），不影响功能；界面已提示可手动接入 | 下个里程碑提供示例配置或改为静默探测 |
+| `deck.css` 113 处裸 px | 字号 / 间距 / 圆角已令牌化，剩余为尺寸、描边、阴影等具体像素值 | 不阻断验收，换肤时需逐处确认 | 随主题系统迭代逐步替换为令牌 |

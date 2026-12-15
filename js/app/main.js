@@ -17,7 +17,7 @@ import { loadConfigFromUrl } from '../models/models.js';
 import { bindStageTabs } from '../models/providers.js';
 import { initOnboarding } from './onboarding.js';
 import { applyZoom, renderAll } from '../render/dom.js';
-import { backupCorruptStorage, describeDeckError, loadFromStorage, normalizeElement } from '../storage/io.js';
+import { backupCorruptStorage, describeDeckError, flushAutoSave, loadFromStorage, normalizeElement } from '../storage/io.js';
 import { bindElMenu, bindThumbMenu } from '../ui/context-menu.js';
 import { bindDropdowns } from '../ui/dropdown.js';
 import { renderDeckView, restoreViewMode } from '../ui/deck-view.js';
@@ -76,6 +76,14 @@ function init() {
   applyZoom();
   renderAll();
   updateHistoryButtons();
+
+  // 刷新 / 关闭前立即落盘，避免自动保存 900ms 防抖窗口内丢大纲等改动（D11）
+  window.addEventListener('pagehide', function () { flushAutoSave(); });
+  window.addEventListener('beforeunload', function () { flushAutoSave(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flushAutoSave();
+  });
+
   initAiPanel();
   bindStageTabs();
   initOnboarding();

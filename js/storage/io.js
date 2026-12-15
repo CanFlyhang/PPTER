@@ -22,6 +22,9 @@ const BACKUP_KEY = STORAGE_KEY + '.backup';
 /** 保存失败时驻留的提示节点 */
 let saveErrorNode = null;
 
+/** 是否存在尚未落盘的改动（防抖窗口内或上次保存失败） */
+let pendingSave = false;
+
 /**
  * 显示 / 复用保存失败提示：说明数据仍在内存，并提供重试与导出
  * @param {string} reason 失败原因
@@ -99,6 +102,7 @@ function writeMigrationBackup(raw) {
  * @param {boolean} silent 是否静默保存
  */
 function saveToStorage(silent) {
+  pendingSave = false;
   try {
     const payload = JSON.stringify(serializeDeck({
       deck: state.deck,
@@ -114,6 +118,7 @@ function saveToStorage(silent) {
     return true;
   } catch (err) {
     // 配额失败时保留内存中的文稿，提示导出并允许重试；静默自动保存也必须可见
+    pendingSave = true;
     showSaveError(err && err.message ? err.message : '本地存储空间不足');
     if (!silent) toast('保存失败：本地存储空间不足，请导出 JSON 备份', 'warn');
     return false;
@@ -125,10 +130,22 @@ function saveToStorage(silent) {
  */
 function scheduleAutoSave() {
   if (!uiPrefs.autosave) return;
+  pendingSave = true;
   clearTimeout(shared.autosaveTimer);
   shared.autosaveTimer = setTimeout(function () {
     saveToStorage(true);
   }, AUTOSAVE_DELAY);
+}
+
+/**
+ * 立即落盘：页面隐藏 / 刷新时兜底，避免 900ms 防抖窗口内丢改动（D11）
+ * 只在有未落盘改动时写入，避免覆盖外部刚写入的存档
+ * @returns {boolean} 是否写入成功
+ */
+function flushAutoSave() {
+  if (!uiPrefs.autosave || !pendingSave) return false;
+  clearTimeout(shared.autosaveTimer);
+  return saveToStorage(true);
 }
 
 /**
@@ -585,4 +602,4 @@ async function exportPng() {
   }
 }
 
-export { saveToStorage, scheduleAutoSave, loadFromStorage, backupCorruptStorage, describeDeckError, showSaveError, exportJson, importJson, normalizeElement, loadCanvasImage, drawCanvasImage, fillCanvasGradient, drawCanvasOverlay, drawBackgroundToCanvas, wrapCanvasText, drawElementToCanvas, exportPng };
+export { saveToStorage, scheduleAutoSave, flushAutoSave, loadFromStorage, backupCorruptStorage, describeDeckError, showSaveError, exportJson, importJson, normalizeElement, loadCanvasImage, drawCanvasImage, fillCanvasGradient, drawCanvasOverlay, drawBackgroundToCanvas, wrapCanvasText, drawElementToCanvas, exportPng };

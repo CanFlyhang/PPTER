@@ -554,6 +554,11 @@ async function sendPrompt(page, text) {
     page.on('pageerror', function (e) { pageErrors.push(e.message); });
 
     await page.goto(URL, { waitUntil: 'networkidle2', timeout: 30000 });
+    // 改写存档前先落盘并清掉待保存标记，避免刷新兜底覆盖测试种子
+    await page.evaluate(async function () {
+      const io = await import('/js/storage/io.js');
+      io.flushAutoSave();
+    });
     await page.evaluate(function () {
       localStorage.clear();
       localStorage.setItem('ppter.onboarding.v1', '1');
@@ -568,6 +573,10 @@ async function sendPrompt(page, text) {
 
     // C. 存储：v1 迁移、保存 v2、备份键
     const typical = FIXTURES[1].data;
+    await page.evaluate(async function () {
+      const io = await import('/js/storage/io.js');
+      io.flushAutoSave();
+    });
     const preRaw = await page.evaluate(function (deck) {
       localStorage.setItem('ppter.deck.v1', JSON.stringify(deck));
       localStorage.removeItem('ppter.deck.v1.backup');
