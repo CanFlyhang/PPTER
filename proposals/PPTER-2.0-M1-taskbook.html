@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PPTER 2.0 · M1 研发任务书</title>
+<style>
+  :root{--ink:#18181b;--ink2:#3f3f46;--muted:#71717a;--line:#e4e4e7;--bg:#fafafa;--card:#fff;
+    --blue:#2f6bff;--green:#0f766e;--red:#b91c1c;--amber:#b45309;--violet:#6d28d9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.72 "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+  .page{max-width:1180px;margin:0 auto;padding:40px 28px 80px}
+  .statusbar{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;
+    padding:9px 0;background:rgba(250,250,250,.95);border-bottom:1px solid var(--line);
+    font-size:12px;color:var(--muted);backdrop-filter:blur(8px)}
+  .statusbar b{color:var(--ink)}
+  .head{padding:26px 0 18px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  h1{font-size:31px;margin:8px 0;letter-spacing:-.5px}
+  .sub{color:var(--ink2);font-size:15px;max-width:880px;margin:0 0 14px}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 26px;font-size:12.5px;color:var(--muted)}
+  .meta b{color:var(--ink2);font-weight:600}
+  h2{font-size:22px;margin:44px 0 6px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.3px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:9px;font-size:17px}
+  h3{font-size:16.5px;margin:26px 0 8px}
+  h4{font-size:14px;margin:18px 0 6px;color:var(--ink2)}
+  p{margin:9px 0}
+  .lead{color:var(--muted);margin:4px 0 14px}
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:15px 17px}
+  .card h4{margin:0 0 5px;font-size:13.5px}
+  .card .small,.small{font-size:12.5px;color:var(--muted)}
+  .callout{border:1px solid #dbeafe;background:#f5f9ff;border-radius:11px;padding:13px 16px;margin:14px 0}
+  .callout.warn{border-color:#fde68a;background:#fffbeb}
+  .callout.risk{border-color:#fecaca;background:#fef2f2}
+  .callout.ok{border-color:#bbf7d0;background:#f0fdf4}
+  .callout strong{display:block;margin-bottom:3px}
+  table{width:100%;border-collapse:collapse;margin:12px 0 6px;font-size:12.8px}
+  th,td{text-align:left;vertical-align:top;padding:9px 11px;border-bottom:1px solid var(--line)}
+  th{background:#f4f4f5;font-size:11.8px;color:var(--ink2);white-space:nowrap}
+  tbody tr:hover{background:#fcfcfd}
+  code{font-family:Consolas,"Courier New",monospace;font-size:12px;background:#f4f4f5;
+    padding:1px 5px;border-radius:4px;color:#27272a}
+  pre{background:#18181b;color:#e4e4e7;padding:14px 16px;border-radius:10px;overflow:auto;
+    font:12px/1.65 Consolas,"Courier New",monospace;margin:10px 0}
+  pre code{background:none;color:inherit;padding:0;font-size:inherit}
+  .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .b-new{background:#dcfce7;color:#15803d}.b-mod{background:#dbeafe;color:#1d4ed8}
+  .b-doc{background:#f4f4f5;color:#52525b}.b-p0{background:#fee2e2;color:#b91c1c}
+  .b-p1{background:#fef3c7;color:#b45309}.b-ui{background:#ede9fe;color:#6d28d9}
+  .b-gate{background:#fef3c7;color:#b45309}
+  ol,ul{margin:8px 0;padding-left:22px}li{margin:5px 0}
+  .toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;
+    list-style:none;padding:0;margin:14px 0 0;font-size:13.5px}
+  .toc li{padding:5px 0;border-bottom:1px dashed var(--line);margin:0}
+  .toc a{color:var(--ink2);text-decoration:none}.toc a:hover{color:var(--blue)}
+  .step{border-left:3px solid var(--line);padding:2px 0 2px 16px;margin:16px 0}
+  .step h4{margin:0 0 4px;font-size:14.5px;color:var(--ink)}
+  .step .io{font-size:12.5px;color:var(--muted)}
+  .cmd{background:#f4f4f5;border:1px solid var(--line);border-radius:8px;padding:8px 11px;
+    font-family:Consolas,monospace;font-size:12px;margin:6px 0}
+  .foot{margin-top:50px;padding-top:12px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+  @media (max-width:920px){.g2,.g3,.g4,.toc{grid-template-columns:1fr}.page{padding:22px 15px 60px}h1{font-size:25px}}
+  @media print{
+    @page{size:A4 landscape;margin:9mm}
+    body{background:#fff;font-size:9.6px}
+    .page{max-width:none;padding:0}.statusbar{display:none}
+    .toc{grid-template-columns:repeat(2,minmax(0,1fr))}
+    h1{font-size:21px}h2{font-size:15px;margin-top:20px;padding-top:9px}
+    h3{font-size:11.5px;margin:12px 0 4px}
+    table{font-size:8.6px}th,td{padding:4px 6px}th{position:static}
+    pre{font-size:8px;padding:8px}.card{padding:8px 10px}
+    h2,h3{break-after:avoid}tr,.card,.callout,.step{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="statusbar">
+    <b>PPTER 2.0 · M1 研发任务书</b>
+    <span>·</span><span>状态：可开工（M0 已验收，契约冻结）</span>
+    <span style="margin-left:auto">v1.0 · 2026-12-15</span>
+  </div>
+
+  <header class="head">
+    <div class="kicker">Engineering Task Brief · Milestone M1</div>
+    <h1>M1：从一句话到一整套</h1>
+    <p class="sub">M1 交付 2.0 的主线：可编辑大纲 → 逐页生成 → 成套结果。范围锁定「Deck Core」，不碰信任层（Diff/回滚）与交付层（可编辑 PPTX/IndexedDB），这是 M1 能在不返工的前提下成立的关键。</p>
+    <div class="meta">
+      <span><b>任务书编号</b> TB-2.0-M1</span>
+      <span><b>前置</b> M0 验收通过 · DR-2.0-01 生效 · TB-2.0-M0 契约</span>
+      <span><b>依据</b> 差异清单 v0.1 的 M1 里程碑</span>
+      <span><b>范围条目</b> F-01/02/03/04/16/18/19 · A-03 · V-01/02/03/09 · X-01/02</span>
+    </div>
+  </header>
+
+  <div class="callout ok">
+    <strong>给开发的 60 秒摘要</strong>
+    <ol style="margin-bottom:0">
+      <li><b>做四件事</b>：主题包与主题化设计规范、大纲（生成 + 编辑）、deck 编排器与逐页生成、Deck/大纲/进度/作用域的界面。</li>
+      <li><b>不做</b>：Diff 审阅、按任务回滚、整稿美化、一致性体检、可编辑 PPTX、IndexedDB、多文档库、图层、视觉审计、CLI。</li>
+      <li><b>完成标志</b>：一句主题 → 改两页大纲 → 生成 ≥8 页且 100% 可编辑；同 deck 字号全部来自主题字阶；整稿生成一次撤销可回到生成前；M0 的 115 条断言零回归。</li>
+    </ol>
+  </div>
+
+  <ul class="toc">
+    <li><a href="#s1">1. M1 范围、取舍与不做项</a></li>
+    <li><a href="#s2">2. 界面改动点与设计师把关</a></li>
+    <li><a href="#s3">3. 与 M0 契约的衔接</a></li>
+    <li><a href="#s4">4. 模块级改动点</a></li>
+    <li><a href="#s5">5. 执行顺序 S0–S9</a></li>
+    <li><a href="#s6">6. 验收标准 AC-M1-01–14</a></li>
+    <li><a href="#s7">7. 工程约束与性能预算</a></li>
+    <li><a href="#s8">8. 风险与回滚</a></li>
+    <li><a href="#s9">9. 完成定义与 M2 交接</a></li>
+    <li><a href="#s10">10. 附录：M0 核对清单与命令</a></li>
+  </ul>
+
+<section id="s1">
+  <h2><span class="num">01</span>M1 范围、取舍与不做项</h2>
+  <p class="lead">M1 的判断标准只有一条：<b>用户能否在不写第二句指令的情况下，拿到一套页数、结构、风格都成型的可编辑 deck。</b>凡是不能直接服务这条的能力，一律推后。</p>
+
+  <h3>1.1 范围清单</h3>
+  <table>
+    <thead><tr><th style="width:7%">ID</th><th style="width:20%">条目</th><th style="width:42%">M1 交付到哪一步</th><th style="width:7%">优先级</th><th>M2+ 才做</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">F-01</td><td><b>整套 Deck 生成</b></td>
+        <td>一句主题 + 场景/页数/风格 → 大纲 → 逐页生成 → 汇总应用；支持 6–30 页；任一页失败不拖垮其他页</td>
+        <td><span class="badge b-p0">P0</span></td><td>生成中暂停/续跑（M2）、Diff 审阅（M2）</td>
+      </tr>
+      <tr>
+        <td class="id">F-02</td><td><b>大纲编辑器</b></td>
+        <td>卡片列表：改标题、改要点、增删页、拖拽排序、切换角色；确认后才生成；大纲随 deck 保存</td>
+        <td><span class="badge b-p0">P0</span></td><td>大纲版本对比、从已有 deck 反推大纲</td>
+      </tr>
+      <tr>
+        <td class="id">F-03</td><td><b>页角色与版式骨架</b></td>
+        <td>6 类角色（cover/agenda/section/content/data/end）× 每类 2 套骨架；生成按角色取骨架；角色可在 Deck 视图与大纲中修改</td>
+        <td><span class="badge b-p0">P0</span></td><td>用户自定义骨架、骨架市场</td>
+      </tr>
+      <tr>
+        <td class="id">F-04</td><td><b>主题令牌</b></td>
+        <td>主题数据结构落地 + 8 套内置主题 + 基础参数编辑（主/辅色、字阶、圆角、装饰密度）；生成/校验读取主题；<b>不回改既有元素</b></td>
+        <td><span class="badge b-p0">P0</span></td><td>图片调性批量应用、主题导入导出（M2）</td>
+      </tr>
+      <tr>
+        <td class="id">F-16</td><td><b>AI 作用域</b></td>
+        <td>本页 / 整稿两级作用域进入意图、预算与提示词；「选中 N 页」留字段不开放入口</td>
+        <td><span class="badge b-p0">P0</span></td><td>多页选区批量指令（M2）</td>
+      </tr>
+      <tr>
+        <td class="id">F-18</td><td><b>deck 级预算</b></td>
+        <td>页数 6–30、每页元素 ≤18/文本 ≤12/装饰 ≤4、单页重试 ≤2、整稿调用上限；超预算降级而非崩</td>
+        <td><span class="badge b-p0">P0</span></td><td>按模型动态预算、成本预估面板</td>
+      </tr>
+      <tr>
+        <td class="id">F-19</td><td><b>deck 级记忆</b></td>
+        <td>记录主题选择、大纲结论、术语表、已否决风格；生成第 N 页时注入，保证称呼与风格不漂移</td>
+        <td><span class="badge b-p0">P0</span></td><td>跨 deck 复用偏好、记忆编辑界面</td>
+      </tr>
+      <tr>
+        <td class="id">A-03</td><td><b>deck 编排器</b></td>
+        <td>大纲 → 页任务队列 → 逐页调用现有生成链 → 汇总；页级失败隔离；一次事务应用</td>
+        <td><span class="badge b-p0">P0</span></td><td>并发、断点续跑（M2）</td>
+      </tr>
+      <tr>
+        <td class="id">V-01</td><td>主题令牌体系</td>
+        <td>主题成为 deck 一等数据；所有设计 Agent 的提示词与校验读同一份主题</td>
+        <td><span class="badge b-p0">P0</span></td><td>主题可视化高级编辑、对比度自动修正（M2）</td>
+      </tr>
+      <tr>
+        <td class="id">V-02</td><td>内置主题包</td>
+        <td>8 套：学术严谨 / 科技深色 / 极简白 / 商务蓝 / 活力橙 / 人文衬线 / 数据密集 / 发布会大字</td>
+        <td><span class="badge b-p0">P0</span></td><td>主题导入/导出 JSON（M2）</td>
+      </tr>
+      <tr>
+        <td class="id">V-03</td><td>页角色视觉模板</td>
+        <td>骨架定义标题锚点、正文区、图区、页码区与留白；同角色页锚点一致</td>
+        <td><span class="badge b-p0">P0</span></td><td>更细的骨架变体库</td>
+      </tr>
+      <tr>
+        <td class="id">V-09</td><td>设计规范来源</td>
+        <td><code>design.js</code> 从常量改为「主题优先 + 常量兜底」；生成与校验同源</td>
+        <td><span class="badge b-p0">P0</span></td><td>跨页规则引擎（M3）</td>
+      </tr>
+      <tr>
+        <td class="id">X-01</td><td>Deck / Page 双视图</td>
+        <td>顶部切换；Deck 视图为缩略图网格，显示角色、标题、状态；点击进入单页</td>
+        <td><span class="badge b-p0">P0</span></td><td>框选多页批量操作（M2）</td>
+      </tr>
+      <tr>
+        <td class="id">X-02</td><td>大纲卡片流</td>
+        <td>右侧面板可切「大纲」；拖拽排序、内联编辑、角色下拉、要点增删；底部生成按钮</td>
+        <td><span class="badge b-p0">P0</span></td><td>大纲与页面双向同步的冲突提示（M2）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>1.2 为了让 M1 可用，必须带上的三个「最小子集」</h3>
+  <div class="grid g3">
+    <div class="card">
+      <h4>X-03 子集 · 只读进度</h4>
+      <p class="small">任务卡显示「第 N/M 页 · 当前阶段」，已完成页可在 Deck 视图预览。<b>不做</b>暂停/继续（M2 的 A-04）。</p>
+      <p class="small"><b>理由</b>：15 页生成若只有一句「进行中」，用户会以为卡死并刷新，直接毁掉体验。</p>
+    </div>
+    <div class="card">
+      <h4>X-11 子集 · 两级作用域</h4>
+      <p class="small">输入框上方提供「本页 / 整稿」切换，发送前始终可见。<b>不做</b>「选中 N 页」（依赖 M2 的多页选区）。</p>
+      <p class="small"><b>理由</b>：F-16 的 P0 语义若没有入口，就等于没做；两级已覆盖 90% 场景。</p>
+    </div>
+    <div class="card">
+      <h4>X-12 子集 · 按页分组</h4>
+      <p class="small">整稿任务卡按页折叠，单页任务保持 1.0 的线性步骤。<b>不做</b>步骤级过滤与搜索。</p>
+      <p class="small"><b>理由</b>：整稿有 100+ 步骤，不平铺分组则任务卡不可读。</p>
+    </div>
+  </div>
+
+  <h3>1.3 三个关键取舍</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:22%">取舍</th><th style="width:40%">决定</th><th>理由与代价</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>为什么不带 Diff（F-05）</td>
+        <td>M1 用「大纲确认」作为唯一前置控制点；生成后靠一次整稿撤销兜底，Diff 留到 M2</td>
+        <td>Diff 需要页级前后快照与审阅 UI，工作量 L；M1 已经背着 deck 编排器（XL）。代价是用户第一次生成只能整体接受或整体撤销，这一点必须在界面文案里说清。</td>
+      </tr>
+      <tr>
+        <td>为什么主题只影响「生成」</td>
+        <td>切换主题只改变后续生成与校验契约，不自动重排既有页；「整稿换主题」属于 M2 的 V-06</td>
+        <td>自动重排会覆盖用户手工调整，且没有 Diff 时不可逆。M1 明确提示「主题作用于新生成页面」。</td>
+      </tr>
+      <tr>
+        <td>为什么生成结果「最后一次性应用」</td>
+        <td>所有页在内存生成完成后，用 M0 的 <code>mode:"deck"</code> 一次事务写入；中途取消/刷新不改文档</td>
+        <td>保证「一次撤销回到生成前」；代价是长任务期间看不到已生成页落盘。断点续跑随 A-04 在 M2 补。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>1.4 M1 明确不做（越界即拆 PR）</h3>
+  <div class="callout warn">
+    <ul style="margin-bottom:0">
+      <li><b>信任层</b>：变更预演 Diff、按页接受/拒绝、按任务回滚、命名版本快照（M2）。</li>
+      <li><b>质量层</b>：整稿一致性体检与一键修复、整稿保留式美化、问题高亮（M2/M3）。</li>
+      <li><b>交付层</b>：可编辑 PPTX、导出报告、多文档库、IndexedDB 迁移（M3）。</li>
+      <li><b>编辑层</b>：图层面板、选区浮动 AI 条、命令面板、布局多页批量操作（M2）。</li>
+      <li><b>其他</b>：视觉模型审美审计、演讲备注/演示者视图、本地统计面板、CLI、协作、动画、移动端编辑、i18n。</li>
+    </ul>
+  </div>
+
+  <h3>1.5 M1 完成的一句话判定</h3>
+  <div class="quote" style="border-left:3px solid var(--ink);padding-left:16px;font-size:16px;font-weight:600;color:var(--ink2);margin:16px 0">
+    用户输入「做一套 12 页的校园创赛路演，科技感」→ 修改大纲中的两页要点 → 点击生成 → 得到 12 页、5 类角色、风格一致、每个文字都能改的 deck → 一次撤销回到生成前。
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="num">02</span>界面改动点与设计师把关</h2>
+  <p class="lead">M1 的界面改动集中在「多页之后怎么导航」与「生成之前怎么确认」，不重做工作台骨架。所有新增控件必须复用现有设计令牌（<code>styles/tokens.css</code>）与既有按钮/面板样式。</p>
+
+  <h3>2.1 界面改动清单</h3>
+  <table>
+    <thead><tr><th style="width:6%">ID</th><th style="width:16%">位置</th><th style="width:26%">改动</th><th style="width:24%">状态与交互</th><th style="width:12%">设计把关</th><th>验收要点</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">U-01</td><td>顶部工具栏 · 视图切换</td>
+        <td>新增「单页 / 整套」分段控件，位于撤销重做左侧；记住上次选择</td>
+        <td>选中态、hover、键盘可达；切换不丢失当前页与选中元素</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">控件权重、与工具栏密度</span></td>
+        <td>1280 宽不换行；两态可辨；切换 ≤1 帧闪烁</td>
+      </tr>
+      <tr>
+        <td class="id">U-02</td><td>主工作区 · Deck 视图</td>
+        <td>缩略图网格，卡片显示序号、页角色徽章、标题、生成状态；点击进入单页</td>
+        <td>10 页 / 30 页两档密度；hover 浮出「编辑 / 复制 / 删除」；失败页红色标记</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">网格节奏、徽章语义、30 页可读性</span></td>
+        <td>30 页时首屏 ≥8 张卡片；标题超长省略不破版；滚动无横向溢出</td>
+      </tr>
+      <tr>
+        <td class="id">U-03</td><td>右侧 AI 面板 · 大纲标签</td>
+        <td>面板头部新增「对话 / 大纲」切换；大纲为卡片列表</td>
+        <td>未生成时为空状态引导；生成后可编辑；与对话互不丢失</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">标签层级、与任务卡的关系</span></td>
+        <td>切换 ≤100ms；大纲滚动不带动页面滚动</td>
+      </tr>
+      <tr>
+        <td class="id">U-04</td><td>大纲卡片</td>
+        <td>字段：页角色下拉、标题（单行）、要点（多行 3–5 条）、拖拽手柄、删除</td>
+        <td>编辑态 / 空标题 / 超长文本 / 拖拽中 / 保存中；新增页插在当前页之后</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">编辑态视觉、拖拽反馈、超长截断</span></td>
+        <td>空标题自动聚焦；60 字标题不撑破卡片；拖拽有落点提示</td>
+      </tr>
+      <tr>
+        <td class="id">U-05</td><td>AI 输入框 · 作用域</td>
+        <td>输入框上方新增「本页 / 整稿」单选胶囊，默认跟随当前视图</td>
+        <td>发送前始终可见；整稿时输入框 placeholder 切换为示例文案</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">与发送按钮的视觉从属关系</span></td>
+        <td>不遮挡输入；键盘 Tab 可达；切换后发送按钮文案不变</td>
+      </tr>
+      <tr>
+        <td class="id">U-06</td><td>任务卡 · 逐页进度</td>
+        <td>整稿任务按页分组：页头显示「第 3/12 页 · 内容页 · 生成中」，组内保留现有步骤</td>
+        <td>等待 / 生成中 / 通过 / 失败 / 跳过；失败页可单页重试</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">100+ 步骤下的信息层级</span></td>
+        <td>默认折叠非当前页；展开后不卡顿；失败原因 1 行内可读</td>
+      </tr>
+      <tr>
+        <td class="id">U-07</td><td>主题面板</td>
+        <td>8 套主题卡片（缩略预览 + 名称）；基础参数：主色、辅色、字阶、圆角、装饰密度</td>
+        <td>选中态 / 预览 / 应用中；修改后提示「作用于新生成页面」</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">主题卡视觉、参数控件密度</span></td>
+        <td>8 套可一屏浏览；色板信息不靠文字也能分辨；对比度达 AA</td>
+      </tr>
+      <tr>
+        <td class="id">U-08</td><td>生成前确认条</td>
+        <td>显示「将生成 12 页 · 约 24 次模型调用」与「追加 / 替换当前文稿」选择</td>
+        <td>默认追加；替换需二次确认；可返回改大纲</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">确认条的分量、危险操作提示</span></td>
+        <td>页数与调用数与实际一致；替换按钮不与主按钮同色</td>
+      </tr>
+      <tr>
+        <td class="id">U-09</td><td>页标题与角色</td>
+        <td>缩略图与 Deck 卡片显示角色徽章；单页视图左上角显示 deck 标题与当前页角色</td>
+        <td>角色可点击修改；标题只读（M1 不做重命名入口）</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">徽章色彩与信息噪音</span></td>
+        <td>6 类角色可区分；不遮挡画布操作区</td>
+      </tr>
+      <tr>
+        <td class="id">U-10</td><td>空状态</td>
+        <td>首次进入「整套」视图：一句引导 + 「从主题生成」与「先写大纲」两个入口</td>
+        <td>无 deck / 空页 / 生成失败三种空态文案不同</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">空态插画与文案语气</span></td>
+        <td>不出现无法点击的按钮；文案不承诺未实现能力</td>
+      </tr>
+      <tr>
+        <td class="id">U-11</td><td>失败页与重试</td>
+        <td>Deck 卡片与任务卡同步标记失败；单页重试只重跑该页</td>
+        <td>重试中 / 仍失败 / 成功；重试不重复已成功页</td>
+        <td><span class="badge b-gate">需把关</span><br><span class="small">错误态层级与重试入口</span></td>
+        <td>重试后状态同步刷新；失败页不进入最终应用</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>2.2 设计师把关（开发完成后执行）</h3>
+  <div class="callout">
+    <strong>触发条件</strong>
+    <p class="small" style="margin:0">开发自测通过、AC-M1-01–13 全绿后，进入设计把关；<b>设计未签字的 M1 不得发版</b>。设计只调整版面、层级、间距、色彩与状态表现，<b>不得改变</b>已冻结的交互模型（两级作用域、大纲先行、最后一次性应用）。</p>
+  </div>
+  <table>
+    <thead><tr><th style="width:7%">关口</th><th style="width:22%">范围</th><th style="width:40%">检查项（逐项判定）</th><th>不通过的处理</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">G1</td><td>Deck 视图（U-01/U-02/U-09/U-10）</td>
+        <td>10 页与 30 页两档截图；网格节奏统一；角色徽章 6 类可辨；空态不空洞；1280 / 1440 宽无横向滚动；键盘焦点可见</td>
+        <td>列问题单，开发整改后复看同一批截图</td>
+      </tr>
+      <tr>
+        <td class="id">G2</td><td>大纲编辑（U-03/U-04）</td>
+        <td>空标题、60 字标题、5 条要点、拖拽中、删除确认 5 种状态齐全；编辑态与只读态区分明显；卡片高度稳定不跳动</td>
+        <td>任一行超长导致换行破版即不通过</td>
+      </tr>
+      <tr>
+        <td class="id">G3</td><td>生成流程（U-05/U-06/U-08/U-11）</td>
+        <td>作用域胶囊与发送按钮的主次关系；12 页任务卡默认折叠后的可读性；失败页在任务卡与 Deck 视图状态一致；确认条的「替换」危险样式</td>
+        <td>用户无法在 3 秒内判断「这次会改多少页」即不通过</td>
+      </tr>
+      <tr>
+        <td class="id">G4</td><td>主题面板（U-07）</td>
+        <td>8 张主题卡一屏可见或滚动可预期；色板对比度 AA；参数改动有即时预览；「仅作用于新页面」的提示不可被忽略</td>
+        <td>主题卡仅靠文字区分即不通过</td>
+      </tr>
+      <tr>
+        <td class="id">G5</td><td>整体一致性与文案</td>
+        <td>新增控件全部使用既有令牌与圆角/阴影体系；无新字体、无新主色；文案不出现「智能」「一键变美」；中英文混排间距正常</td>
+        <td>出现新视觉语言即回退重做</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>2.3 设计交付物</h3>
+  <ul>
+    <li>5 个关口的走查记录（截图 + 问题单 + 结论），存入 <code>docs/design/M1-review.md</code>。</li>
+    <li>如调整了间距/层级，需提供改动前后的 token 使用对照，确认未新增全局样式。</li>
+    <li>设计师签字后，开发才可进入 S9 发版检查；签字不改变验收标准，只代表视觉与版面达标。</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2><span class="num">03</span>与 M0 契约的衔接</h2>
+  <p class="lead">M1 只<b>使用</b> M0 契约，不改其签名与语义。M0 的三个纯模块（<code>schema.js</code> / <code>page-actions.js</code> / <code>privacy.js</code>）只允许增量扩展（新增常量、可选字段），不得重命名或改变返回结构。</p>
+
+  <h3>3.1 M0 已提供、M1 直接复用的能力</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:24%">M0 能力</th><th style="width:32%">接口 / 字段</th><th>M1 用法</th></tr></thead>
+    <tbody>
+      <tr><td>deck 元数据</td><td><code>state.deck = { schemaVersion, id, title, createdAt, updatedAt, theme, outline }</code></td><td>M1 写入 <code>theme</code> 与 <code>outline</code>；不新增顶层字段</td></tr>
+      <tr><td>序列化 / 反序列化</td><td><code>serializeDeck()</code> / <code>hydrateDeck()</code></td><td>保存、导出、刷新恢复大纲与主题，无需改 io 逻辑</td></tr>
+      <tr><td>页级动作</td><td><code>applyPageActions()</code>、7 个 op、错误码</td><td>把生成结果编译为 <code>addSlide/setSlideRole/setSlideNotes/setSlideBackground</code>，一次事务应用</td></tr>
+      <tr><td>页动作编译</td><td><code>compileDeckPlan(plan)</code> → <code>{mode:"deck", actions, summary}</code></td><td>deck 编排器产出该结构，复用 M0 的校验与原子应用</td></tr>
+      <tr><td>意图枚举</td><td><code>plan_deck | gen_deck | restyle_deck | audit_deck</code>；<code>scope: page | pages | deck</code>；<code>pageTargets</code></td><td>M1 启用 <code>gen_deck + deck</code> 与 <code>design + page</code>；<code>pages</code> 仅留字段</td></tr>
+      <tr><td>发送范围摘要</td><td><code>describeAiPayload(input)</code> → <code>line</code></td><td>整稿任务扩展统计口径（页数、总元素、大纲字数），UI 组件不变</td></tr>
+      <tr><td>迁移与备份</td><td><code>hydrateDeck()</code>、<code>ppter.deck.v1.backup</code></td><td>M1 不改迁移逻辑；只新增 outline 写入</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.2 M1 新增：outline 结构（v2 的可选字段，不升版本号）</h3>
+  <pre><code>outline: {
+  version: 1,
+  generatedAt: 1765000000000,
+  scenario: "校园创赛路演",
+  audience: "评委与投资人",
+  goal: "说明项目价值与可行性",
+  style: "科技感、克制",
+  pageCount: 12,
+  items: [
+    {
+      id: "oi_1",
+      role: "cover",
+      title: "让想法直接成页",
+      keyMessage: "一句话讲清产品是什么",
+      points: ["副标题：AI 原生的演示工作台"],
+      status: "planned",        // planned | generated | failed | skipped
+      slideId: null,             // 生成并应用后回填
+      error: null
+    }
+  ]
+}</code></pre>
+  <ul>
+    <li><b>页数与 items 必须一致</b>；<code>items.length</code> 为唯一页数来源，<code>pageCount</code> 仅用于展示与校验。</li>
+    <li>生成后回填 <code>slideId</code> 与 <code>status</code>；用户之后手动删页时，大纲项标记 <code>skipped</code>，不自动删除大纲（M2 再做双向同步）。</li>
+    <li><code>outline</code> 为 null 时进入「无大纲」状态，界面显示空态与生成入口。</li>
+  </ul>
+
+  <h3>3.3 M1 新增：主题包（沿用 M0 的 theme 形状）</h3>
+  <pre><code>// js/deck/themes.js
+export const THEMES = [ /* 8 套，全部通过 validateDeck 的 theme 校验 */ ];
+export function getTheme(id): Theme;
+export function listThemes(): [{ id, name, preview: { bg, primary, accent, fontFamily } }];
+export function normalizeTheme(input): Theme;   // 合并默认值，保证字段齐全</code></pre>
+  <p class="small">主题只允许改变：调色板、字阶、行高、圆角、描边、装饰密度、图片调性。不允许引入新字体文件；字体只从现有 <code>FONT_FAMILIES</code> 白名单中选择。</p>
+
+  <h3>3.4 意图路由：从 M0 的「安全拦截」切到 M1 的「真实执行」</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:26%">用户输入</th><th style="width:26%">M0 行为</th><th>M1 行为</th></tr></thead>
+    <tbody>
+      <tr><td>「做一套 12 页的校园创赛路演」</td><td>识别 <code>gen_deck/deck</code> → 提示 M1 提供 → 不改文档</td><td>生成大纲 → 进入大纲面板 → 用户确认后逐页生成</td></tr>
+      <tr><td>「把这一页标题放大」</td><td><code>modify/local</code>，走单页链</td><td>完全不变，<code>scope=page</code></td></tr>
+      <tr><td>「整稿统一成科技感」</td><td>可能被判 <code>beautify/restyle</code>（单页）</td><td>M1 不承诺整稿美化；若识别为 <code>restyle_deck</code>，提示「整稿美化将在 M2 提供」，不改文档</td></tr>
+      <tr><td>「改一下第 3 页」（未选页）</td><td><code>local</code>，目标是当前页</td><td>同 M0；「选中多页」在 M2 开放</td></tr>
+    </tbody>
+  </table>
+  <p class="small"><b>提示词变更点</b>：M0 只声明枚举；M1 在 <code>agentIntentStep</code> 增加「做一套/整套/多页 deck/帮我做个汇报」→ <code>gen_deck + deck</code> 的判定规则。规则必须与单页触发词互斥，且「这一页/本页/当前页」优先判 <code>page</code>。</p>
+
+  <h3>3.5 应用策略：复用 7 个页动作，不新增 op</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:18%">场景</th><th style="width:40%">动作序列</th><th>权限来源</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>追加（默认）</td>
+        <td>末尾依次 <code>addSlide</code>（role/background/elements），生成页 id 后回填大纲</td>
+        <td>用户在 U-08 确认条点击「追加」= 显式 <code>allowAddPages</code></td>
+      </tr>
+      <tr>
+        <td>替换当前文稿</td>
+        <td><b>先</b> <code>addSlide</code> 追加全部新页 → <b>再</b> <code>deleteSlide</code> 删除旧页，保证过程中页数不为 0</td>
+        <td>二次确认「替换」= 显式 <code>allowAddPages + allowDeletePages</code>；未确认一律拒绝</td>
+      </tr>
+      <tr>
+        <td>仅生成到大纲（不应用）</td>
+        <td>只写 <code>deck.outline</code>，不产生任何页动作</td>
+        <td>无需页权限</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small">权限对象由 UI 层在用户确认后显式传入，<b>不允许</b>从用户原句模糊推断页删除权限；控制器需把「确认来源」写入任务卡记录，便于追溯。</p>
+
+  <h3>3.6 开工前必须先核对的 M0 契约（30 分钟）</h3>
+  <div class="callout warn">
+    <strong>若以下任一项与 M0 实际代码不符，暂停开工，先对齐契约再继续；不得在 M1 里静默改契约。</strong>
+    <ul style="margin-bottom:0">
+      <li><code>schema.js</code> 导出 <code>serializeDeck / hydrateDeck / validateDeck / createDefaultTheme / SLIDE_ROLES / MAX_SLIDES</code>，且 <code>validateDeck</code> 接受 <code>theme</code> 与 <code>outline</code> 字段。</li>
+      <li><code>state.deck.theme</code> 与 <code>state.deck.outline</code> 可读写，<code>snapshot()</code> 已包含 <code>deck</code>。</li>
+      <li><code>page-actions.js</code> 的 7 个 op、错误码与权限字段（<code>allowAddPages/allowDeletePages/allowReorderPages</code>）可用。</li>
+      <li><code>plan.js</code> 的 <code>normalizePipelineIntent</code> 已接受 <code>gen_deck/deck</code> 与 <code>pageTargets</code>。</li>
+      <li>M0 的 deck 意图拦截位于 <code>loop.js</code>，可被 M1 精确移除且不影响单页链路。</li>
+      <li><code>describeAiPayload</code> 入参白名单不含 <code>key</code>，返回含 <code>line</code>。</li>
+    </ul>
+  </div>
+  <p class="small">核对结论写入 PR 描述；如不一致，记录差异与影响，由产品经理裁定后再开工。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="num">04</span>模块级改动点</h2>
+  <p class="lead">架构决定：<b>不新增总控工具</b>。deck 任务由独立编排器接管，页内仍调用现有的内容/排版/评审/编译/校验函数。这样总控工具数保持 14，单页链路零改动，回归面最小。</p>
+
+  <div class="callout">
+    <strong>为什么不是「再加两个 Agent 工具」</strong>
+    <p class="small" style="margin:0">若把 outline/deck 注册成第 15、16 个工具，需要同步改 <code>transport</code> 工具表、限次、<code>orchestrator</code> 状态摘要/跳转约束/兜底、<code>loop</code> 分支与 E2E 的 Mock 决策，等于把最稳定的调度层全部重测一遍。独立编排器只在 <code>loop.js</code> 增加一个入口分支，页内复用既有函数，风险更可控。</p>
+  </div>
+
+  <h3>4.1 新增模块</h3>
+  <table>
+    <thead><tr><th style="width:4%">#</th><th style="width:20%">文件</th><th style="width:36%">职责与关键导出</th><th style="width:20%">依赖</th><th>验收</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">N1</td><td><code>js/ai/deck-planner.js</code></td>
+        <td>大纲生成与页任务规划：<code>planDeckOutline(agent, options)</code>、<code>buildPageTasks(outline, theme)</code>、<code>estimateDeckCalls(pageCount)</code>、<code>outlineToContent(item)</code>。负责页数/角色分配、预算校验、把大纲要点转成 content 块（省掉每页一次文本 Agent 调用）。</td>
+        <td>schema、themes、design、transport</td><td>AC-01/02/06</td>
+      </tr>
+      <tr>
+        <td class="id">N2</td><td><code>js/ai/deck-run.js</code></td>
+        <td>整套执行器：<code>runDeckPipeline(agent, options)</code>。按页构建 page-scoped agent，调用 <code>agentLayoutStep → agentReviewStep → agentCompileStep → agentValidateStep</code>；失败隔离与单页重试；收集成功页；结束时调用 <code>applyPageActions</code> 一次事务应用；回填大纲 <code>slideId/status</code>。</td>
+        <td>tools 的步骤函数、page-actions、card、history</td><td>AC-01/06/07/08</td>
+      </tr>
+      <tr>
+        <td class="id">N3</td><td><code>js/deck/themes.js</code></td>
+        <td>8 套主题定义、<code>getTheme</code>、<code>listThemes</code>、<code>normalizeTheme</code>；全部主题必须通过 schema 的 theme 校验。</td>
+        <td>schema 常量、constants 字体</td><td>AC-03/13</td>
+      </tr>
+      <tr>
+        <td class="id">N4</td><td><code>js/deck/skeletons.js</code></td>
+        <td>6 类角色 × 2 套骨架：标题锚点、正文区、图区、页码区、留白；导出 <code>pickSkeleton(role, seed)</code>。<b>纯数据 + 纯函数</b>，供生成提示词与校验共用。</td>
+        <td>constants</td><td>AC-05</td>
+      </tr>
+      <tr>
+        <td class="id">N5</td><td><code>js/ai/deck-memory.js</code></td>
+        <td>deck 级记忆：<code>loadDeckMemory(deckId)</code>、<code>rememberTheme/Outline/Terms</code>、<code>buildMemoryPrompt(memory)</code>。存储键 <code>ppter.ai.deck-memory.v1</code>，按 deckId 分组，容量上限 40KB。</td>
+        <td>无（localStorage 由内聚封装）</td><td>AC-04</td>
+      </tr>
+      <tr>
+        <td class="id">N6</td><td><code>js/ui/deck-view.js</code></td>
+        <td>Deck 视图渲染：网格、角色徽章、状态、hover 操作；复用 <code>buildSlideDom</code> 生成缩略图；与 <code>state.current</code> 联动，并支持渲染 <code>state.deckRun.preview</code> 中的未应用页。</td>
+        <td>render/dom、schema 常量</td><td>AC-11/13</td>
+      </tr>
+      <tr>
+        <td class="id">N7</td><td><code>js/ui/outline-panel.js</code></td>
+        <td>大纲面板：卡片渲染、内联编辑、拖拽排序、角色切换、增删页、页数校验、生成按钮与确认条；输入防抖写回 <code>state.deck.outline</code> 并 <code>commit()</code>。</td>
+        <td>deck-planner、history、toast</td><td>AC-02/11</td>
+      </tr>
+      <tr>
+        <td class="id">N8</td><td><code>js/ui/theme-panel.js</code></td>
+        <td>主题面板：8 套卡片、基础参数编辑、预览；写回 <code>state.deck.theme</code> 并提示「作用于新生成页面」。</td>
+        <td>themes、history</td><td>AC-03/13</td>
+      </tr>
+      <tr>
+        <td class="id">N9</td><td><code>styles/deck.css</code></td>
+        <td>Deck 网格、角色徽章、大纲卡片、主题卡、进度组、确认条；只允许引用 <code>tokens.css</code> 变量。</td>
+        <td>tokens</td><td>AC-13</td>
+      </tr>
+      <tr>
+        <td class="id">N10</td><td><code>tools/e2e-deck-m1.cjs</code></td>
+        <td>M1 专用 E2E：大纲契约、页数/角色、主题一致性、失败隔离、一次撤销、进度、M0 回归。Mock 模型返回确定性大纲与页方案。</td>
+        <td>puppeteer-core</td><td>AC-01–13</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>4.2 修改模块</h3>
+  <table>
+    <thead><tr><th style="width:4%">#</th><th style="width:20%">文件</th><th style="width:44%">具体改动</th><th style="width:20%">风险</th><th>验收</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">M1</td><td><code>work.html</code></td>
+        <td>新增挂载点：视图切换、Deck 视图容器、大纲标签与面板、主题面板、作用域胶囊、生成确认条；不删除任何既有节点。</td>
+        <td>DOM 变动会影响现有 E2E 选择器</td><td>AC-13</td>
+      </tr>
+      <tr>
+        <td class="id">M2</td><td><code>js/core/state.js</code></td>
+        <td>新增运行时字段：<code>viewMode</code>（canvas|deck）、<code>deckRun</code>（{running, pageIndex, total, cancelled}，不持久化）。</td>
+        <td>无</td><td>AC-07/11</td>
+      </tr>
+      <tr>
+        <td class="id">M3</td><td><code>js/app/main.js</code></td>
+        <td>初始化新 UI 模块；恢复 <code>viewMode</code> 偏好；不改变 M0 的 hydrate 流程。</td>
+        <td>启动顺序</td><td>AC-13</td>
+      </tr>
+      <tr>
+        <td class="id">M4</td><td><code>js/app/bindings.js</code></td>
+        <td>绑定视图切换、Deck 卡片点击/操作、大纲与主题面板事件；沿用现有委托模式。</td>
+        <td>事件冲突（拖拽与画布）</td><td>AC-11</td>
+      </tr>
+      <tr>
+        <td class="id">M5</td><td><code>js/ai/chat.js</code></td>
+        <td><code>aiState.scope</code>（page|deck）；发送时把作用域传入 pipeline；整稿模式下提示文案与占位符切换；保留原有附件与记忆逻辑。</td>
+        <td>作用域与意图冲突时的优先级</td><td>AC-09</td>
+      </tr>
+      <tr>
+        <td class="id">M6</td><td><code>js/ai/loop.js</code></td>
+        <td>移除 M0 的 deck 拦截；在 intent 之后分流：deck 任务 → <code>runDeckPipeline</code>，page 任务 → 原单页循环。<b>单页路径不得改动。</b></td>
+        <td>分流条件写错会误伤单页</td><td>AC-10/12</td>
+      </tr>
+      <tr>
+        <td class="id">M7</td><td><code>js/ai/tools.js</code></td>
+        <td>① 新增 deck 任务判定与提示词诱导（仅 intent 段）；② 页级内容/排版提示词注入 theme 与 skeleton；③ 导出 page-scoped agent 构造器 <code>createPageAgent()</code> 供 N2 使用；④ <code>agentApplyResult</code> 支持 N2 汇总后的应用结果。</td>
+        <td>改 content/layout 提示词可能影响单页生成质量</td><td>AC-03/10/12</td>
+      </tr>
+      <tr>
+        <td class="id">M8</td><td><code>js/ai/orchestrator.js</code></td>
+        <td>仅补：deck 任务不进入单页 fallback/enforce；状态摘要增加 outline 页数（用于任务卡）。不改单页跳转规则。</td>
+        <td>兜底策略误判</td><td>AC-12</td>
+      </tr>
+      <tr>
+        <td class="id">M9</td><td><code>js/ai/design.js</code></td>
+        <td>新增 <code>buildDesignContract(theme)</code>；<code>validateDesignContract(compiled, theme)</code> 支持主题；无 theme 时回退 M0 默认值，保证单页行为不变。</td>
+        <td>默认回退写错会改变既有页面校验</td><td>AC-03/12</td>
+      </tr>
+      <tr>
+        <td class="id">M10</td><td><code>js/ai/validate.js</code></td>
+        <td>新增可选 theme 参数：字阶越界、对比度、边距按主题判定；仅作为 warning/error 分级不变。</td>
+        <td>可能新增 warning 影响既有 E2E 文案</td><td>AC-03/12</td>
+      </tr>
+      <tr>
+        <td class="id">M11</td><td><code>js/ai/plan.js</code></td>
+        <td><code>normalizePipelineIntent</code> 保留 M0 枚举；新增 <code>gen_deck/deck</code> 的规范化与 pageTargets 保留；不新增元素 op。</td>
+        <td>无（M0 已落）</td><td>AC-09</td>
+      </tr>
+      <tr>
+        <td class="id">M12</td><td><code>js/ai/card.js</code></td>
+        <td>新增 <code>beginPage(index,total,role)</code>、<code>endPage(status,reason)</code>、<code>setProgress()</code>；页组内复用现有步骤节点；M0 的 <code>setPrivacy</code> 保留。</td>
+        <td>任务卡 DOM 层级变化影响旧断言</td><td>AC-07</td>
+      </tr>
+      <tr>
+        <td class="id">M13</td><td><code>js/ai/privacy.js</code></td>
+        <td>整稿统计口径：页数、总元素、大纲字数；<code>line</code> 增加「整稿 N 页」；接口与字段不破坏 M0。</td>
+        <td>无</td><td>AC-09</td>
+      </tr>
+      <tr>
+        <td class="id">M14</td><td><code>js/storage/io.js</code></td>
+        <td>无需改序列化；仅确认 outline/theme 随 <code>serializeDeck</code> 保存，并在导入后重建大纲面板。若 M0 已覆盖则不改。</td>
+        <td>无</td><td>AC-10</td>
+      </tr>
+      <tr>
+        <td class="id">M15</td><td><code>js/_manifest.json</code>、<code>docs/SCHEMA-V2.md</code>、<code>docs/ARCHITECTURE.md</code></td>
+        <td>登记 8 个新 JS 模块；在 schema 文档补充 outline 结构（v2 可选字段，版本号仍为 2）；架构图补 deck 编排器与 UI 层。</td>
+        <td>文档滞后</td><td>AC-14</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s5">
+  <h2><span class="num">05</span>执行顺序</h2>
+  <p class="lead">先纯逻辑、后界面、再联调。每一步结束都必须保持单页链路可用；S0 不通过则不得进入 S1。</p>
+
+  <div class="step">
+    <h4>S0 · 核对 M0 契约与基线（不改代码）</h4>
+    <p class="io">输入：M0 分支　输出：核对结论写入 PR / <code>docs/M1-NOTES.md</code></p>
+    <ul>
+      <li>按 §3.6 逐项核对导出与字段；跑一遍 M0 的 115 条断言与三条旧脚本。</li>
+      <li>确认 <code>state.deck</code> 可读写、<code>snapshot()</code> 含 deck、<code>page-actions</code> 权限字段可用。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：6 项全部一致；M0 断言全过；若不一致，停止并上报差异。</p>
+  </div>
+
+  <div class="step">
+    <h4>S1 · 主题包、骨架与主题化设计规范</h4>
+    <p class="io">新增：<code>themes.js</code>、<code>skeletons.js</code>；修改：<code>design.js</code>、<code>validate.js</code></p>
+    <ul>
+      <li>先写 8 套主题数据与骨架坐标，再写 <code>buildDesignContract(theme)</code>，最后让校验接受 theme。</li>
+      <li>无 theme 时必须与 M0/1.0 行为完全一致（默认回退），用现有单页 E2E 验证。</li>
+      <li>为骨架写坐标断言：同角色同骨架的标题锚点固定。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：8 套主题全部通过 schema 校验；骨架坐标单测通过；单页 E2E 零回归。</p>
+  </div>
+
+  <div class="step">
+    <h4>S2 · 大纲生成与页任务规划（先不接 UI）</h4>
+    <p class="io">新增：<code>deck-planner.js</code>；修改：<code>tools.js</code> 的 intent 段</p>
+    <ul>
+      <li><code>planDeckOutline</code> 产出的 JSON 必须严格符合 §3.2；模型返回缺字段时本地补齐并记 warning。</li>
+      <li><code>outlineToContent</code> 把要点转成 content 块，明确哪些字段由模型填、哪些由本地填。</li>
+      <li>用 Mock 跑 6 / 12 / 30 页三档，校验页数、角色分布、字段完整性。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：三档页数大纲结构 100% 合法；删除/换序后 <code>buildPageTasks</code> 结果与之一致。</p>
+  </div>
+
+  <div class="step">
+    <h4>S3 · 大纲面板与 Deck 视图（先接假数据）</h4>
+    <p class="io">新增：<code>outline-panel.js</code>、<code>deck-view.js</code>、<code>deck.css</code>；修改：<code>work.html</code>、<code>bindings.js</code>、<code>main.js</code></p>
+    <ul>
+      <li>先用固定大纲渲染，完成编辑、拖拽、增删、角色切换与 Deck 网格；此阶段不触发生成。</li>
+      <li>所有新增样式只引用 tokens；Deck 缩略图复用 <code>buildSlideDom</code>，不另写渲染。</li>
+      <li>用 10 页与 30 页两份假数据自测密度与滚动。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：大纲编辑可写回 <code>state.deck.outline</code> 并随保存持久化；Deck 视图 30 页可流畅滚动。</p>
+  </div>
+
+  <div class="step">
+    <h4>S4 · deck 执行器（Mock 模型）</h4>
+    <p class="io">新增：<code>deck-run.js</code>、<code>deck-memory.js</code>；修改：<code>loop.js</code>、<code>tools.js</code>、<code>card.js</code></p>
+    <ul>
+      <li>按页构建 page-scoped agent，复用 layout/review/compile/validate；页间串行，进度实时上报。</li>
+      <li>先做失败隔离：单页重试 2 次仍失败 → 标记 failed，继续下一页。</li>
+      <li>预算：页数、每页元素、总调用数；超限时停止新增页并给出明确原因。</li>
+      <li>此阶段先不写文档，只在内存汇总，便于验证「取消后零改动」。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：Mock 下 12 页任务 100% 完成；人为让第 5 页失败，其余 11 页仍成功；取消后文档不变。</p>
+  </div>
+
+  <div class="step">
+    <h4>S5 · 事务应用、大纲回填与撤销</h4>
+    <p class="io">修改：<code>deck-run.js</code>（应用段）、<code>repair.js</code>（如 M0 分支需补）、<code>io.js</code>（若有缺口）</p>
+    <ul>
+      <li>把成功页编译为 <code>addSlide</code> 动作；替换模式按「先加后删」顺序执行。</li>
+      <li>应用后回填 outline 的 <code>slideId/status</code>，并写 deck 记忆。</li>
+      <li>验证一次撤销回到生成前（深比较），重做恢复；失败页不进入文档。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：AC-08 通过；替换模式过程中页数从不为 0；大纲与页面一一对应。</p>
+  </div>
+
+  <div class="step">
+    <h4>S6 · 作用域、进度、空态与文案</h4>
+    <p class="io">修改：<code>chat.js</code>、<code>card.js</code>、<code>privacy.js</code>、<code>outline-panel.js</code></p>
+    <ul>
+      <li>「本页 / 整稿」胶囊接入意图；整稿仅支持生成，整稿修改/美化走安全提示。</li>
+      <li>任务卡按页折叠、显示 N/M；隐私摘要切换为整稿口径。</li>
+      <li>三种空态（无大纲 / 空页 / 生成失败）文案分别落地。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：AC-07/09 通过；整稿修改提示不产生任何文档改动。</p>
+  </div>
+
+  <div class="step">
+    <h4>S7 · 真实模型联调</h4>
+    <p class="io">输入：DeepSeek / 任一 OpenAI 兼容模型　输出：联调记录</p>
+    <ul>
+      <li>用 3 个主题 × 2 个场景（课程汇报 / 路演）各生成 10–15 页；记录耗时、调用数、失败页、截断情况。</li>
+      <li>针对真实输出的常见问题（JSON 截断、要点丢失、字号越界）补本地兜底，不靠改提示词硬扛。</li>
+      <li>把结果与问题写入 <code>docs/M1-MODEL-NOTES.md</code>，作为 M2 优化输入。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：6 次真实生成中 ≥5 次一次成功；失败均有明确原因与可重试路径。</p>
+  </div>
+
+  <div class="step">
+    <h4>S8 · 设计师把关 G1–G5 与整改</h4>
+    <p class="io">输入：可运行版本 + 两档数据（10 / 30 页）　输出：<code>docs/design/M1-review.md</code></p>
+    <ul>
+      <li>按 §2.2 五个关口逐项走查，问题单闭环后复看同一批截图。</li>
+      <li>只允许调整版面与状态表现，不得改动交互模型或新增全局样式。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：5 个关口全部签字；无新增全局 token；1280/1440 无横向滚动。</p>
+  </div>
+
+  <div class="step">
+    <h4>S9 · 全量回归、性能与交接</h4>
+    <p class="io">修改：测试脚本、文档、manifest</p>
+    <ul>
+      <li>跑 M0 的 115 条断言 + M1 新用例 + 4 条工作流 + 单页 E2E，连续 3 次稳定。</li>
+      <li>20 页与 30 页各测一次打开、切页、Deck 滚动与生成中交互。</li>
+      <li>写 M2 交接：Diff 需要的挂载点、大纲与页面的映射关系、已知失败模式。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：AC-M1-01–14 全过；PR 附完整命令输出。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="num">06</span>验收标准</h2>
+  <p class="lead">每条都能被第三人独立复现。测试环境：本地 <code>node tools/serve.js</code>、Chrome 近两个大版本；Mock 用于确定性用例，真实模型用于 S7 联调。</p>
+  <table>
+    <thead><tr><th style="width:7%">编号</th><th style="width:21%">验收项</th><th style="width:50%">判定标准</th><th>验证方式</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">AC-M1-01</td><td>一句主题出整套</td>
+        <td>输入「做一套 12 页的校园创赛路演，科技感」→ 生成大纲 12 项；确认后产出 <b>12 页</b>，覆盖 cover/agenda/section/content/end 至少 5 类角色；每页 <code>elements.length ≥ 3</code> 且无覆盖整页的 image。</td>
+        <td>M1 E2E + 3 个真实主题</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-02</td><td>大纲契约</td>
+        <td>大纲删除的页 <b>100% 不出现</b>；调整顺序后页面顺序与之一致；修改后的标题与要点在对应页文本中命中率 100%（逐条核对，不要求逐字）；不出现大纲外页面。</td>
+        <td>固定 5 组大纲（删页/加页/换序/改标题/改要点）</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-03</td><td>主题一致性</td>
+        <td>生成页字号 <b>100% 取自</b>当前主题 5 级字阶；颜色取自主题调色板；同 deck 主色 ≤3；同一主题重复生成 3 次，页面主色与字阶一致；切换主题后新生成页跟随，既有页样式不变。</td>
+        <td>lint 脚本统计 + 截图目检</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-04</td><td>deck 记忆生效</td>
+        <td>设定术语表与主题后，第 8 页及以后仍使用同一称呼与同一风格；任务卡的提示词或决策产物中可查到注入的记忆内容。</td>
+        <td>Mock 断言注入内容 + 真实模型抽检</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-05</td><td>页角色骨架</td>
+        <td>同一角色、同一骨架的页面，标题锚点 <code>x/y</code> 偏差 ≤2px；安全边距遵守（元素不出 64px 边距，满幅背景除外）；页码区位置一致。</td>
+        <td>几何断言 + Deck 视图目检</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-06</td><td>预算与失败隔离</td>
+        <td>页数 6–30 可生成，31 页被拒并提示拆分；单页重试 ≤2 次；第 5 页失败时其余页正常应用，任务卡与 Deck 视图标记失败页，汇总中列出失败数量；失败页不进入文档。</td>
+        <td>Mock 注入失败 + 页数边界用例</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-07</td><td>逐页进度</td>
+        <td>12 页任务卡显示 <code>N/12</code> 且随生成递增；已完成页可在 Deck 视图预览（应用前为内存预览）；生成期间切页/滚动无 &gt;100ms 长任务连续出现。</td>
+        <td>E2E 读取进度文本 + Performance 面板</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-08</td><td>一次撤销</td>
+        <td>整稿生成后按一次 Ctrl+Z，文档 JSON 与生成前<b>深比较完全一致</b>（含 deck 元数据）；重做恢复；撤销栈只增加 1 个节点；替换模式下旧页完整恢复。</td>
+        <td>E2E 快照对比 + 手动撤销</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-09</td><td>作用域与安全</td>
+        <td>「本页」作用域下，任何指令都不新增/删除页；「整稿」作用域下，生成类指令正常执行，修改/美化类返回「M2 提供」且文档不变；作用域在发送前始终可见。</td>
+        <td>E2E 断言 + 文档深比较</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-10</td><td>持久化与兼容</td>
+        <td>大纲与主题随保存/刷新恢复；<code>schemaVersion</code> 仍为 2；M0 的 v1 迁移用例全过；导入 1.0 JSON 后可正常生成大纲，不要求手动转换。</td>
+        <td>M0 迁移用例 + M1 刷新用例</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-11</td><td>界面可用性</td>
+        <td>Deck 视图在 10 页与 30 页两档下：卡片可点击进入单页、标题超长省略、无横向滚动、失败状态可见；1280 与 1440 宽均无布局破版。</td>
+        <td>E2E 布局断言 + 截图走查</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-12</td><td>零回归</td>
+        <td>M0 的 115 条 deck 断言全过；1.0 四条工作流与 6 个 E2E 模式全过；总控工具数仍为 14；循环依赖不新增；<code>diag</code> 0 个 console error。</td>
+        <td>四条既有命令 + M0 脚本</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-13</td><td>设计把关</td>
+        <td>G1–G5 全部签字；未新增全局字体/主色/圆角体系；新增控件全部使用现有 token；文案无「智能」「一键变美」等表述。</td>
+        <td><code>docs/design/M1-review.md</code> + 样式 diff</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M1-14</td><td>性能与成本披露</td>
+        <td>20 页 deck 打开到可交互 ≤1.5s；Deck 视图 30 卡片滚动无可感知卡顿；真实模型 12 页生成的耗时、调用次数、失败页数写入 PR 与 <code>M1-MODEL-NOTES.md</code>，数值不设硬指标但<b>必须披露</b>。</td>
+        <td>Performance 面板 + S7 记录</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>不算数的情况</strong>
+    <p class="small" style="margin:0">Mock 通过但真实模型未跑；只展示成功页、隐藏失败页；用「看起来一致」代替字体/字号统计；把大纲删除的页仍生成出来再隐藏；生成后多次 Ctrl+Z 才能回到生成前（说明提交粒度错了）。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <h2><span class="num">07</span>工程约束与性能预算</h2>
+  <table class="t-compact">
+    <thead><tr><th style="width:22%">约束</th><th>要求</th></tr></thead>
+    <tbody>
+      <tr><td>总控工具数不变</td><td><code>AI_AGENT_TOOLS</code> 仍为 14；不得把 outline/deck 注册为总控工具；deck 由独立编排器接管。</td></tr>
+      <tr><td>单页链路冻结</td><td><code>design/modify/qa/beautify</code> 的提示词语义、跳转约束、删除守卫不变；主题只以「附加上下文」注入，不改变判定规则。</td></tr>
+      <tr><td>纯函数边界</td><td><code>themes.js</code>、<code>skeletons.js</code>、<code>deck-planner.js</code> 的规划部分不依赖 DOM / state；<code>deck-run.js</code> 允许依赖 card/state，但不得直接操作元素 DOM。</td></tr>
+      <tr><td>零新依赖</td><td>不新增 npm 包与 CDN；缩略图、拖拽、虚拟化用原生实现；不引入框架。</td></tr>
+      <tr><td>M0 契约只增不改</td><td>schemaVersion 仍为 2；页动作 op 名称/错误码不变；<code>describeAiPayload</code> 返回结构只允许追加字段。</td></tr>
+      <tr><td>提示词治理</td><td>主题与骨架以「结构化 JSON 片段」追加到 system prompt，禁止把整段主题文案塞进用户输入；每次改动需保留一条「无主题」黄金用例，输出与 M0 等价。</td></tr>
+      <tr><td>模型输出兜底</td><td>大纲 JSON 截断/字段缺失时本地补齐；页方案编译失败按页重试；不允许把未校验的模型输出直接写入 deck。</td></tr>
+      <tr><td>提交粒度</td><td>按 S1–S9 分提交；S3（UI）与 S4（执行器）必须分开，便于定位回归。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.1 性能与成本预算</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:22%">项目</th><th style="width:26%">预算</th><th>超限处理</th></tr></thead>
+    <tbody>
+      <tr><td>大纲生成</td><td>1 次模型调用 ≤45s</td><td>超时提示重试；不自动重跑</td></tr>
+      <tr><td>单页生成</td><td>layout + review 共 2 次调用；单页 ≤90s</td><td>该页标记失败，继续下一页；最多重试 2 次</td></tr>
+      <tr><td>整稿调用数</td><td>≤ 2 × 页数 + 1 + 重试；30 页硬上限 70 次</td><td>达到上限立即停止新增页，汇总已成功页并提示拆分</td></tr>
+      <tr><td>Deck 视图</td><td>30 张卡片首屏渲染 ≤300ms；滚动帧率 ≥50fps</td><td>缩略图懒渲染（可视区 ±1 屏），不做全量重绘</td></tr>
+      <tr><td>生成期间交互</td><td>切页/滚动无 &gt;100ms 长任务连续出现</td><td>页间 <code>await</code> 让出主线程；重活放 requestIdleCallback 或分片</td></tr>
+      <tr><td>内存</td><td>30 页生成过程中堆增长 ≤150MB</td><td>只保留每页编译结果与缩略图，不保留完整思考流</td></tr>
+      <tr><td>deck 记忆</td><td>单 deck ≤40KB，超限按最早条目淘汰</td><td>超限写 warning，不阻断生成</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s8">
+  <h2><span class="num">08</span>风险与回滚</h2>
+  <table>
+    <thead><tr><th style="width:5%">#</th><th style="width:22%">风险</th><th style="width:9%">等级</th><th style="width:34%">触发条件与后果</th><th>缓解</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td>生成成本与时长失控</td><td><span class="badge b-p0">高</span></td><td>30 页 × 多次调用，token 与等待时间不可接受，用户中途刷新</td><td>大纲先行；每页仅 2 次调用；硬预算 70 次；逐页进度；取消不改文档</td></tr>
+      <tr><td class="id">R2</td><td>一致性做过头、页面雷同</td><td><span class="badge b-p1">中</span></td><td>固定骨架 + 主题导致每页长得一样，用户觉得「AI 味重」</td><td>每类角色 2 套骨架；每页保留 1 个自由区；骨架不锁内容排布，只锁锚点</td></tr>
+      <tr><td class="id">R3</td><td>长 deck 卡顿或内存膨胀</td><td><span class="badge b-p1">中</span></td><td>30 页缩略图全量渲染 + 100+ 任务卡步骤导致主线程阻塞</td><td>缩略图懒渲染；任务卡分组折叠；只保留失败页完整产物</td></tr>
+      <tr><td class="id">R4</td><td>改提示词破坏单页质量</td><td><span class="badge b-p0">高</span></td><td>为支持主题而重写 content/layout 提示词，导致 1.0 单页生成退化</td><td>只追加结构化 theme 片段；保留无主题黄金用例；单页 E2E 全绿才算过</td></tr>
+      <tr><td class="id">R5</td><td>事务应用半成功</td><td><span class="badge b-p0">高</span></td><td>替换模式下先删后加，中途失败导致旧稿丢失</td><td>严格「先加后删」；复用 M0 原子应用；应用前深拷贝；失败零写回</td></tr>
+      <tr><td class="id">R6</td><td>范围膨胀</td><td><span class="badge b-p0">高</span></td><td>顺手做 Diff、体检、PPTX，M1 无法收口</td><td>§1.4 清单；PR 勾选「未实现 M2/M3 能力」；超出即拆</td></tr>
+      <tr><td class="id">R7</td><td>设计把关阻塞发版</td><td><span class="badge b-p1">中</span></td><td>30 页 Deck 视图或大纲编辑态反复整改</td><td>S3 结束先做一次预走查；预留 S8 整改窗口；只改样式不改交互</td></tr>
+      <tr><td class="id">R8</td><td>真实模型 JSON 截断/跑偏</td><td><span class="badge b-p1">中</span></td><td>大纲或页方案输出不完整，生成中断或页数不符</td><td>本地补齐 + 严格校验 + 按页重试；S7 用真实模型建立失败样本库</td></tr>
+    </tbody>
+  </table>
+
+  <h3>8.1 回滚</h3>
+  <ul>
+    <li><b>代码回滚</b>：M1 按 S1–S9 分提交，可按提交粒度 revert；单页链路未改，回滚后 1.0/2.0 单页能力不受影响。</li>
+    <li><b>数据回滚</b>：生成应用前后各一个快照；异常时用一次撤销即可恢复。M0 的 <code>ppter.deck.v1.backup</code> 继续保留。</li>
+    <li><b>能力回滚</b>：若 M1 上线后发现整稿生成不可用，可通过隐藏「整套」视图入口快速降级为单页产品，不影响 M0 数据格式。</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2><span class="num">09</span>完成定义与 M2 交接</h2>
+  <h3>9.1 Definition of Done</h3>
+  <ol>
+    <li>§1.1 的 14 个条目与 3 个最小子集全部交付；§1.4 的条目一个都没做。</li>
+    <li>AC-M1-01–14 全过，PR 附 M0 115 条断言 + M1 新用例 + 四条既有命令输出。</li>
+    <li>真实模型至少 6 次生成记录，含耗时、调用数、失败页与问题样本。</li>
+    <li>设计 G1–G5 签字，<code>docs/design/M1-review.md</code> 入库。</li>
+    <li>8 套主题全部通过 schema 校验；6 类角色各有 2 套骨架。</li>
+    <li>一次整稿生成 = 1 个撤销节点；取消/刷新不改文档。</li>
+    <li>文档更新：<code>SCHEMA-V2.md</code> 增 outline、<code>ARCHITECTURE.md</code> 增编排器、<code>M1-MODEL-NOTES.md</code> 入库。</li>
+    <li>已知限制写明：不支持多页批量修改、无 Diff、无断点续跑、主题不回溯既有页。</li>
+  </ol>
+
+  <h3>9.2 交接给 M2 的输入</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:24%">交接物</th><th style="width:26%">位置</th><th>M2 用法</th></tr></thead>
+    <tbody>
+      <tr><td>页级生成结果</td><td><code>deck-run.js</code> 暴露的 <code>pageResults</code>（应用前保留）</td><td>Diff 直接用「生成前 vs 生成后」页级快照，无需重跑模型</td></tr>
+      <tr><td>大纲 ↔ 页面映射</td><td><code>outline.items[].slideId</code></td><td>按页接受/拒绝、按大纲重生成单页</td></tr>
+      <tr><td>失败页与重试入口</td><td>任务卡 + Deck 视图</td><td>M2 的暂停/续跑与失败页批量重试</td></tr>
+      <tr><td>主题与骨架契约</td><td><code>themes.js</code>、<code>skeletons.js</code></td><td>整稿美化 V-06、体检 V-04 的判定基准</td></tr>
+      <tr><td>真实模型问题库</td><td><code>M1-MODEL-NOTES.md</code></td><td>M2 优化提示词与兜底策略</td></tr>
+      <tr><td>性能基线</td><td>PR + 验收记录</td><td>20/30 页对比基准</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s10">
+  <h2><span class="num">10</span>附录</h2>
+
+  <h3>10.1 开工核对清单（S0）</h3>
+  <pre><code>[ ] schema.js 导出齐全，validateDeck 接受 theme / outline
+[ ] state.deck.theme / outline 可读写，snapshot() 已含 deck
+[ ] page-actions.js 7 个 op + 三类页权限 + 错误码可用
+[ ] plan.js 已接受 gen_deck / deck / pageTargets
+[ ] loop.js 的 deck 拦截位置明确、可精确移除
+[ ] describeAiPayload 不含 key，返回 line
+[ ] M0 115 条断言连续 3 次全过
+[ ] 三条既有命令输出与 M0 基线一致</code></pre>
+
+  <h3>10.2 验收命令</h3>
+  <pre><code># 静态服务（另开终端）
+node tools/serve.js 5178
+
+# M0 契约与回归
+node tools/check-modules.js
+node tools/diag.js
+node tools/e2e-agent.cjs
+node tools/e2e-deck.cjs          # M0 的 115 条断言
+
+# M1 主线
+node tools/e2e-deck-m1.cjs       # 大纲 / 主题 / 失败隔离 / 撤销 / 进度
+
+# 可选：视觉回归
+node tools/diff-shot.js</code></pre>
+
+  <h3>10.3 评审清单（Reviewer 勾选）</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4>契约与范围</h4>
+      <ul class="small" style="margin:0">
+        <li>只用了 M0 的接口，未改 schemaVersion / op 名称 / 隐私返回结构</li>
+        <li>总控工具数仍为 14，单页链路无改动</li>
+        <li>没有提前实现 Diff / PPTX / IndexedDB / 体检</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>正确性</h4>
+      <ul class="small" style="margin:0">
+        <li>大纲删除/换序真实反映到生成结果</li>
+        <li>字号 100% 来自主题字阶；同角色锚点一致</li>
+        <li>失败页隔离且不进入文档</li>
+        <li>一次撤销可回生成前</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>体验与设计</h4>
+      <ul class="small" style="margin:0">
+        <li>30 页 Deck 视图与 100+ 步骤任务卡可读</li>
+        <li>作用域在发送前始终可见</li>
+        <li>设计 G1–G5 签字，无新增全局样式</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>可运维</h4>
+      <ul class="small" style="margin:0">
+        <li>真实模型失败样本与耗时已记录</li>
+        <li>预算与重试上限可配置且有默认值</li>
+        <li>回滚到单页模式的路径可用</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>10.4 文档记录</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:14%">版本</th><th style="width:18%">日期</th><th style="width:22%">状态</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>v1.0</td><td>2026-12-15</td><td>可开工</td><td>依据已验收的 M0 与冻结决议编写；覆盖 14 个范围条目、3 个最小子集与 14 条验收</td></tr>
+    </tbody>
+  </table>
+</section>
+
+  <div class="foot">
+    <span>PPTER 2.0 · M1 研发任务书 · TB-2.0-M1</span>
+    <span>范围变更须同步 DR-2.0-01 并重新审批</span>
+  </div>
+</div>
+</body>
+</html>
