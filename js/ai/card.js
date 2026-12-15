@@ -306,6 +306,13 @@ function createAgentCard() {
     };
     const hit = map[status] || map.done;
     pageStats[currentPage.index] = status === 'skipped' ? 'skipped' : (status === 'failed' ? 'failed' : 'done');
+    // 页结束时收尾未完成步骤，避免最后一格残留「进行中」
+    const runningSteps = currentPage.body ? currentPage.body.querySelectorAll('.pipe-step.running') : [];
+    Array.prototype.forEach.call(runningSteps, function (step) {
+      step.className = 'pipe-step ' + (status === 'failed' ? 'error' : 'skipped');
+      const stateText = step.querySelector('.pipe-step-state');
+      if (stateText) stateText.textContent = status === 'failed' ? '失败' : '已跳过';
+    });
     markSegment(currentPage.index, pageStats[currentPage.index]);
     updateSummary();
     currentPage.node.classList.remove('running', 'on');

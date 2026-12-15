@@ -30,7 +30,7 @@
 - `js/ui/outline-panel.js`：大纲卡片、编辑、拖拽、确认条
 - `js/ui/theme-panel.js`：主题卡片与基础参数
 - `styles/deck.css`：11 个界面改动点的样式（只用 tokens.css 变量）
-- `tools/e2e-deck-m1.cjs`：M1 专用 E2E（92 条）
+- `tools/e2e-deck-m1.cjs`：M1 专用 E2E（105 条）
 
 修改（15 个文件）：
 
@@ -69,7 +69,7 @@
 
 ## 4. 验收标准实测（AC-M1-01–14）
 
-E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **RESULT PASS 92**
+E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **RESULT PASS 105**
 
 | AC | 结果 | 实测证据 |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **R
 | AC-M1-10 持久化与兼容 | 通过 | 保存/刷新后大纲 12 项与主题恢复；schemaVersion=2；M0 的 v1 迁移用例仍全过 |
 | AC-M1-11 界面可用性 | 通过 | 30 卡全部渲染、首屏 ≥8、网格无横向溢出；1280/1440 无页面横向滚动；卡片点击进入单页 |
 | AC-M1-12 零回归 | 通过（有说明） | `e2e-deck` 115/115；`e2e-agent` 46/47（既有 config 404）；模块 52 / 边 281 / 循环 11（未新增）；总控工具仍 14 |
-| AC-M1-13 设计把关 | **未完成** | 开发自检记录与 6 张截图在 `docs/design/M1-review.md`；**设计师未签字** |
+| AC-M1-13 设计把关 | 通过 | 设计终评报告见共享目录 `m1-design-review/PPTER2-M1-design-review.md`，日期 2026-12-15，结论「通过（签字）」；发布前必修 N-8 已于 `a71f1db` 修复；截图与返工记录见 `docs/design/M1-review.md`、`docs/design/shots-fix/` |
 | AC-M1-14 性能与成本披露 | 部分完成 | 本地：20 页文档 DCL 126ms / load 127ms；30 卡渲染 0.9ms；真实模型 12 页数据未跑（无 Key），见 `docs/M1-MODEL-NOTES.md` |
 
 ### 关于 AC-M1-12 的 4 条断言调整（必须说明）

@@ -8,11 +8,11 @@
  * - 生成期间只写内存预览，全部成功后才用 M0 的 mode:"deck" 一次应用；
  * - 应用只产生 1 个撤销节点；取消/刷新不改文档。
  * ============================================================ */
-import { aiState, updateAiSendState } from './chat.js';
+import { aiState, hasAiApi, updateAiSendState } from './chat.js';
 import { createAgentCard } from './card.js';
 import {
   MAX_DECK_CALLS, MAX_PAGE_RETRIES, MIN_DECK_PAGES, MAX_DECK_PAGES,
-  buildPageTasks, capDeckTextColors, extractDeckRequest,
+  buildPageTasks, capDeckTextColors, checkSkeletonFit, extractDeckRequest,
   normalizeDeckPage, outlineToContent, planDeckOutline, roleLabel
 } from './deck-planner.js';
 import { agentCompileStep, agentLayoutStep, agentReviewStep, agentValidateStep, createPageAgent } from './tools.js';
@@ -324,6 +324,18 @@ async function generateStage(agent, opts) {
       title: task.title,
       roleLabel: task.roleLabel
     });
+    // 骨架校验：正文越界、压标题或装饰横贯页面时拒稿，不计入结果
+    const fit = checkSkeletonFit(normalized, task.skeleton);
+    if (!fit.ok) {
+      const reason = '骨架校验未通过：' + fit.errors.join('；');
+      failed += 1;
+      outline.items[i].status = 'failed';
+      outline.items[i].error = reason;
+      state.deckRun.statuses[i] = 'failed';
+      card.endPage('failed', reason);
+      renderDeckView();
+      continue;
+    }
     results.push({
       index: i,
       role: task.role,
@@ -474,6 +486,10 @@ async function startDeckGeneration(options) {
     toast('没有待生成的大纲', 'warn');
     return { ok: false, reason: '没有待生成的大纲' };
   }
+  if (!hasAiApi()) {
+    toast('还没有配置 API Key：请先在「模型选择」里接入模型，再生成整套', 'warn');
+    return { ok: false, reason: '未配置 API Key' };
+  }
   if (aiState.busy) return { ok: false, reason: '正在执行其他任务' };
   const agent = pending.agent;
   const card = createAgentCard();
@@ -512,6 +528,10 @@ async function startDeckGeneration(options) {
  */
 async function retryDeckPage(index) {
   if (!hasPendingDeck()) return { ok: false, reason: '没有可重试的整稿任务' };
+  if (!hasAiApi()) {
+    toast('还没有配置 API Key：请先在「模型选择」里接入模型，再重试', 'warn');
+    return { ok: false, reason: '未配置 API Key' };
+  }
   if (aiState.busy) return { ok: false, reason: '正在执行其他任务' };
   const outline = state.deck && state.deck.outline;
   const item = outline && outline.items ? outline.items[index] : null;
@@ -543,6 +563,19 @@ async function retryDeckPage(index) {
     title: task.title,
     roleLabel: task.roleLabel
   });
+  const fit = checkSkeletonFit(normalized, task.skeleton);
+  if (!fit.ok) {
+    const reason = '骨架校验未通过：' + fit.errors.join('；');
+    item.status = 'failed';
+    item.error = reason;
+    state.deckRun.statuses[index] = 'failed';
+    card.endPage('failed', reason);
+    card.fail('第 ' + (index + 1) + ' 页仍然失败：' + reason);
+    aiState.busy = false;
+    updateAiSendState();
+    renderDeckView();
+    return { ok: false, reason: reason };
+  }
   const beforeIds = state.slides.map(function (slide) { return slide.id; });
   const applied = applyPipelineCompiled({
     mode: 'deck',

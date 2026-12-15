@@ -635,7 +635,7 @@
   transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
 }
 .ai-scope-btn:hover { border-color: var(--border-strong); color: var(--text); }
-.ai-scope-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ai-scope-btn.on { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 .ai-scope-btn:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
 
 /* ---------- 任务卡：逐页分组 ---------- */

@@ -182,7 +182,7 @@ function updateConfirmLine() {
     ? '将生成 ' + pages + ' 页，替换现有 ' + existing + ' 页（可撤销一次）'
     : '将生成 ' + pages + ' 页，追加到现有 ' + existing + ' 页之后（共 ' + (existing + pages) + ' 页）';
   const calls = $('#deckConfirmCalls');
-  if (calls) calls.textContent = '约 ' + estimateDeckCalls(pages) + ' 次模型调用';
+  if (calls) calls.textContent = '约 ' + estimateDeckCalls(pages) + ' 次模型调用（含意图与大纲各 1 次）';
   const replaceHint = $('#deckReplaceHint');
   if (replaceHint) replaceHint.textContent = '将删除现有 ' + existing + ' 页（可撤销一次）';
   const confirm = $('#btnDeckGenerate');

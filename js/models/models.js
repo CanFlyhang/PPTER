@@ -221,6 +221,9 @@ async function loadConfigFromUrl(auto) {
   } catch (err) {
     if (!auto) {
       toast('读取失败：请通过本地服务器打开页面，并把 ppter.config.json 放在项目根目录', 'warn');
+    } else if (!hasAiApi()) {
+      // 自动读取失败不再静默：没有本地配置时提示用户手动接入
+      toast('未找到 ppter.config.json，可在「模型选择」里手动填写 API Key', 'warn');
     }
     return false;
   }
