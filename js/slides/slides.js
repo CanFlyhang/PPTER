@@ -76,6 +76,7 @@ function goToSlide(index) {
   renderThumbnails();
   renderInspector();
   updateStatus();
+  window.dispatchEvent(new CustomEvent('ppter:slide-changed', { detail: { index: index } }));
 }
 
 export { addSlide, duplicateSlide, deleteSlide, goToSlide };

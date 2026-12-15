@@ -12,7 +12,7 @@
 
 ## G1 Deck 视图（U-01 / U-02 / U-09 / U-10）
 
-截图：[m1-deck-12.png](shots/m1-deck-12.png)、[m1-deck-30.png](shots/m1-deck-30.png)
+截图：[U-02-deck-12.png](shots/U-02-deck-12.png)、[U-02-deck-30.png](shots/U-02-deck-30.png)、[U-02-card-hover.png](shots/U-02-card-hover.png)
 
 | 检查项 | 自检结果 |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 角色徽章 6 类可辨 | cover 实心、agenda 虚线、section 底色、data 绿描边、end 灰、content 默认 |
 | 1280 / 1440 无横向滚动 | E2E 断言通过（grid 与 document 均无溢出） |
 | 键盘焦点可见 | 卡片 `:focus-visible` 2px 描边；分段控件同 |
+| 单页视图 deck 标题与角色 | 左上角 crumb 显示 deck 标题 + 角色下拉，见 U-09 |
 | 空态 | 无大纲/无页时显示引导与三个入口 |
 
 自检发现的问题：
@@ -30,7 +31,7 @@
 
 ## G2 大纲编辑（U-03 / U-04）
 
-截图：[m1-outline.png](shots/m1-outline.png)
+截图：[U-03-outline-tab.png](shots/U-03-outline-tab.png)、[U-04-outline-edit.png](shots/U-04-outline-edit.png)
 
 | 检查项 | 自检结果 |
 | --- | --- |
@@ -47,7 +48,7 @@
 
 ## G3 生成流程（U-05 / U-06 / U-08 / U-11）
 
-截图：[m1-confirm.png](shots/m1-confirm.png)、[m1-failed.png](shots/m1-failed.png)
+截图：[U-08-confirm.png](shots/U-08-confirm.png)、[U-11-failed.png](shots/U-11-failed.png)、[U-06-progress.png](shots/U-06-progress.png)
 
 | 检查项 | 自检结果 |
 | --- | --- |
@@ -63,7 +64,7 @@
 
 ## G4 主题面板（U-07）
 
-截图：[m1-theme.png](shots/m1-theme.png)
+截图：[U-07-theme-panel.png](shots/U-07-theme-panel.png)
 
 | 检查项 | 自检结果 |
 | --- | --- |

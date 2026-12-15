@@ -221,6 +221,18 @@
     <div class="stage-wrap">
       <!-- 分页导航：画布 / 模型设置 -->
       <div class="stage-tabs">
+        <div class="stage-crumb" id="stageCrumb">
+          <span class="stage-crumb-deck" id="crumbDeck">未命名演示</span>
+          <span class="stage-crumb-sep">/</span>
+          <select class="stage-crumb-role" id="crumbRole" aria-label="当前页角色" title="修改当前页角色">
+            <option value="cover">封面</option>
+            <option value="agenda">目录</option>
+            <option value="section">章节</option>
+            <option value="content">内容</option>
+            <option value="data">数据</option>
+            <option value="end">结尾</option>
+          </select>
+        </div>
         <button class="stage-tab on" data-tab="canvas">
           <svg class="icon"><use href="#i-bg"/></svg>
           <span>画布</span>
