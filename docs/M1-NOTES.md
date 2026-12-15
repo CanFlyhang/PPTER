@@ -30,7 +30,7 @@
 - `js/ui/outline-panel.js`：大纲卡片、编辑、拖拽、确认条
 - `js/ui/theme-panel.js`：主题卡片与基础参数
 - `styles/deck.css`：11 个界面改动点的样式（只用 tokens.css 变量）
-- `tools/e2e-deck-m1.cjs`：M1 专用 E2E（77 条）
+- `tools/e2e-deck-m1.cjs`：M1 专用 E2E（92 条）
 
 修改（15 个文件）：
 
@@ -69,7 +69,7 @@
 
 ## 4. 验收标准实测（AC-M1-01–14）
 
-E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **RESULT PASS 77**
+E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **RESULT PASS 92**
 
 | AC | 结果 | 实测证据 |
 | --- | --- | --- |

@@ -159,7 +159,7 @@ node tools/check-modules.js     # 模块图
 node tools/diag.js              # 启动诊断
 node tools/e2e-agent.cjs        # Agent 协作链 E2E
 node tools/e2e-deck.cjs         # M0 契约 + M1 分流回归（115 条）
-node tools/e2e-deck-m1.cjs      # M1：主题 / 骨架 / 大纲 / 失败隔离 / 撤销 / 进度（77 条）
+node tools/e2e-deck-m1.cjs      # M1：主题 / 骨架 / 大纲 / 失败隔离 / 撤销 / 进度（92 条）
 ```
 
 E2E 使用 Puppeteer + Mock 模型，验证真实 DOM 中的任务卡、步骤顺序、评审失败修复、问答短路和控制台错误。浏览器路径可用 `CHROME_PATH` / `EDGE_PATH` 指定；`e2e-deck.cjs` 的基线结果见 [M0-BASELINE.md](M0-BASELINE.md)。

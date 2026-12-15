@@ -18,6 +18,11 @@ function createAgentCard() {
     '<div class="ai-msg-body"><div class="pipe-card">' +
       '<div class="pipe-head"><span class="pipe-title">Agent 编排</span>' +
         '<span class="pipe-badge">进行中</span></div>' +
+      '<div class="pipe-summary" hidden>' +
+        '<div class="pipe-summary-line"><span class="pipe-summary-text"></span>' +
+          '<button class="pipe-stop" type="button">停止</button></div>' +
+        '<div class="pipe-summary-bar"><i></i></div>' +
+      '</div>' +
       '<div class="pipe-steps"></div>' +
       '<div class="pipe-result" hidden></div>' +
       '<div class="pipe-foot"></div>' +
@@ -27,10 +32,44 @@ function createAgentCard() {
   const badge = node.querySelector('.pipe-badge');
   const result = node.querySelector('.pipe-result');
   const foot = node.querySelector('.pipe-foot');
+  const summary = node.querySelector('.pipe-summary');
+  const summaryText = node.querySelector('.pipe-summary-text');
+  const summaryBar = node.querySelector('.pipe-summary-bar i');
+  const stopBtn = node.querySelector('.pipe-stop');
   let lastStreamScroll = 0;
   let stepSeq = 0;
   let privacyNode = null;
   let currentPage = null;
+  let pageTotal = 0;
+  const pageStats = {};
+
+  /**
+   * 汇总逐页进度：已完成 / 失败 / 进行中 / 待生成
+   */
+  function updateSummary() {
+    if (!summary || !pageTotal) return;
+    summary.hidden = false;
+    const values = Object.keys(pageStats).map(function (key) { return pageStats[key]; });
+    const count = function (status) {
+      return values.filter(function (item) { return item === status; }).length;
+    };
+    const done = count('done') + count('generated');
+    const failed = count('failed');
+    const skipped = count('skipped');
+    const running = count('running');
+    const finished = done + failed + skipped;
+    let text = '已完成 ' + done + ' / ' + pageTotal + ' · 失败 ' + failed + ' · 进行中 ' + running;
+    if (summaryText) summaryText.textContent = text;
+    if (summaryBar) summaryBar.style.width = Math.round((finished / pageTotal) * 100) + '%';
+  }
+
+  if (stopBtn) {
+    stopBtn.addEventListener('click', function () {
+      stopBtn.disabled = true;
+      stopBtn.textContent = '停止中…';
+      window.dispatchEvent(new CustomEvent('ppter:deck-stop'));
+    });
+  }
 
   /**
    * 当前步骤应挂载的容器：页组存在时挂到页组内
@@ -193,9 +232,13 @@ function createAgentCard() {
     stepsWrap.appendChild(node);
     currentPage = {
       node: node,
+      index: index,
       body: node.querySelector('.pipe-page-body'),
       status: node.querySelector('.pipe-page-status')
     };
+    pageTotal = Math.max(pageTotal, Number(total) || 0);
+    pageStats[index] = 'running';
+    updateSummary();
     badge.textContent = '逐页生成';
     scrollAiToBottom();
     return {
@@ -224,6 +267,8 @@ function createAgentCard() {
       skipped: ['跳过', 'skip']
     };
     const hit = map[status] || map.done;
+    pageStats[currentPage.index] = status === 'skipped' ? 'skipped' : (status === 'failed' ? 'failed' : 'done');
+    updateSummary();
     currentPage.node.classList.remove('running', 'on');
     currentPage.node.classList.add(hit[1]);
     currentPage.status.textContent = hit[0];
@@ -303,6 +348,7 @@ function createAgentCard() {
      */
     finish: function (text, canUndo, undoHandler) {
       badge.textContent = '已完成';
+      if (stopBtn) stopBtn.hidden = true;
       result.hidden = false;
       result.textContent = text || '已完成';
       if (canUndo && undoHandler) {
@@ -325,6 +371,7 @@ function createAgentCard() {
      */
     fail: function (text, retryHandler) {
       badge.textContent = '未完成';
+      if (stopBtn) stopBtn.hidden = true;
       result.hidden = false;
       result.textContent = text || '执行失败';
       if (retryHandler) {
