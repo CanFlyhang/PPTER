@@ -64,6 +64,51 @@ function describeAiPayload(input) {
   const attachments = Array.isArray(context.attachments) ? context.attachments : [];
   const textChars = countTextChars(elements);
 
+  // 整稿口径：页数、总元素、大纲字数（字段只追加，不破坏 M0 结构）
+  if (scope === 'deck') {
+    const outlineItems = context.outline && Array.isArray(context.outline.items) ? context.outline.items : [];
+    const pages = outlineItems.length || (Array.isArray(context.slides) ? context.slides.length : 0);
+    const totalElements = Array.isArray(context.slides)
+      ? context.slides.reduce(function (sum, slide) {
+        return sum + (slide && Array.isArray(slide.elements) ? slide.elements.length : 0);
+      }, 0)
+      : elements.length;
+    const outlineChars = outlineItems.reduce(function (sum, item) {
+      const title = Array.from(String(item && item.title || '')).length;
+      const points = (Array.isArray(item && item.points) ? item.points : []).reduce(function (acc, point) {
+        return acc + Array.from(String(point || '')).length;
+      }, 0);
+      return sum + title + points;
+    }, 0);
+    const sends = [{
+      key: 'deckOutline',
+      label: '整稿大纲',
+      detail: pages + ' 页 / ' + outlineChars + ' 字'
+    }, {
+      key: 'elementsTotal',
+      label: '页面结构',
+      detail: totalElements + ' 个元素'
+    }];
+    if (attachments.length) {
+      sends.push({
+        key: 'attachmentMeta',
+        label: '图片元数据',
+        detail: attachments.length + ' 张（仅名称与宽高）'
+      });
+    }
+    const deckParts = ['发送至 ' + host, '整稿 ' + pages + ' 页', '大纲 ' + outlineChars + ' 字'];
+    if (attachments.length) deckParts.push('图片元数据 ' + attachments.length + ' 张');
+    deckParts.push('不含图片像素');
+    return {
+      model: model,
+      host: host,
+      scope: scope,
+      sends: sends,
+      excluded: ['API Key', '图片像素', '其他文档'],
+      line: deckParts.join(' · ')
+    };
+  }
+
   const sends = [];
   if (scope === 'none') {
     sends.push({ key: 'question', label: '提问文本', detail: '仅本次输入' });

@@ -30,6 +30,15 @@ function createAgentCard() {
   let lastStreamScroll = 0;
   let stepSeq = 0;
   let privacyNode = null;
+  let currentPage = null;
+
+  /**
+   * 当前步骤应挂载的容器：页组存在时挂到页组内
+   * @returns {HTMLElement} 容器
+   */
+  function stepHost() {
+    return currentPage && currentPage.body ? currentPage.body : stepsWrap;
+  }
 
   hideAiWelcome();
   el.aiMessages.appendChild(node);
@@ -96,7 +105,7 @@ function createAgentCard() {
     });
 
     if (decision != null) setStepArtifact(decision, '查看决策');
-    stepsWrap.appendChild(step);
+    stepHost().appendChild(step);
     scrollAiToBottom();
 
     return {
@@ -162,9 +171,84 @@ function createAgentCard() {
     };
   }
 
+  /**
+   * 开始一个页组：整稿任务按页折叠
+   * @param {number} index 第几页（从 1 开始）
+   * @param {number} total 总页数
+   * @param {string} role 页角色展示名
+   * @returns {object} 页组控制器
+   */
+  function beginPage(index, total, role) {
+    stepSeq += 1;
+    const node = document.createElement('div');
+    node.className = 'pipe-page on running';
+    node.dataset.page = String(index);
+    node.innerHTML =
+      '<div class="pipe-page-head">' +
+        '<span class="pipe-page-no">第 ' + esc(index) + '/' + esc(total) + ' 页</span>' +
+        '<span class="pipe-page-role">' + esc(role || '内容') + '</span>' +
+        '<span class="pipe-page-status">生成中</span>' +
+      '</div>' +
+      '<div class="pipe-page-body"></div>';
+    stepsWrap.appendChild(node);
+    currentPage = {
+      node: node,
+      body: node.querySelector('.pipe-page-body'),
+      status: node.querySelector('.pipe-page-status')
+    };
+    badge.textContent = '逐页生成';
+    scrollAiToBottom();
+    return {
+      node: node,
+      /**
+       * 更新当前页状态文案
+       * @param {string} text 文案
+       */
+      setStatus: function (text) {
+        if (currentPage && text) currentPage.status.textContent = text;
+      }
+    };
+  }
+
+  /**
+   * 结束当前页组
+   * @param {string} status done | failed | skipped
+   * @param {string} reason 失败或跳过原因
+   */
+  function endPage(status, reason) {
+    if (!currentPage) return;
+    const map = {
+      done: ['完成', 'done'],
+      generated: ['完成', 'done'],
+      failed: ['失败', 'error'],
+      skipped: ['跳过', 'skip']
+    };
+    const hit = map[status] || map.done;
+    currentPage.node.classList.remove('running', 'on');
+    currentPage.node.classList.add(hit[1]);
+    currentPage.status.textContent = hit[0];
+    if (reason) {
+      const line = document.createElement('p');
+      line.className = 'pipe-page-reason';
+      line.textContent = String(reason).slice(0, 160);
+      currentPage.node.appendChild(line);
+    }
+    currentPage = null;
+    scrollAiToBottom();
+  }
+
   return {
     node: node,
     beginStep: beginStep,
+    beginPage: beginPage,
+    endPage: endPage,
+    /**
+     * 更新任务卡进度文案
+     * @param {string} text 进度文案
+     */
+    setProgress: function (text) {
+      badge.textContent = text ? String(text).slice(0, 24) : '进行中';
+    },
     /**
      * 展示发送范围摘要（只描述请求元数据，不含密钥与图片像素）
      * @param {string} line 摘要文案

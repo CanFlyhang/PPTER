@@ -33,6 +33,10 @@ function commit() {
   shared.lastSnapshot = snap;
   updateHistoryButtons();
   scheduleAutoSave();
+  // 通知 Deck 视图等派生 UI 刷新（不改变历史语义）
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('ppter:deck-changed'));
+  }
 }
 
 /**

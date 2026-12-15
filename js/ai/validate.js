@@ -40,9 +40,10 @@ function aiContrastRatio(a, b) {
  * 代码校验编译结果
  * @param {object} compiled 编译结果
  * @param {object} plan 原始方案
+ * @param {object} [theme] 主题；不传时与 M0 行为完全一致
  * @returns {{ok:boolean, errors:string[], warnings:string[], metrics:object}} 校验报告
  */
-function validatePipelineCompiled(compiled, plan) {
+function validatePipelineCompiled(compiled, plan, theme) {
   const errors = [];
   const warnings = [];
   if (compiled.mode === 'patch') {
@@ -128,6 +129,33 @@ function validatePipelineCompiled(compiled, plan) {
   texts.forEach(function (text) {
     if (text.fontSize < 10) warnings.push('存在小于 10px 的文本，可读性可能不足');
   });
+
+  // 主题生效时按主题字阶与调色板判定；只增加提醒，不改变错误分级
+  if (theme && typeof theme === 'object') {
+    const scale = theme.typeScale || {};
+    const scaleValues = ['display', 'title', 'subtitle', 'body', 'caption'].map(function (key) {
+      return Number(scale[key]);
+    }).filter(function (value) { return isFinite(value); });
+    texts.forEach(function (text) {
+      const size = Number(text.fontSize);
+      if (!isFinite(size) || !scaleValues.length) return;
+      const hit = scaleValues.some(function (value) { return Math.abs(value - size) <= 2; });
+      if (!hit) warnings.push('字号 ' + size + ' 不在主题 5 级字阶内');
+    });
+    const palette = theme.palette && typeof theme.palette === 'object' ? theme.palette : {};
+    const colors = [palette.primary, palette.secondary, palette.accent]
+      .concat(Array.isArray(palette.neutrals) ? palette.neutrals : [])
+      .filter(function (item) { return typeof item === 'string' && item; })
+      .map(function (item) { return item.toLowerCase(); });
+    if (colors.length) {
+      texts.forEach(function (text) {
+        const color = String(text.color || '').toLowerCase();
+        if (color && colors.indexOf(color) < 0) {
+          warnings.push('文本颜色 ' + text.color + ' 不在主题调色板内');
+        }
+      });
+    }
+  }
 
   return {
     ok: !errors.length,

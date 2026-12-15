@@ -322,14 +322,17 @@ function validatePlanPermissions(plan, permissions, slide) {
  * @param {object} plan 页面方案
  * @param {string} slideId 目标页 id
  * @param {object} permissions 删除/重建权限（可选）
+ * @param {object} [slideOverride] 尚未写入文档的草稿页（整稿逐页生成用）
  * @returns {object} 编译结果
  */
-function compilePipelinePlan(plan, slideId, permissions) {
+function compilePipelinePlan(plan, slideId, permissions, slideOverride) {
   // 整稿方案不落在单页上，交给页级协议编译
   if (plan && plan.mode === 'deck') {
     return compileDeckPlan(plan, state.deck && state.deck.id ? state.deck.id : '');
   }
-  const slide = state.slides.find(function (s) { return s.id === slideId; });
+  const slide = slideOverride && typeof slideOverride === 'object'
+    ? slideOverride
+    : state.slides.find(function (s) { return s.id === slideId; });
   if (!slide) throw new Error('目标幻灯片已不存在');
   const allowDelete = !permissions || permissions.allowDelete !== false;
   const allowRebuild = !permissions || permissions.allowRebuild !== false;
