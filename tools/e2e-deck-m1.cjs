@@ -1,0 +1,966 @@
+/**
+ * M1 专用 E2E：大纲 / 主题 / 骨架 / 失败隔离 / 一次撤销 / 进度 / 作用域
+ * ------------------------------------------------------------
+ * 依赖本地静态服务与 Puppeteer：
+ *   node tools/serve.js 5178
+ *   CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs
+ *
+ * 浏览器路径可用 CHROME_PATH / EDGE_PATH 覆盖；模型调用全部由页面内 Mock 接管。
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const puppeteer = require('./node_modules/puppeteer-core');
+
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  process.env.EDGE_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/opt/google/chrome/chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium'
+].filter(Boolean);
+const EXE = CHROME_CANDIDATES.find(function (p) { return fs.existsSync(p); });
+const URL = process.env.PPTER_URL || 'http://127.0.0.1:5178/work.html';
+const FAKE_KEY = 'sk-M1-TEST-DO-NOT-LEAK';
+
+const results = [];
+let failed = 0;
+
+/**
+ * 记录一条断言
+ * @param {string} name 断言名
+ * @param {boolean} ok 是否通过
+ * @param {*} [detail] 失败证据
+ */
+function check(name, ok, detail) {
+  if (ok) {
+    results.push('PASS ' + name);
+    console.log('PASS ' + name);
+  } else {
+    failed += 1;
+    const text = detail === undefined ? '' : ' -> ' + JSON.stringify(detail);
+    results.push('FAIL ' + name + text);
+    console.log('FAIL ' + name + text);
+  }
+}
+
+/**
+ * 合并页面内断言
+ * @param {string} group 分组
+ * @param {Array} list 断言列表
+ */
+function mergeGroup(group, list) {
+  (list || []).forEach(function (item) {
+    check('[' + group + '] ' + item.name, item.ok, item.detail);
+  });
+}
+
+/** 页面内：纯逻辑断言（主题 / 骨架 / 规划 / 隐私 / 记忆） */
+async function moduleChecks() {
+  const out = [];
+  const add = function (name, ok, detail) { out.push({ name: name, ok: !!ok, detail: detail }); };
+  const themes = await import('/js/deck/themes.js');
+  const skeletons = await import('/js/deck/skeletons.js');
+  const planner = await import('/js/ai/deck-planner.js');
+  const privacy = await import('/js/ai/privacy.js');
+  const memory = await import('/js/ai/deck-memory.js');
+  const schema = await import('/js/core/schema.js');
+  const transport = await import('/js/ai/transport.js');
+  const pageActions = await import('/js/ai/page-actions.js');
+
+  add('总控工具仍为 14 个', Object.keys(transport.AI_AGENT_TOOLS).length === 14,
+    Object.keys(transport.AI_AGENT_TOOLS));
+  add('页级动作仍为 7 个且错误码不变',
+    pageActions.AI_PAGE_OPS.length === 7 && pageActions.PAGE_ACTION_ERRORS.LAST_SLIDE === 'E_LAST_SLIDE' &&
+    pageActions.PAGE_ACTION_ERRORS.PERMISSION_DENIED === 'E_PERMISSION_DENIED',
+    pageActions.AI_PAGE_OPS);
+  add('SCHEMA_VERSION 仍为 2', schema.SCHEMA_VERSION === 2, schema.SCHEMA_VERSION);
+
+  const list = themes.listThemes();
+  add('内置主题 8 套', list.length === 8, list.length);
+  add('主题 id 唯一且预览齐全', new Set(list.map(function (t) { return t.id; })).size === 8 &&
+    list.every(function (t) { return t.preview && t.preview.bg && t.preview.primary && t.preview.accent && t.preview.fontFamily; }), list);
+
+  const onePage = [{ id: 's1', role: 'cover', background: { type: 'color', value: '#ffffff' }, elements: [], notes: '', title: null }];
+  let themeOk = true;
+  let themeDetail = '';
+  list.forEach(function (item) {
+    const theme = themes.getTheme(item.id);
+    const report = schema.validateDeck({ schemaVersion: 2, slides: onePage, current: 0, theme: theme });
+    if (!report.ok) { themeOk = false; themeDetail = item.id + ':' + JSON.stringify(report.errors); }
+    ['display', 'title', 'subtitle', 'body', 'caption'].forEach(function (key) {
+      if (!(theme.typeScale[key] > 0)) { themeOk = false; themeDetail = item.id + ' 缺少字阶 ' + key; }
+    });
+  });
+  add('8 套主题全部通过 schema 校验且字阶完整', themeOk, themeDetail);
+  const normalized = themes.normalizeTheme({ id: 'x', palette: { primary: 'not-a-color' }, typeScale: { body: 999 } });
+  add('normalizeTheme 修复非法颜色与字阶',
+    schema.isHexColor(normalized.palette.primary) && normalized.typeScale.body <= 200 &&
+    Array.isArray(normalized.palette.neutrals) && normalized.palette.neutrals.length === 5, normalized);
+
+  const roles = ['cover', 'agenda', 'section', 'content', 'data', 'end'];
+  let skeletonOk = true;
+  let skeletonDetail = '';
+  roles.forEach(function (role) {
+    const list2 = skeletons.skeletonsForRole(role);
+    if (list2.length !== 2) { skeletonOk = false; skeletonDetail = role + ' 骨架数 ' + list2.length; }
+    const a = skeletons.pickSkeleton(role, 3);
+    const b = skeletons.pickSkeleton(role, 3);
+    if (a.id !== b.id || a.title.x !== b.title.x || a.title.y !== b.title.y) {
+      skeletonOk = false;
+      skeletonDetail = role + ' 同种子锚点不一致';
+    }
+    list2.forEach(function (sk) {
+      const boxes = [sk.title, sk.body, sk.media, sk.pageNumber].filter(Boolean);
+      boxes.forEach(function (box) {
+        if (box.x < sk.margin - 0.01 || box.y < sk.margin - 0.01 ||
+          box.x + box.w > 1280 - sk.margin + 0.01 || box.y + box.h > 720 - sk.margin + 0.01) {
+          skeletonOk = false;
+          skeletonDetail = sk.id + ' 越出安全边距 ' + JSON.stringify(box);
+        }
+      });
+    });
+  });
+  add('6 类角色 × 2 套骨架且锚点在安全边距内', skeletonOk, skeletonDetail);
+
+  const request = planner.extractDeckRequest('做一套 12 页的校园创赛路演，科技感');
+  add('提取页数 / 场景 / 风格',
+    request.pageCount === 12 && request.scenario === '校园创赛路演' && request.style === '科技感', request);
+  const allocated = planner.allocateRoles(12);
+  add('12 页角色覆盖至少 5 类',
+    new Set(allocated).size >= 5 && allocated[0] === 'cover' && allocated[11] === 'end', allocated);
+  add('estimateDeckCalls(12)=25', planner.estimateDeckCalls(12) === 25, planner.estimateDeckCalls(12));
+  add('estimateDeckCalls(30) 不超过 70', planner.estimateDeckCalls(30) <= 70, planner.estimateDeckCalls(30));
+
+  const normalizedOutline = planner.normalizeOutline({
+    scenario: '测试', items: [
+      { role: 'cover' },
+      { role: 'agenda', title: '目录', points: [] },
+      { role: 'section', title: '章节' },
+      { role: 'content', title: '内容一' },
+      { role: 'content', title: '内容二' },
+      { role: 'end', title: '结尾' }
+    ]
+  }, { pageCount: 6, scenario: '测试' });
+  add('大纲缺字段本地补齐且页数一致',
+    normalizedOutline.outline.items.length === 6 &&
+    normalizedOutline.outline.pageCount === 6 &&
+    normalizedOutline.outline.items.every(function (item) { return item.title && item.points.length; }) &&
+    normalizedOutline.warnings.length > 0,
+    normalizedOutline);
+
+  const outline = planner.normalizeOutline({
+    items: [
+      { role: 'cover', title: 'A' },
+      { role: 'agenda', title: 'B' },
+      { role: 'section', title: 'C' },
+      { role: 'content', title: 'D' },
+      { role: 'content', title: 'E' },
+      { role: 'data', title: 'F' },
+      { role: 'content', title: 'G' },
+      { role: 'end', title: 'H' }
+    ]
+  }, { pageCount: 8 }).outline;
+  outline.items.splice(3, 1);
+  const swapped = outline.items.splice(1, 1)[0];
+  outline.items.splice(3, 0, swapped);
+  const tasks = planner.buildPageTasks(outline, themes.getTheme('neutral'));
+  add('删页 / 换序后 buildPageTasks 与大一致',
+    tasks.length === outline.items.length &&
+    tasks.every(function (task, index) { return task.title === outline.items[index].title; }),
+    { tasks: tasks.map(function (t) { return t.title; }), items: outline.items.map(function (i) { return i.title; }) });
+
+  const content = planner.outlineToContent({
+    title: '增长数据', keyMessage: '用数字说明', points: ['转化率 32%', '留存 48%', '成本下降 21%']
+  });
+  add('大纲要点转内容块并提取数据点',
+    content.title === '增长数据' && content.sections[0].items.length === 3 && content.dataPoints.length >= 2,
+    content);
+
+  const bad = await planner.planDeckOutline({ promptText: '做一套 31 页的课程汇报' }, {});
+  add('31 页被拒并提示拆分',
+    bad.ok === false && bad.error && bad.error.message.indexOf('6–30') >= 0 && bad.error.message.indexOf('拆分') >= 0,
+    bad.error);
+
+  const theme = themes.getTheme('tech-dark');
+  const scale = planner.themeScale(theme);
+  add('snapFontSize 只返回主题字阶', [41, 17, 99].every(function (size) {
+    return scale.indexOf(planner.snapFontSize(size, scale)) >= 0;
+  }), scale);
+
+  const fakeCompiled = {
+    mode: 'full',
+    background: { type: 'color', value: '#ffffff' },
+    elements: [
+      { id: 't1', type: 'text', text: '标题', x: 300, y: 300, w: 700, h: 80, fontSize: 41, color: '#123456', fontFamily: 'Arial' },
+      { id: 't2', type: 'text', text: '正文', x: 300, y: 420, w: 700, h: 60, fontSize: 17, color: '#abcdef', fontFamily: 'Arial' },
+      { id: 's1', type: 'shape', shape: 'rect', x: 300, y: 380, w: 100, h: 4, fill: '#654321' }
+    ]
+  };
+  const sk = skeletons.pickSkeleton('content', 1);
+  const page = planner.normalizeDeckPage(fakeCompiled, sk, theme, { pageNumber: 2, role: 'content' });
+  const titleEl = page.elements.filter(function (el) { return el.type === 'text'; })
+    .sort(function (a, b) { return b.fontSize - a.fontSize; })[0];
+  add('生成页标题锚点对齐骨架', titleEl && titleEl.x === sk.title.x && titleEl.y === sk.title.y,
+    { title: titleEl && { x: titleEl.x, y: titleEl.y }, skeleton: sk.title });
+  add('生成页字号全部来自主题字阶',
+    page.elements.filter(function (el) { return el.type === 'text'; })
+      .every(function (el) { return planner.themeScale(theme).indexOf(el.fontSize) >= 0; }),
+    page.elements.filter(function (el) { return el.type === 'text'; }).map(function (el) { return el.fontSize; }));
+  add('生成页元素不少于 3 个', page.elements.length >= 3, page.elements.length);
+
+  const deckSummary = privacy.describeAiPayload({
+    baseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-flash',
+    scope: 'deck',
+    context: {
+      slides: [{ elements: [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }] }],
+      outline: outline
+    }
+  });
+  add('隐私摘要整稿口径含页数 / 大纲字数',
+    deckSummary.line.indexOf('整稿 ' + outline.items.length + ' 页') >= 0 &&
+    deckSummary.line.indexOf('大纲 ') >= 0 && deckSummary.line.indexOf('不含图片像素') >= 0,
+    deckSummary.line);
+  add('隐私摘要仍不含密钥', JSON.stringify(deckSummary).indexOf('sk-') < 0, deckSummary);
+
+  memory.saveDeckMemory('deck_m1_probe', { themeId: 'tech-dark', themeName: '科技深色', terms: ['创赛'], outline: { titles: ['A', 'B'] } });
+  const loaded = memory.loadDeckMemory('deck_m1_probe');
+  const prompt = memory.buildMemoryPrompt(loaded);
+  add('deck 记忆可写入 / 读取 / 生成提示词',
+    loaded.themeId === 'tech-dark' && loaded.terms[0] === '创赛' &&
+    prompt.indexOf('术语表：创赛') >= 0 && prompt.indexOf('科技深色') >= 0, { loaded: loaded, prompt: prompt });
+  add('deck 记忆容量上限声明为 40KB', memory.DECK_MEMORY_LIMIT === 40 * 1024, memory.DECK_MEMORY_LIMIT);
+
+  return out;
+}
+
+/** 页面内：安装确定性 Mock 模型 */
+function installMock() {
+  window.__m1log = [];
+  window.__ppterFailPage = 0;
+  const enc = new TextEncoder();
+
+  function sse(text) {
+    const parts = String(text || '').match(/[\s\S]{1,48}/g) || [''];
+    const stream = new ReadableStream({
+      start: function (controller) {
+        parts.forEach(function (part) {
+          controller.enqueue(enc.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: part } }] }) + '\n\n'));
+        });
+        controller.enqueue(enc.encode('data: [DONE]\n\n'));
+        controller.close();
+      }
+    });
+    return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  }
+
+  function json(obj) {
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(obj) } }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  function buildOutline(count) {
+    const roles = ['cover', 'agenda', 'section', 'content', 'data', 'end'];
+    const labels = { cover: '封面', agenda: '目录', section: '章节', content: '内容', data: '数据', end: '结尾' };
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      let role = 'content';
+      if (i === 0) role = 'cover';
+      else if (i === 1) role = 'agenda';
+      else if (i === count - 1) role = 'end';
+      else if (i === Math.max(2, Math.round(count * 0.3))) role = 'section';
+      else if (i === Math.min(count - 2, Math.round(count * 0.7))) role = 'data';
+      else if (i === Math.min(count - 2, Math.round(count * 0.5))) role = 'section';
+      items.push({
+        role: role,
+        title: '第 ' + (i + 1) + ' 页' + labels[role] + '主题',
+        keyMessage: '第 ' + (i + 1) + ' 页核心信息',
+        points: ['要点A' + (i + 1), '要点B' + (i + 1), '要点C' + (i + 1)]
+      });
+    }
+    return { scenario: '校园创赛路演', audience: '评委与投资人', goal: '说明项目价值', style: '科技感', pageCount: count, items: items };
+  }
+
+  window.fetch = async function (url, options) {
+    const body = JSON.parse(options.body);
+    const system = String(body.messages[0].content || '');
+    const user = String(body.messages[1].content || '');
+    let type = 'other';
+    if (system.indexOf('整稿大纲策划') >= 0) type = 'outline';
+    else if (system.indexOf('PPT 排版 Agent') >= 0) type = 'layout';
+    else if (system.indexOf('视觉评审 Agent') >= 0) type = 'review';
+    else if (system.indexOf('需求分析师') >= 0) type = 'intent';
+    else if (system.indexOf('总控 Agent') >= 0) type = 'orchestrator';
+    window.__m1log.push({ type: type, user: user, system: system });
+
+    if (type === 'intent') {
+      const wantsDeck = /(做一套|整套|整套演示|多页|一整套)/.test(user);
+      const wantsRestyle = /整稿/.test(user) && /(统一|美化|风格)/.test(user);
+      const payload = wantsRestyle
+        ? { task: 'restyle_deck', scope: 'deck', topic: '整稿风格', goal: '统一风格', style: '科技感', audience: '', targets: [], pageTargets: [], constraints: [], mustInclude: [], summary: '整稿美化' }
+        : wantsDeck
+          ? { task: 'gen_deck', scope: 'deck', topic: '校园创赛路演', goal: '生成整套演示', style: '科技感', audience: '评委与投资人', targets: [], pageTargets: [], constraints: [], mustInclude: [], summary: '整稿生成' }
+          : { task: 'modify', scope: 'local', topic: '字体', goal: '放大标题', style: '', audience: '', targets: ['t1'], pageTargets: [], constraints: [], mustInclude: [], summary: '局部修改' };
+      return sse(JSON.stringify(payload));
+    }
+    if (type === 'outline') {
+      const match = /页数要求：(\d+) 页/.exec(user);
+      const count = match ? Number(match[1]) : 12;
+      return sse(JSON.stringify(buildOutline(count)));
+    }
+    if (type === 'layout') {
+      let context = {};
+      try {
+        const at = user.lastIndexOf('当前页（JSON）：');
+        context = JSON.parse(user.slice(at + '当前页（JSON）：'.length).trim());
+      } catch (err) {
+        context = {};
+      }
+      if (window.__ppterFailPage && Number(context.page) === Number(window.__ppterFailPage)) {
+        return sse('这不是 JSON，模拟第 ' + context.page + ' 页生成失败');
+      }
+      let content = {};
+      try {
+        const at = user.indexOf('内容块（JSON）：');
+        const end = user.indexOf('素材（JSON）：');
+        content = JSON.parse(user.slice(at + '内容块（JSON）：'.length, end).trim());
+      } catch (err) {
+        content = {};
+      }
+      const points = content && content.sections && content.sections[0] && Array.isArray(content.sections[0].items)
+        ? content.sections[0].items : [];
+      const plan = {
+        mode: 'full',
+        summary: '按大纲生成第 ' + (context.page || 1) + ' 页',
+        background: { type: 'color', value: '#f7f9fc' },
+        elements: [
+          { kind: 'text', text: content.title || ('第 ' + (context.page || 1) + ' 页'), x: 180, y: 300, w: 900, h: 90, fontSize: 41, color: '#123456', fontFamily: 'Arial', align: 'left', valign: 'top', lineHeight: 1.3 },
+          { kind: 'text', text: content.subtitle || '核心信息', x: 200, y: 420, w: 800, h: 40, fontSize: 19, color: '#abcdef', fontFamily: 'Arial', align: 'left', valign: 'top', lineHeight: 1.4 },
+          { kind: 'text', text: points.join(' · '), x: 200, y: 470, w: 800, h: 110, fontSize: 17, color: '#0a0a0a', fontFamily: 'Arial', align: 'left', valign: 'top', lineHeight: 1.5 },
+          { kind: 'shape', shape: 'rect', x: 180, y: 400, w: 120, h: 4, fill: '#654321', fillOpacity: 1, stroke: '#654321', strokeWidth: 0 }
+        ]
+      };
+      return sse(JSON.stringify(plan));
+    }
+    if (type === 'review') {
+      return sse(JSON.stringify({ ok: true, score: 92, issues: [], suggestions: [], summary: '满足大纲' }));
+    }
+    if (type === 'orchestrator') return json({ next: 'answer', reason: '直接回答' });
+    return json({ ok: true });
+  };
+}
+
+/** 等待最后一张任务卡结束 */
+async function waitCardDone(page) {
+  await page.waitForFunction(function () {
+    const cards = document.querySelectorAll('.pipe-card');
+    if (!cards.length) return false;
+    const badge = cards[cards.length - 1].querySelector('.pipe-badge');
+    return badge && ['已完成', '未完成', '已回答'].indexOf(badge.textContent) >= 0;
+  }, { timeout: 45000 });
+}
+
+/** 发送一条指令 */
+async function sendPrompt(page, text) {
+  await page.evaluate(function (value) {
+    const input = document.querySelector('#aiInput');
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('#btnAiSend').click();
+  }, text);
+  await waitCardDone(page);
+}
+
+/** 当前文档快照 */
+async function docSnapshot(page) {
+  return page.evaluate(async function () {
+    const stateMod = await import('/js/core/state.js');
+    return JSON.stringify({ deck: stateMod.state.deck, slides: stateMod.state.slides, current: stateMod.state.current });
+  });
+}
+
+/** 重置为 1 页 v2 文档并安装 Mock */
+async function resetDeck(page, pages) {
+  await page.evaluate(function (count) {
+    localStorage.clear();
+    localStorage.setItem('ppter.onboarding.v1', '1');
+    const slides = [];
+    for (let i = 0; i < count; i++) {
+      slides.push({
+        id: 'seed_' + i,
+        role: i === 0 ? 'cover' : i === count - 1 ? 'end' : 'content',
+        title: null,
+        notes: '',
+        background: { type: 'color', value: '#ffffff' },
+        elements: [{
+          id: 'seed_t' + i,
+          type: 'text',
+          text: '种子页 ' + (i + 1),
+          x: 100,
+          y: 100,
+          w: 600,
+          h: 80,
+          rotation: 0,
+          fontSize: 40,
+          fontFamily: '"Microsoft YaHei", sans-serif',
+          fontWeight: 700,
+          italic: false,
+          underline: false,
+          color: '#18181b',
+          align: 'left',
+          valign: 'top',
+          lineHeight: 1.3,
+          letterSpacing: 0,
+          opacity: 1
+        }]
+      });
+    }
+    localStorage.setItem('ppter.deck.v1', JSON.stringify({
+      schemaVersion: 2,
+      id: 'deck_m1',
+      title: 'M1 测试文稿',
+      createdAt: 1,
+      updatedAt: 1,
+      theme: null,
+      outline: null,
+      slides: slides,
+      current: 0
+    }));
+    localStorage.setItem('ppter.ai.config', JSON.stringify({
+      baseUrl: 'http://127.0.0.1:9/v1',
+      key: 'sk-M1-TEST-DO-NOT-LEAK',
+      model: 'deepseek-flash',
+      mode: 'api',
+      webSearch: false
+    }));
+    localStorage.removeItem('ppter.ai.deck-memory.v1');
+    localStorage.removeItem('ppter.ai.chat.v1');
+  }, pages || 1);
+  await page.reload({ waitUntil: 'networkidle2', timeout: 30000 });
+  await page.evaluate(installMock);
+}
+
+/** 切到整稿作用域 */
+async function useDeckScope(page) {
+  await page.evaluate(function () {
+    const btn = document.querySelector('#aiScope .ai-scope-btn[data-scope="deck"]');
+    if (btn) btn.click();
+  });
+}
+
+/** 读取大纲 */
+async function readOutline(page) {
+  return page.evaluate(async function () {
+    const stateMod = await import('/js/core/state.js');
+    return stateMod.state.deck ? stateMod.state.deck.outline : null;
+  });
+}
+
+/** 读取页面数据 */
+async function readSlides(page) {
+  return page.evaluate(async function () {
+    const stateMod = await import('/js/core/state.js');
+    return stateMod.state.slides.map(function (slide) {
+      return {
+        id: slide.id,
+        role: slide.role,
+        title: slide.title,
+        elements: slide.elements.map(function (el) {
+          return { id: el.id, type: el.type, text: el.text || '', x: el.x, y: el.y, w: el.w, h: el.h, fontSize: el.fontSize, color: el.color };
+        })
+      };
+    });
+  });
+}
+
+(async function main() {
+  let browser = null;
+  if (!EXE) {
+    console.log('ERROR 未找到可用的 Chrome/Edge，请设置 CHROME_PATH');
+    process.exitCode = 1;
+    return;
+  }
+  try {
+    browser = await puppeteer.launch({
+      executablePath: EXE,
+      headless: true,
+      args: ['--no-sandbox', '--disable-dev-shm-usage']
+    });
+    const page = await browser.newPage();
+    page.on('dialog', function (dialog) { dialog.accept(); });
+    const pageErrors = [];
+    page.on('pageerror', function (e) { pageErrors.push(e.message); });
+
+    await page.setViewport({ width: 1280, height: 800 });
+    await page.goto(URL, { waitUntil: 'networkidle2', timeout: 30000 });
+
+    // A. 纯模块
+    mergeGroup('modules', await page.evaluate(moduleChecks));
+
+    // B. 界面基础
+    await resetDeck(page, 1);
+    const uiBase = await page.evaluate(async function () {
+      const deck = await import('/js/ui/deck-view.js');
+      const pack = await import('/js/ui/outline-panel.js');
+      const themePanel = await import('/js/ui/theme-panel.js');
+      const stateMod = await import('/js/core/state.js');
+      deck.setViewMode('deck');
+      const view = document.querySelector('#deckView');
+      const stage = document.querySelector('#stage');
+      const grid = document.querySelector('#deckGrid');
+      const cards = grid ? grid.querySelectorAll('.deck-card').length : -1;
+      const overflow = grid ? grid.scrollWidth - grid.clientWidth : -1;
+      const themeBefore = JSON.stringify(stateMod.state.deck.theme);
+      document.querySelector('#btnTheme').click();
+      const themeCards = document.querySelectorAll('#themeGrid .theme-card').length;
+      const techCard = document.querySelector('#themeGrid .theme-card[data-theme-id="tech-dark"]');
+      if (techCard) techCard.click();
+      const themeAfter = stateMod.state.deck.theme.id;
+      const snap = {
+        visible: view ? !view.hidden : false,
+        stageHidden: stage ? stage.style.display === 'none' : false,
+        viewMode: stateMod.state.viewMode
+      };
+      deck.setViewMode('canvas');
+      return {
+        visible: snap.visible,
+        stageHidden: snap.stageHidden,
+        cards: cards,
+        overflow: overflow,
+        themeCards: themeCards,
+        themeAfter: themeAfter,
+        themeChanged: themeBefore !== JSON.stringify(stateMod.state.deck.theme),
+        hasScope: !!document.querySelector('#aiScope .ai-scope-btn[data-scope="deck"]'),
+        viewMode: snap.viewMode,
+        pack: !!pack.renderOutlinePanel,
+        themeHint: (document.querySelector('.theme-hint') || {}).textContent || ''
+      };
+    });
+    check('[ui] 视图切换到整套后 Deck 容器可见', uiBase.visible && uiBase.stageHidden, uiBase);
+    check('[ui] 单页 deck 渲染 1 张卡片且无横向溢出', uiBase.cards === 1 && uiBase.overflow <= 0, uiBase);
+    check('[ui] 主题面板 8 张卡', uiBase.themeCards === 8, uiBase.themeCards);
+    check('[ui] 点选主题写回 deck.theme', uiBase.themeAfter === 'tech-dark' && uiBase.themeChanged, uiBase);
+    check('[ui] 主题提示仅作用于新页面', uiBase.themeHint.indexOf('新生成页面') >= 0, uiBase.themeHint);
+
+    // C. 作用域胶囊
+    const scopeState = await page.evaluate(function () {
+      const btn = document.querySelector('#aiScope .ai-scope-btn[data-scope="deck"]');
+      btn.click();
+      return {
+        checked: btn.getAttribute('aria-checked'),
+        placeholder: document.querySelector('#aiInput').placeholder,
+        sendText: document.querySelector('#btnAiSend').title
+      };
+    });
+    check('[scope] 整稿胶囊可达且选中', scopeState.checked === 'true', scopeState);
+    check('[scope] 整稿 placeholder 切换', scopeState.placeholder.indexOf('整套') >= 0 || scopeState.placeholder.indexOf('整套演示') >= 0, scopeState.placeholder);
+
+    // D. 大纲生成 → 编辑 → 确认替换生成
+    await resetDeck(page, 1);
+    await page.evaluate(function () { window.scrollTo(0, 0); });
+    await useDeckScope(page);
+    await sendPrompt(page, '做一套 12 页的校园创赛路演，科技感');
+    const outlineStage = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const card = document.querySelectorAll('.pipe-card');
+      const last = card[card.length - 1];
+      return {
+        slides: stateMod.state.slides.length,
+        items: stateMod.state.deck.outline ? stateMod.state.deck.outline.items.length : 0,
+        pageCount: stateMod.state.deck.outline ? stateMod.state.deck.outline.pageCount : 0,
+        roles: stateMod.state.deck.outline ? stateMod.state.deck.outline.items.map(function (i) { return i.role; }) : [],
+        statuses: stateMod.state.deck.outline ? stateMod.state.deck.outline.items.map(function (i) { return i.status; }) : [],
+        confirmVisible: !document.querySelector('#deckConfirm').hidden,
+        confirmLine: document.querySelector('#deckConfirmLine').textContent,
+        badge: last ? last.querySelector('.pipe-badge').textContent : '',
+        privacy: last && last.querySelector('.pipe-privacy') ? last.querySelector('.pipe-privacy').textContent : '',
+        tab: document.querySelector('#aiTabs .ai-tab.on').dataset.aiTab,
+        outlineCards: document.querySelectorAll('.outline-card').length,
+        log: (window.__m1log || []).map(function (i) { return i.type; })
+      };
+    });
+    check('[outline] 生成 12 页大纲且未改文稿', outlineStage.items === 12 && outlineStage.slides === 1, outlineStage);
+    check('[outline] pageCount 与 items 一致', outlineStage.pageCount === 12, outlineStage.pageCount);
+    check('[outline] 角色覆盖至少 5 类', new Set(outlineStage.roles).size >= 5, outlineStage.roles);
+    check('[outline] 生成后状态均为 planned', outlineStage.statuses.every(function (s) { return s === 'planned'; }), outlineStage.statuses);
+    check('[outline] 自动切到大纲标签并渲染卡片',
+      outlineStage.tab === 'outline' && outlineStage.outlineCards === 12, outlineStage);
+    check('[outline] 确认条显示页数与调用数',
+      outlineStage.confirmVisible && outlineStage.confirmLine.indexOf('将生成 12 页') >= 0 && outlineStage.confirmLine.indexOf('25 次') >= 0,
+      outlineStage.confirmLine);
+    check('[outline] 预算是 1 次大纲 + 2×12 页', outlineStage.log.filter(function (t) { return t === 'outline'; }).length === 1 &&
+      outlineStage.log.filter(function (t) { return t === 'layout'; }).length === 0, outlineStage.log);
+    check('[outline] 发送范围摘要刷新为整稿 12 页',
+      outlineStage.privacy.indexOf('整稿 12 页') >= 0 && outlineStage.privacy.indexOf('不含图片像素') >= 0,
+      outlineStage.privacy);
+
+    // 编辑：删除第 7 页、首张后新增、改标题、改要点、换序
+    const edited = await page.evaluate(async function () {
+      const pack = await import('/js/ui/outline-panel.js');
+      const stateMod = await import('/js/core/state.js');
+      const cards = document.querySelectorAll('.outline-card');
+      cards[6].querySelector('[data-outline-act="del"]').click();
+      const afterDelete = document.querySelectorAll('.outline-card');
+      afterDelete[0].querySelector('[data-outline-act="add"]').click();
+      const titleInput = document.querySelectorAll('.outline-card')[1].querySelector('.outline-title');
+      titleInput.value = '改过的标题：路演亮点';
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+      const points = document.querySelectorAll('.outline-card')[2].querySelector('.outline-points');
+      points.value = '改过的要点一\n改过的要点二\n改过的要点三';
+      points.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(function (resolve) { setTimeout(resolve, 700); });
+      pack.moveOutlineItem(3, 4);
+      const items = stateMod.state.deck.outline.items;
+      return {
+        length: items.length,
+        titles: items.map(function (i) { return i.title; }),
+        points: items[2].points,
+        pageCount: stateMod.state.deck.outline.pageCount,
+        ids: items.map(function (i) { return i.id; })
+      };
+    });
+    check('[outline] 删页 + 加页后仍为 12 页', edited.length === 12 && edited.pageCount === 12, edited);
+    check('[outline] 改标题 / 改要点写回大纲',
+      edited.titles[1] === '改过的标题：路演亮点' &&
+      edited.points.join('|') === '改过的要点一|改过的要点二|改过的要点三', edited);
+    check('[outline] 换序后 id 重新编号',
+      edited.ids.join(',') === edited.ids.map(function (v, i) { return 'oi_' + (i + 1); }).join(','), edited.ids);
+
+    // 预置 deck 记忆，并在生成前切到科技深色主题
+    await page.evaluate(function () {
+      document.querySelector('#btnTheme').click();
+      const card = document.querySelector('#themeGrid .theme-card[data-theme-id="tech-dark"]');
+      if (card) card.click();
+      const close = document.querySelector('#themeClose');
+      if (close) close.click();
+    });
+    const preSnapshot = await docSnapshot(page);
+    const historyBefore = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const memory = await import('/js/ai/deck-memory.js');
+      memory.saveDeckMemory('deck_m1', { terms: ['创赛'], rejectedStyles: ['卡通'] });
+      return stateMod.state.history.past.length;
+    });
+    await page.evaluate(function () {
+      document.querySelector('input[name="deckMode"][value="replace"]').click();
+      document.querySelector('#btnDeckGenerate').click();
+    });
+    await waitCardDone(page);
+    const genResult = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const planner = await import('/js/ai/deck-planner.js');
+      const themes = await import('/js/deck/themes.js');
+      const state = stateMod.state;
+      const outline = state.deck.outline;
+      const theme = themes.normalizeTheme(state.deck.theme);
+      const tasks = planner.buildPageTasks(outline, theme);
+      const scale = planner.themeScale(theme);
+      const pages = state.slides.map(function (slide, index) {
+        const texts = slide.elements.filter(function (el) { return el.type === 'text'; });
+        const title = texts.slice().sort(function (a, b) { return b.fontSize - a.fontSize; })[0];
+        return {
+          index: index,
+          role: slide.role,
+          text: texts.map(function (el) { return el.text; }).join('\n'),
+          elements: slide.elements.length,
+          fullImage: slide.elements.some(function (el) { return el.type === 'image' && el.w >= 0.9 * 1280 && el.h >= 0.9 * 720; }),
+          titleAnchor: title ? { x: title.x, y: title.y } : null,
+          fontSizes: texts.map(function (el) { return el.fontSize; }),
+          fonts: texts.map(function (el) { return el.fontFamily; }),
+          skeleton: tasks[index] ? tasks[index].skeleton.id : ''
+        };
+      });
+      return {
+        count: state.slides.length,
+        pages: pages,
+        roles: state.slides.map(function (s) { return s.role; }),
+        scale: scale,
+        themeFont: theme.fontFamily,
+        items: outline.items.map(function (i) { return { title: i.title, points: i.points, status: i.status, slideId: i.slideId }; }),
+        historyPast: state.history.past.length,
+        cardText: (function () {
+          const cards = document.querySelectorAll('.pipe-card');
+          return cards[cards.length - 1] ? cards[cards.length - 1].textContent : '';
+        })(),
+        log: (window.__m1log || []),
+        memory: await (await import('/js/ai/deck-memory.js')).loadDeckMemory(state.deck.id)
+      };
+    });
+    check('[gen] 替换模式生成 12 页', genResult.count === 12, genResult.count);
+    check('[gen] 角色覆盖 cover/agenda/section/content/end',
+      ['cover', 'agenda', 'section', 'content', 'end'].every(function (role) { return genResult.roles.indexOf(role) >= 0; }),
+      genResult.roles);
+    check('[gen] 每页元素 ≥3 且无整页图片',
+      genResult.pages.every(function (p) { return p.elements >= 3 && !p.fullImage; }),
+      genResult.pages.map(function (p) { return { i: p.index, n: p.elements, img: p.fullImage }; }));
+    check('[gen] 页面顺序与大纲一致',
+      genResult.items.every(function (item, index) {
+        return genResult.pages[index] && genResult.pages[index].text.indexOf(item.title) >= 0;
+      }), genResult.items.map(function (i) { return i.title; }));
+    check('[gen] 修改后的要点进入对应页',
+      genResult.items[2].points.every(function (point) { return genResult.pages[2].text.indexOf(point) >= 0; }),
+      { points: genResult.items[2].points, text: genResult.pages[2].text });
+    check('[gen] 删掉的大纲页不出现',
+      genResult.items.every(function (item) { return item.title.indexOf('第 7 页') !== 0; }) &&
+      genResult.pages.every(function (p) { return p.text.indexOf('第 7 页数据主题') < 0; }),
+      genResult.pages.map(function (p) { return p.text.slice(0, 30); }));
+    check('[gen] 字号 100% 来自主题 5 级字阶',
+      genResult.pages.every(function (p) {
+        return p.fontSizes.every(function (size) { return genResult.scale.indexOf(size) >= 0; });
+      }), genResult.pages.map(function (p) { return p.fontSizes; }));
+    check('[gen] 字体全部来自主题白名单',
+      genResult.pages.every(function (p) {
+        return p.fonts.every(function (font) { return font === genResult.themeFont; });
+      }), genResult.pages.map(function (p) { return p.fonts; }));
+    check('[gen] 同角色同骨架标题锚点一致', (function () {
+      const map = {};
+      let ok = true;
+      genResult.pages.forEach(function (p) {
+        if (!p.titleAnchor) { ok = false; return; }
+        const key = p.role + '|' + p.skeleton;
+        if (!map[key]) map[key] = p.titleAnchor;
+        else if (Math.abs(map[key].x - p.titleAnchor.x) > 2 || Math.abs(map[key].y - p.titleAnchor.y) > 2) ok = false;
+      });
+      return ok;
+    })(), genResult.pages.map(function (p) { return { role: p.role, sk: p.skeleton, a: p.titleAnchor }; }));
+    check('[gen] 大纲回填 slideId 与状态',
+      genResult.items.every(function (item) { return item.status === 'generated' && !!item.slideId; }), genResult.items);
+    check('[gen] 生成只增加 1 个撤销节点', genResult.historyPast - historyBefore === 1,
+      { before: historyBefore, after: genResult.historyPast });
+    check('[gen] deck 记忆注入到排版提示词',
+      genResult.log.some(function (item) { return item.type === 'layout' && item.system.indexOf('术语表：创赛') >= 0; }),
+      genResult.log.filter(function (i) { return i.type === 'layout'; }).length);
+    check('[gen] 任务卡按页分组并显示 N/12',
+      genResult.cardText.indexOf('第 12/12 页') >= 0 && genResult.cardText.indexOf('已生成') >= 0,
+      genResult.cardText.slice(0, 200));
+    check('[gen] 任务卡不含假 Key', genResult.cardText.indexOf(FAKE_KEY) < 0);
+
+    // E. 一次撤销 / 重做
+    const undoCheck = await page.evaluate(async function (before) {
+      const history = await import('/js/core/history.js');
+      const stateMod = await import('/js/core/state.js');
+      history.undo();
+      const afterUndo = JSON.stringify({ deck: stateMod.state.deck, slides: stateMod.state.slides, current: stateMod.state.current });
+      history.redo();
+      return {
+        equal: afterUndo === before,
+        pagesAfterRedo: stateMod.state.slides.length,
+        past: stateMod.state.history.past.length
+      };
+    }, preSnapshot);
+    check('[undo] 一次撤销回到生成前（含 deck 元数据）', undoCheck.equal, undoCheck);
+    check('[undo] 重做恢复 12 页', undoCheck.pagesAfterRedo === 12, undoCheck);
+
+    // F. 持久化
+    const persisted = await page.evaluate(async function () {
+      const io = await import('/js/storage/io.js');
+      io.saveToStorage(true);
+      const raw = JSON.parse(localStorage.getItem('ppter.deck.v1'));
+      return {
+        schemaVersion: raw.schemaVersion,
+        items: raw.outline ? raw.outline.items.length : 0,
+        theme: raw.theme ? raw.theme.id : '',
+        generated: raw.outline ? raw.outline.items.filter(function (i) { return i.status === 'generated'; }).length : 0
+      };
+    });
+    check('[persist] 保存后 schemaVersion 仍为 2', persisted.schemaVersion === 2, persisted);
+    check('[persist] 保存后大纲 12 项全部 generated', persisted.items === 12 && persisted.generated === 12, persisted);
+    await page.reload({ waitUntil: 'networkidle2', timeout: 30000 });
+    const restored = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      return {
+        items: stateMod.state.deck && stateMod.state.deck.outline ? stateMod.state.deck.outline.items.length : 0,
+        theme: stateMod.state.deck ? stateMod.state.deck.theme.id : '',
+        slides: stateMod.state.slides.length,
+        schemaVersion: stateMod.state.deck ? stateMod.state.deck.schemaVersion : 0
+      };
+    });
+    check('[persist] 刷新后恢复大纲与主题',
+      restored.items === 12 && restored.theme === 'tech-dark' && restored.slides === 12 && restored.schemaVersion === 2,
+      restored);
+
+    // G. 失败隔离与单页重试
+    await resetDeck(page, 1);
+    await page.evaluate(function () { window.__ppterFailPage = 5; });
+    await useDeckScope(page);
+    await sendPrompt(page, '做一套 12 页的校园创赛路演');
+    await page.evaluate(function () {
+      document.querySelector('input[name="deckMode"][value="append"]').click();
+      document.querySelector('#btnDeckGenerate').click();
+    });
+    await waitCardDone(page);
+    const failResult = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const state = stateMod.state;
+      const items = state.deck.outline.items;
+      const cards = document.querySelectorAll('.pipe-card');
+      const last = cards[cards.length - 1];
+      return {
+        slides: state.slides.length,
+        statuses: items.map(function (i) { return i.status; }),
+        failedTitle: items[4].title,
+        hasFailedText: state.slides.some(function (slide) {
+          return slide.elements.some(function (el) { return el.type === 'text' && String(el.text).indexOf(items[4].title) >= 0; });
+        }),
+        summary: last ? last.textContent : '',
+        failedCards: document.querySelectorAll('.deck-card.is-failed').length,
+        retryButtons: document.querySelectorAll('.deck-card.is-failed [data-deck-act="retry"]').length,
+        deckStatus: state.deckRun.statuses
+      };
+    });
+    check('[fail] 11 页成功、1 页失败且失败页不进入文档',
+      failResult.slides === 12 && failResult.statuses.filter(function (s) { return s === 'failed'; }).length === 1 && !failResult.hasFailedText,
+      { slides: failResult.slides, statuses: failResult.statuses });
+    check('[fail] 汇总列出失败数量', failResult.summary.indexOf('失败 1 页') >= 0, failResult.summary.slice(-200));
+    check('[fail] Deck 视图标记失败并给重试入口',
+      failResult.failedCards >= 1 && failResult.retryButtons >= 1, failResult);
+
+    await page.evaluate(function () { window.__ppterFailPage = 0; });
+    await page.evaluate(function () {
+      const btn = document.querySelector('.deck-card.is-failed [data-deck-act="retry"]');
+      if (btn) btn.click();
+    });
+    await waitCardDone(page);
+    const retryResult = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const items = stateMod.state.deck.outline.items;
+      return {
+        slides: stateMod.state.slides.length,
+        status: items[4].status,
+        slideId: items[4].slideId,
+        hasText: stateMod.state.slides.some(function (slide) {
+          return slide.elements.some(function (el) { return el.type === 'text' && String(el.text).indexOf(items[4].title) >= 0; });
+        }),
+        failedCards: document.querySelectorAll('.deck-card.is-failed').length
+      };
+    });
+    check('[retry] 单页重试只新增 1 页', retryResult.slides === 13, retryResult);
+    check('[retry] 失败页回填 slideId 且进入文档',
+      retryResult.status === 'generated' && !!retryResult.slideId && retryResult.hasText, retryResult);
+    check('[retry] 重试后不再有失败卡片', retryResult.failedCards === 0, retryResult);
+
+    // H. 作用域安全
+    await resetDeck(page, 1);
+    await page.evaluate(function () {
+      document.querySelector('#aiScope .ai-scope-btn[data-scope="page"]').click();
+    });
+    const beforeScope = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      return stateMod.state.slides.length + ':' + JSON.stringify(stateMod.state.deck.outline);
+    });
+    await sendPrompt(page, '把这一页标题放大');
+    const pageScope = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      return { slides: stateMod.state.slides.length, outline: JSON.stringify(stateMod.state.deck.outline) };
+    });
+    check('[scope] 本页作用域不新增 / 删除页', pageScope.slides === 1, pageScope);
+
+    await useDeckScope(page);
+    const beforeRestyle = await docSnapshot(page);
+    await sendPrompt(page, '把整稿统一成科技感');
+    const restyle = await page.evaluate(async function () {
+      const cards = document.querySelectorAll('.pipe-card');
+      const last = cards[cards.length - 1];
+      const stateMod = await import('/js/core/state.js');
+      return {
+        text: last ? last.textContent : '',
+        doc: JSON.stringify({ deck: stateMod.state.deck, slides: stateMod.state.slides, current: stateMod.state.current })
+      };
+    });
+    check('[scope] 整稿美化提示 M2 且文档不变',
+      restyle.text.indexOf('2.0-M2') >= 0 && restyle.doc === beforeRestyle, restyle.text.slice(0, 200));
+
+    // I. 30 卡 Deck 视图与宽度
+    const dense = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const deckView = await import('/js/ui/deck-view.js');
+      const base = stateMod.state.slides[0];
+      const list = [];
+      for (let i = 0; i < 30; i++) {
+        list.push({
+          id: 'dense_' + i,
+          role: ['cover', 'agenda', 'section', 'content', 'data', 'end'][i % 6],
+          title: '第 ' + (i + 1) + ' 页',
+          notes: '',
+          background: { type: 'color', value: '#ffffff' },
+          elements: JSON.parse(JSON.stringify(base.elements))
+        });
+      }
+      stateMod.state.slides = list;
+      stateMod.state.current = 0;
+      stateMod.state.deck.outline = null;
+      deckView.setViewMode('deck');
+      const start = performance.now();
+      deckView.renderDeckView();
+      const cost = performance.now() - start;
+      const grid = document.querySelector('#deckGrid');
+      const cards = grid.querySelectorAll('.deck-card');
+      let firstScreen = 0;
+      cards.forEach(function (card) {
+        if (card.getBoundingClientRect().top < window.innerHeight) firstScreen += 1;
+      });
+      const overflow = grid.scrollWidth - grid.clientWidth;
+      cards[1].click();
+      await new Promise(function (resolve) { setTimeout(resolve, 60); });
+      return {
+        cards: cards.length,
+        cost: cost,
+        firstScreen: firstScreen,
+        overflow: overflow,
+        viewMode: stateMod.state.viewMode,
+        current: stateMod.state.current,
+        docOverflow: document.documentElement.scrollWidth - window.innerWidth
+      };
+    });
+    check('[dense] 30 张卡片全部渲染且首屏 ≥8 张', dense.cards === 30 && dense.firstScreen >= 8, dense);
+    check('[dense] 渲染耗时 ≤300ms', dense.cost <= 300, dense.cost);
+    check('[dense] 网格与页面均无横向溢出', dense.overflow <= 0 && dense.docOverflow <= 0, dense);
+    check('[dense] 点击卡片进入单页并定位', dense.viewMode === 'canvas' && dense.current === 1, dense);
+
+    await page.setViewport({ width: 1440, height: 900 });
+    const wide = await page.evaluate(async function () {
+      const deckView = await import('/js/ui/deck-view.js');
+      deckView.setViewMode('deck');
+      return {
+        docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        gridOverflow: (function () {
+          const grid = document.querySelector('#deckGrid');
+          return grid ? grid.scrollWidth - grid.clientWidth : -1;
+        })()
+      };
+    });
+    check('[wide] 1440 宽无横向滚动', wide.docOverflow <= 0 && wide.gridOverflow <= 0, wide);
+    await page.setViewport({ width: 1280, height: 800 });
+
+    // J. 6 页边界
+    await resetDeck(page, 1);
+    await useDeckScope(page);
+    await sendPrompt(page, '做一套 6 页的课程汇报');
+    await page.evaluate(function () {
+      document.querySelector('input[name="deckMode"][value="replace"]').click();
+      document.querySelector('#btnDeckGenerate').click();
+    });
+    await waitCardDone(page);
+    const six = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      return { slides: stateMod.state.slides.length, items: stateMod.state.deck.outline.items.length };
+    });
+    check('[boundary] 6 页可生成', six.slides === 6 && six.items === 6, six);
+
+    check('[regression] 全流程无未捕获异常', pageErrors.length === 0, pageErrors.slice(0, 5));
+
+    console.log(failed ? 'RESULT FAIL ' + failed : 'RESULT PASS ' + results.length);
+    process.exitCode = failed ? 1 : 0;
+  } catch (err) {
+    console.log('ERROR ' + (err && err.stack ? err.stack : err));
+    process.exitCode = 1;
+  } finally {
+    if (browser) await browser.close();
+  }
+})();

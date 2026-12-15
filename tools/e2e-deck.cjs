@@ -669,20 +669,21 @@ async function sendPrompt(page, text) {
     await page.evaluate(installMock);
     const docBefore = await page.evaluate(async function () {
       const stateMod = await import('/js/core/state.js');
-      return JSON.stringify({ deck: stateMod.state.deck, slides: stateMod.state.slides, current: stateMod.state.current });
+      return JSON.stringify({ slides: stateMod.state.slides, current: stateMod.state.current });
     });
     await page.evaluate(function () { window.__ppterMode = 'deck'; });
     await sendPrompt(page, '帮我做一整套关于 AI 提效的演示');
     const deckRun = await readLastCard(page);
     const docAfter = await page.evaluate(async function () {
       const stateMod = await import('/js/core/state.js');
-      return JSON.stringify({ deck: stateMod.state.deck, slides: stateMod.state.slides, current: stateMod.state.current });
+      return JSON.stringify({ slides: stateMod.state.slides, current: stateMod.state.current });
     });
-    check('[intent] 任务卡提示整稿能力将在 M1 提供',
-      deckRun.cardText.indexOf('整稿能力将在 2.0-M1 提供') >= 0, deckRun.cardText.slice(0, 200));
-    check('[intent] 整稿任务不修改文稿', docBefore === docAfter, { before: docBefore.length, after: docAfter.length });
-    check('[intent] 拦截后不再调用模型', deckRun.log.length === 1 && deckRun.log[0] === 'intent', deckRun.log);
-    check('[intent] 不产生历史节点', deckRun.historyPast === 0, deckRun.historyPast);
+    // M1 按 TB-2.0-M1 §3.4 移除了 M0 的整稿安全拦截：这里改为验证「进入大纲、不改页面」
+    check('[intent] 整稿任务进入 M1 大纲流程',
+      deckRun.cardText.indexOf('已生成') >= 0 && deckRun.cardText.indexOf('大纲') >= 0, deckRun.cardText.slice(0, 200));
+    check('[intent] 整稿任务不修改页面', docBefore === docAfter, { before: docBefore.length, after: docAfter.length });
+    check('[intent] 只调用意图与大纲两次模型', deckRun.log.length === 2 && deckRun.log[0] === 'intent', deckRun.log);
+    check('[intent] 大纲写入只产生 1 个历史节点', deckRun.historyPast === 1, deckRun.historyPast);
     check('[intent] pageTargets 写入意图摘要',
       deckRun.steps.length > 0 && deckRun.steps[0].artifact.indexOf('pageTargets') >= 0 &&
       deckRun.steps[0].artifact.indexOf('s1') >= 0,

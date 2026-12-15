@@ -1,0 +1,330 @@
+/* ============================================================
+ * Deck 视图：缩略图网格、角色徽章、状态与卡片操作
+ * 模块：js/ui/deck-view.js（2.0-M1 新增）
+ *
+ * 约束（AC-M1-11 / AC-M1-14）：
+ * - 缩略图复用 render/dom.js 的 buildSlideDom，不另写渲染；
+ * - 可视区懒渲染，30 卡片不全量构建；
+ * - 只读 state，写入动作走 slides.js / history.js。
+ * ============================================================ */
+import { $, $$ } from '../core/dom.js';
+import { state } from '../core/state.js';
+import { esc } from '../core/utils.js';
+import { buildSlideDom } from '../render/dom.js';
+import { deleteSlide, duplicateSlide, goToSlide } from '../slides/slides.js';
+
+/** 视图偏好存储键 */
+const VIEW_KEY = 'ppter.ui.view';
+
+/** 角色展示名：与 schema 的 SLIDE_ROLES 一一对应 */
+const ROLE_LABELS = {
+  cover: '封面',
+  agenda: '目录',
+  section: '章节',
+  content: '内容',
+  data: '数据',
+  end: '结尾',
+  blank: '空白'
+};
+
+/** 状态展示名 */
+const STATUS_LABELS = {
+  planned: '已规划',
+  generated: '已生成',
+  applied: '已应用',
+  failed: '失败',
+  skipped: '已跳过'
+};
+
+/** 懒渲染观察器 */
+let observer = null;
+
+/** 已绑定标记 */
+let bound = false;
+
+/**
+ * 取大纲项对应的标题与状态
+ * @param {object} slide 页面
+ * @param {number} index 页下标
+ * @returns {{title:string, role:string, status:string}} 展示信息
+ */
+function describeSlide(slide, index) {
+  const outline = state.deck && state.deck.outline;
+  const items = outline && Array.isArray(outline.items) ? outline.items : [];
+  const item = items.find(function (entry) {
+    return entry.slideId && slide && entry.slideId === slide.id;
+  }) || items[index] || null;
+  const statusMap = state.deckRun && state.deckRun.statuses ? state.deckRun.statuses : {};
+  let status = 'applied';
+  if (statusMap[index]) status = statusMap[index];
+  else if (item && item.status) status = item.status;
+  // 页面已存在但大纲仍是 planned 时，展示为已应用
+  if (status === 'generated' || status === 'planned') status = 'applied';
+  return {
+    title: String((slide && slide.title) || (item && item.title) || ('第 ' + (index + 1) + ' 页')),
+    role: String((slide && slide.role) || (item && item.role) || 'content'),
+    status: status,
+    outlineIndex: items.indexOf(item)
+  };
+}
+
+/**
+ * 构建单张卡片的缩略图（进入可视区时才调用）
+ * @param {HTMLElement} card 卡片
+ * @param {object} slide 页面数据
+ */
+function buildThumb(card, slide) {
+  if (!card || !slide || card.dataset.thumb === '1') return;
+  const holder = card.querySelector('.deck-thumb');
+  if (!holder) return;
+  card.dataset.thumb = '1';
+  const surface = buildSlideDom(slide);
+  surface.classList.add('deck-surface');
+  holder.appendChild(surface);
+  requestAnimationFrame(function () {
+    const scale = holder.clientWidth / 1280;
+    surface.style.transform = 'scale(' + scale + ')';
+  });
+}
+
+/**
+ * 为卡片注册懒渲染
+ * @param {HTMLElement} card 卡片
+ * @param {object} slide 页面数据
+ */
+function observeCard(card, slide) {
+  if (!observer) {
+    buildThumb(card, slide);
+    return;
+  }
+  card._slide = slide;
+  observer.observe(card);
+}
+
+/**
+ * 渲染 Deck 网格
+ */
+function renderDeckView() {
+  const grid = $('#deckGrid');
+  const empty = $('#deckEmpty');
+  const view = $('#deckView');
+  if (!grid || !view) return;
+
+  const preview = state.deckRun && Array.isArray(state.deckRun.preview) ? state.deckRun.preview : [];
+  const slides = Array.isArray(state.slides) ? state.slides : [];
+  const outline = state.deck && state.deck.outline;
+  const outlineItems = outline && Array.isArray(outline.items) ? outline.items : [];
+  const failedItems = outlineItems.map(function (item, index) {
+    return { item: item, index: index };
+  }).filter(function (entry) {
+    return entry.item.status === 'failed' && !entry.item.slideId;
+  });
+  const total = slides.length + preview.length + failedItems.length;
+
+  const count = $('#deckCount');
+  if (count) count.textContent = total + ' 页';
+  const title = $('#deckTitle');
+  if (title) title.textContent = (state.deck && state.deck.title) || '整套演示';
+
+  if (observer) observer.disconnect();
+  if (typeof IntersectionObserver === 'function') {
+    observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        buildThumb(entry.target, entry.target._slide);
+        observer.unobserve(entry.target);
+      });
+    }, { root: grid, rootMargin: '100% 0px' });
+  } else {
+    observer = null;
+  }
+
+  grid.innerHTML = '';
+  slides.forEach(function (slide, index) {
+    const info = describeSlide(slide, index);
+    grid.appendChild(buildCard(info, index, slide, false));
+  });
+  preview.forEach(function (page, offset) {
+    const info = {
+      title: page.title || '第 ' + (page.index + 1) + ' 页',
+      role: page.role || 'content',
+      status: page.status || 'generated'
+    };
+    grid.appendChild(buildCard(info, slides.length + offset, page.slide, true));
+  });
+
+  // 失败页：不进入文档，但在 Deck 视图保留可重试的失败卡片（U-11）
+  failedItems.forEach(function (entry) {
+    const info = {
+      title: entry.item.title || '第 ' + (entry.index + 1) + ' 页',
+      role: entry.item.role || 'content',
+      status: 'failed'
+    };
+    const card = buildCard(info, entry.index, null, true);
+    card.dataset.failed = '1';
+    grid.appendChild(card);
+  });
+
+  if (!total && empty) empty.hidden = false;
+  else if (empty) empty.hidden = true;
+
+  // 兜底：观察器不可用时按视口分批构建
+  if (!observer) {
+    $$('.deck-card', grid).forEach(function (card) { buildThumb(card, card._slide); });
+  }
+}
+
+/**
+ * 生成一张卡片节点
+ * @param {object} info 展示信息
+ * @param {number} index 页下标
+ * @param {object} slide 页面数据
+ * @param {boolean} isPreview 是否为未应用预览
+ * @returns {HTMLElement} 卡片
+ */
+function buildCard(info, index, slide, isPreview) {
+  const card = document.createElement('article');
+  card.className = 'deck-card role-' + info.role + (isPreview ? ' is-preview' : '') +
+    (info.status === 'failed' ? ' is-failed' : '');
+  card.dataset.index = String(index);
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', '第 ' + (index + 1) + ' 页 ' + info.title);
+  card.innerHTML =
+    '<div class="deck-thumb"></div>' +
+    '<div class="deck-meta">' +
+      '<span class="deck-no">' + String(index + 1).padStart(2, '0') + '</span>' +
+      '<span class="role-badge">' + esc(ROLE_LABELS[info.role] || info.role) + '</span>' +
+      '<span class="deck-status st-' + esc(info.status) + '">' + esc(STATUS_LABELS[info.status] || '已应用') + '</span>' +
+    '</div>' +
+    '<div class="deck-name" title="' + esc(info.title) + '">' + esc(info.title) + '</div>' +
+    '<div class="deck-ops">' +
+      (info.status === 'failed'
+        ? '<button type="button" data-deck-act="retry">重试</button>'
+        : '<button type="button" data-deck-act="edit">编辑</button>' +
+          '<button type="button" data-deck-act="dup">复制</button>' +
+          '<button type="button" data-deck-act="del">删除</button>') +
+    '</div>';
+  card._slide = slide;
+  observeCard(card, slide);
+  return card;
+}
+
+/**
+ * 切换视图模式
+ * @param {string} mode canvas | deck
+ * @param {object} [options] silent 不写偏好
+ */
+function setViewMode(mode, options) {
+  const opts = options || {};
+  const next = mode === 'deck' ? 'deck' : 'canvas';
+  state.viewMode = next;
+  if (!opts.silent) {
+    try { localStorage.setItem(VIEW_KEY, next); } catch (err) { /* 忽略存储失败 */ }
+  }
+  const deck = $('#deckView');
+  const stage = $('#stage');
+  const tabs = document.querySelector('.stage-tabs');
+  const zoom = $('#zoomBar');
+  const app = document.querySelector('.app');
+  if (app) app.classList.toggle('deck-mode', next === 'deck');
+  if (deck) deck.hidden = next !== 'deck';
+  if (stage) stage.style.display = next === 'deck' ? 'none' : '';
+  if (tabs) tabs.style.display = next === 'deck' ? 'none' : '';
+  if (zoom) zoom.style.display = next === 'deck' ? 'none' : '';
+  $$('#viewSwitch .tb-seg-btn').forEach(function (btn) {
+    const on = btn.dataset.view === next;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-selected', String(on));
+  });
+  if (next === 'deck') renderDeckView();
+  window.dispatchEvent(new CustomEvent('ppter:view-changed', { detail: { mode: next } }));
+}
+
+/**
+ * 恢复上次视图偏好
+ */
+function restoreViewMode() {
+  let saved = 'canvas';
+  try { saved = localStorage.getItem(VIEW_KEY) || 'canvas'; } catch (err) { saved = 'canvas'; }
+  setViewMode(saved === 'deck' ? 'deck' : 'canvas', { silent: true });
+}
+
+/**
+ * 绑定视图切换、卡片点击与卡片操作
+ */
+function bindDeckView() {
+  if (bound) return;
+  bound = true;
+
+  const switcher = $('#viewSwitch');
+  if (switcher) {
+    switcher.addEventListener('click', function (e) {
+      const btn = e.target.closest('.tb-seg-btn');
+      if (!btn) return;
+      setViewMode(btn.dataset.view === 'deck' ? 'deck' : 'canvas');
+    });
+  }
+
+  const grid = $('#deckGrid');
+  if (grid) {
+    grid.addEventListener('click', function (e) {
+      const card = e.target.closest('.deck-card');
+      if (!card) return;
+      const action = e.target.closest('[data-deck-act]');
+      const index = Number(card.dataset.index);
+      if (action) {
+        e.stopPropagation();
+        const act = action.dataset.deckAct;
+        if (act === 'retry') window.dispatchEvent(new CustomEvent('ppter:retry-page', { detail: { index: index } }));
+        else if (act === 'dup') duplicateSlide(index);
+        else if (act === 'del') deleteSlide(index);
+        else if (act === 'edit') openCard(index);
+        renderDeckView();
+        return;
+      }
+      if (card.dataset.failed === '1') {
+        window.dispatchEvent(new CustomEvent('ppter:retry-page', { detail: { index: index } }));
+        return;
+      }
+      // 预览页尚未写入文档，不进入单页
+      if (card.classList.contains('is-preview')) return;
+      openCard(index);
+    });
+    grid.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('.deck-card');
+      if (!card) return;
+      e.preventDefault();
+      openCard(Number(card.dataset.index));
+    });
+  }
+
+  window.addEventListener('ppter:deck-changed', function () {
+    if (state.viewMode === 'deck') renderDeckView();
+  });
+
+  const fromTheme = $('#btnDeckFromTheme');
+  if (fromTheme) {
+    fromTheme.addEventListener('click', function () {
+      window.dispatchEvent(new CustomEvent('ppter:focus-deck-input'));
+    });
+  }
+  const writeOutline = $('#btnDeckWriteOutline');
+  if (writeOutline) {
+    writeOutline.addEventListener('click', function () {
+      window.dispatchEvent(new CustomEvent('ppter:open-outline'));
+    });
+  }
+}
+
+/**
+ * 打开某页：切回单页视图并定位
+ * @param {number} index 页下标
+ */
+function openCard(index) {
+  setViewMode('canvas');
+  goToSlide(index);
+}
+
+export { VIEW_KEY, ROLE_LABELS, STATUS_LABELS, setViewMode, restoreViewMode, renderDeckView, bindDeckView, openCard };
