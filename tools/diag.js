@@ -9,9 +9,14 @@ const puppeteer = require('./node_modules/puppeteer-core');
 
 const URL = process.argv[2] || 'http://127.0.0.1:5178/work.html';
 const CANDIDATES = [
+  process.env.CHROME_PATH,
+  process.env.EDGE_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-];
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/opt/google/chrome/chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium'
+].filter(Boolean);
 
 (async function () {
   const exe = CANDIDATES.find(function (p) { return fs.existsSync(p); });

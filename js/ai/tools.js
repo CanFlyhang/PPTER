@@ -6,9 +6,10 @@ import { aiState, recordAiEditMemory } from './chat.js';
 import { buildVisualAudit, validateBeautifyPlan } from './beautify.js';
 import { DESIGN_CONTRACT, validateDesignContract } from './design.js';
 import { compilePipelinePlan, detectEditPermissions, normalizePipelineIntent, normalizePipelinePlan, resolveAiTargets, validatePlanPermissions } from './plan.js';
+import { compileDeckPlan } from './page-actions.js';
 import { applyPipelineCompiled, isRetryableAiError, repairPipelinePlanLocally } from './repair.js';
 import { AI_LOCAL_REPAIR_LIMIT, aiMaxOutput, aiPipelineCall, aiPipelineTextCall } from './transport.js';
-import { validatePipelineCompiled } from './validate.js';
+import { validateDeckCompiled, validatePipelineCompiled } from './validate.js';
 import { state } from '../core/state.js';
 
 /**
@@ -155,7 +156,7 @@ async function agentIntentStep(agent, step) {
       '你是 PPT 设计任务的需求分析师，只输出 JSON，不要输出 Markdown、解释或代码块。',
       '根据用户需求与当前页信息，判断任务类型与范围。',
       '返回结构：',
-      '{"task":"design|modify|qa|beautify","scope":"full_page|local|none|restyle","topic":"...","goal":"...","style":"...","audience":"...","targets":["已有元素id"],"constraints":["..."],"mustInclude":["..."],"summary":"不超过30字"}',
+      '{"task":"design|modify|qa|beautify|plan_deck|gen_deck|restyle_deck|audit_deck","scope":"full_page|local|none|restyle|page|pages|deck","pageTargets":["已有页id"],"topic":"...","goal":"...","style":"...","audience":"...","targets":["已有元素id"],"constraints":["..."],"mustInclude":["..."],"summary":"不超过30字"}',
       '规则：',
       '- 当前页为空 → design + full_page；用户明确要求“重做 / 重新设计 / 重新生成整页” → design + full_page。',
       '- 已有页面上的修改、换风格、优化布局、调整配色 → modify + local 或 beautify + restyle；不要因为说“换风格”就判成整页重建。',
@@ -215,6 +216,7 @@ async function agentIntentStep(agent, step) {
     task: agent.intent.task,
     scope: agent.intent.scope,
     targets: agent.intent.targets,
+    pageTargets: agent.intent.pageTargets,
     constraints: agent.intent.constraints,
     permissions: permissions
   });
@@ -765,6 +767,19 @@ async function agentReviewStep(agent, step) {
  * @param {object} step 任务卡步骤
  */
 function agentCompileStep(agent, step) {
+  // 整稿方案走页级协议，不进入元素级编译
+  if (agent.plan && agent.plan.mode === 'deck') {
+    agent.compiled = compileDeckPlan(agent.plan, state.deck && state.deck.id ? state.deck.id : '');
+    agent.report = null;
+    agent.lastError = '';
+    const deckLabel = '已编译 ' + agent.compiled.actions.length + ' 条页级动作';
+    step.done(deckLabel, { mode: 'deck', actions: agent.compiled.actions });
+    recordAgentHandoff(agent, '动作编译', '代码校验', deckLabel, {
+      mode: 'deck',
+      actions: agent.compiled.actions.length
+    });
+    return;
+  }
   let plan = agent.plan;
   let lastError = '';
   let repairs = 0;
@@ -903,6 +918,24 @@ async function agentValidateStep(agent, step) {
   if (!agent.compiled) {
     agent.lastError = '还没有可校验的编译结果';
     step.error(agent.lastError);
+    return;
+  }
+  // 整稿编译结果单独校验，不混用单页的元素级规则
+  if (agent.compiled.mode === 'deck') {
+    const deckReport = validateDeckCompiled(agent.compiled);
+    agent.report = deckReport;
+    if (deckReport.ok) {
+      agent.lastError = '';
+      step.done('通过' + (deckReport.warnings.length ? ' · ' + deckReport.warnings.length + ' 条提醒' : ''), deckReport);
+      recordAgentHandoff(agent, '代码校验', '应用并结束', '整稿校验通过', {
+        mode: 'deck',
+        warnings: deckReport.warnings.length
+      });
+    } else {
+      agent.lastError = deckReport.errors.join('；');
+      step.error(agent.lastError, deckReport);
+      recordAgentHandoff(agent, '代码校验', '方案修复', agent.lastError, { errors: deckReport.errors });
+    }
     return;
   }
   step.run('正在校验图片可用性与元素边界');
@@ -1054,7 +1087,41 @@ async function agentAnswerStep(agent, step) {
 }
 
 /**
- * 应用当前结果；由总控选择 finish 时调用
+ * 应用整稿（页级）编译结果：以整稿快照为守卫，成功后只提交一次
+ * @param {object} agent Agent 运行状态
+ * @param {object} step 任务卡步骤
+ * @returns {object} 应用结果
+ */
+function applyDeckResult(agent, step) {
+  const latest = JSON.stringify({ deck: state.deck, slides: state.slides, current: state.current });
+  if (typeof agent.startDeckSnapshot !== 'string' || latest !== agent.startDeckSnapshot) {
+    const reason = '文稿在生成过程中已被修改，本次结果未应用。可以重试或稍后再试。';
+    step.error(reason);
+    return { ok: false, reason: reason };
+  }
+  if (agent.report && !agent.report.ok) {
+    const reason = '整稿方案尚未通过校验，不能应用';
+    step.error(reason);
+    return { ok: false, reason: reason };
+  }
+  const result = applyPipelineCompiled(agent.compiled, agent.intent && agent.intent.permissions);
+  if (!result.ok) {
+    const reason = result.reason || '整稿修改失败';
+    step.error(reason);
+    return { ok: false, reason: reason };
+  }
+  agent.applied = true;
+  const summary = result.lines && result.lines.length ? result.lines.join('；') : '整稿修改已应用';
+  step.done('已应用整稿修改，流程停止');
+  recordAgentHandoff(agent, '应用并结束', '用户', summary.slice(0, 180), {
+    pages: state.slides.length,
+    warnings: agent.report ? agent.report.warnings.length : 0
+  });
+  return { ok: true, summary: summary, result: result };
+}
+
+/**
+ * 应用并结束：校验快照、评审与报告后写入文档
  * @param {object} agent Agent 运行状态
  * @param {object} step 任务卡步骤
  * @returns {object} 应用结果
@@ -1068,6 +1135,10 @@ function agentApplyResult(agent, step) {
   if (agent.applied) {
     step.done('流程已经结束');
     return { ok: true, summary: '已完成' };
+  }
+  // 整稿任务用整稿快照守卫，避免跨页覆盖
+  if (agent.compiled && agent.compiled.mode === 'deck') {
+    return applyDeckResult(agent, step);
   }
   if (!agent.review || !agent.review.ok) {
     const reason = '方案尚未通过方案评审，不能应用';

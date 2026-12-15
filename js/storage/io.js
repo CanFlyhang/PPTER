@@ -6,6 +6,7 @@ import { shared } from '../core/shared.js';
 import { AUTOSAVE_DELAY, FONT_FAMILIES, GRADIENTS, SLIDE_H, SLIDE_W, STORAGE_KEY } from '../core/constants.js';
 import { el } from '../core/dom.js';
 import { snapshot, updateHistoryButtons } from '../core/history.js';
+import { hydrateDeck, serializeDeck } from '../core/schema.js';
 import { state } from '../core/state.js';
 import { currentSlide, download, hexA, hexToRgba, toast, uid } from '../core/utils.js';
 import { applyZoom, imageFilterCss, renderAll, shapePathD } from '../render/dom.js';
@@ -15,18 +16,33 @@ import { uiPrefs } from '../settings/prefs.js';
  * 十四、导入 / 导出 / 保存
  * ============================================================ */
 
+/** 首次迁移前的只读备份键：只在不存在时写入，永不覆盖 */
+const BACKUP_KEY = STORAGE_KEY + '.backup';
+
 /**
- * 保存到 localStorage
+ * 写入迁移前备份
+ * @param {string} raw 迁移前的原始字符串
+ */
+function writeMigrationBackup(raw) {
+  try {
+    if (localStorage.getItem(BACKUP_KEY)) return;
+    localStorage.setItem(BACKUP_KEY, raw);
+  } catch (err) {
+    // 备份失败只影响可回滚性，不阻断启动与保存
+  }
+}
+
+/**
+ * 保存到 localStorage（始终写入 schema v2）
  * @param {boolean} silent 是否静默保存
  */
 function saveToStorage(silent) {
   try {
-    const payload = JSON.stringify({
-      version: 1,
-      updatedAt: Date.now(),
+    const payload = JSON.stringify(serializeDeck({
+      deck: state.deck,
       slides: state.slides,
       current: state.current
-    });
+    }));
     localStorage.setItem(STORAGE_KEY, payload);
     const d = new Date();
     const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -52,66 +68,92 @@ function scheduleAutoSave() {
 
 /**
  * 从 localStorage 恢复
+ * @returns {object|null} {ok, deck, slides, current, migrated, warnings} 或 null
  */
 function loadFromStorage() {
+  let raw = null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.slides) || !data.slides.length) return null;
-    return data;
+    raw = localStorage.getItem(STORAGE_KEY);
   } catch (err) {
     return null;
   }
+  if (!raw) return null;
+  let data = null;
+  try {
+    data = JSON.parse(raw);
+  } catch (err) {
+    return null;
+  }
+  const result = hydrateDeck(data);
+  if (!result.ok) return null;
+  // 首次从 v1 升级时留一份原文备份，后续保存不再覆盖
+  if (result.migrated) writeMigrationBackup(raw);
+  return result;
 }
 
 /**
- * 导出 JSON 文件
+ * 导出 JSON 文件（schema v2）
  */
 function exportJson() {
-  const payload = JSON.stringify({
-    version: 1,
-    app: 'PPTER',
-    exportedAt: new Date().toISOString(),
-    slides: state.slides
-  }, null, 2);
+  const payload = JSON.stringify(serializeDeck({
+    deck: state.deck,
+    slides: state.slides,
+    current: state.current
+  }), null, 2);
   download(new Blob([payload], { type: 'application/json' }), 'ppter-presentation.json');
   toast('已导出 JSON');
 }
 
 /**
- * 导入 JSON 文件
+ * 导入 JSON 文件（接受 v1 / v2）
+ * @param {File} file 用户选择的文件
  */
 function importJson(file) {
   const reader = new FileReader();
   reader.onload = function () {
+    let data = null;
     try {
-      const data = JSON.parse(String(reader.result));
-      const slides = data.slides || data;
-      if (!Array.isArray(slides) || !slides.length) throw new Error('invalid');
-      // 规范化数据结构，补齐缺失字段
-      state.slides = slides.map(function (slide) {
-        return {
-          id: slide.id || uid('slide'),
-          background: slide.background || { type: 'color', value: '#ffffff' },
-          elements: (slide.elements || []).map(function (element) {
-            return normalizeElement(element);
-          })
-        };
-      });
-      state.current = 0;
-      state.selection = [];
-      // 导入内容作为新的历史起点，避免撤销穿越到空快照
-      state.history.past.length = 0;
-      state.history.future.length = 0;
-      shared.lastSnapshot = snapshot();
-      renderAll();
-      applyZoom();
-      updateHistoryButtons();
-      toast('导入成功，共 ' + state.slides.length + ' 页');
+      data = JSON.parse(String(reader.result));
     } catch (err) {
-      toast('文件格式不正确，导入失败', 'warn');
+      data = null;
     }
+    const result = data == null
+      ? { ok: false, error: { code: 'E_DECK_SHAPE' } }
+      : hydrateDeck(data);
+    if (!result.ok) {
+      // 结构与页数分别提示，避免用户把超限当成文件损坏
+      const code = result.error ? result.error.code : '';
+      if (code === 'E_SLIDE_LIMIT') {
+        toast('文件页数超过 30 页上限，本次未导入', 'warn');
+      } else {
+        toast('文件格式不正确，导入失败', 'warn');
+      }
+      return;
+    }
+    if (result.warnings.some(function (item) { return item.code === 'W_SLIDE_LIMIT'; })) {
+      toast('文件共 ' + result.slides.length + ' 页，超过 30 页上限，建议拆分后继续编辑', 'warn');
+    }
+    // 规范化数据结构，补齐缺失字段，保留未知字段
+    state.slides = result.slides.map(function (slide) {
+      return Object.assign({}, slide, {
+        id: slide.id || uid('slide'),
+        background: slide.background || { type: 'color', value: '#ffffff' },
+        elements: (slide.elements || []).map(function (element) {
+          return normalizeElement(element);
+        })
+      });
+    });
+    state.deck = result.deck;
+    state.current = result.current || 0;
+    state.selection = [];
+    // 导入内容作为新的历史起点，避免撤销穿越到空快照
+    state.history.past.length = 0;
+    state.history.future.length = 0;
+    shared.lastSnapshot = snapshot();
+    renderAll();
+    applyZoom();
+    updateHistoryButtons();
+    toast('导入成功，共 ' + state.slides.length + ' 页');
   };
   reader.readAsText(file);
 }
