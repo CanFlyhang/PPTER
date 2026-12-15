@@ -150,7 +150,8 @@ function renderOutlinePanel() {
       '<div class="outline-title-row">' +
         '<textarea class="outline-card-title" data-outline-field="title" rows="1" maxlength="60" ' +
           'aria-label="第 ' + (index + 1) + ' 页标题">' + esc(item.title) + '</textarea>' +
-        '<span class="outline-title-count" aria-hidden="true">' + String(item.title || '').length + '/60</span>' +
+        '<span class="outline-title-count' + (String(item.title || '').length > 54 ? ' is-warn' : '') +
+          '" aria-hidden="true">' + String(item.title || '').length + '/60</span>' +
       '</div>' +
       '<textarea class="outline-points" data-outline-field="points" rows="3" ' +
         'aria-label="第 ' + (index + 1) + ' 页要点，每行一条">' + esc(points) + '</textarea>' +
@@ -393,7 +394,10 @@ function bindOutlinePanel() {
       if (field === 'title') {
         autoGrow(e.target, 2, 18, 10);
         const counter = card.querySelector('.outline-title-count');
-        if (counter) counter.textContent = e.target.value.length + '/60';
+        if (counter) {
+          counter.textContent = e.target.value.length + '/60';
+          counter.classList.toggle('is-warn', e.target.value.length > 54);
+        }
       }
       scheduleEdit(Number(card.dataset.index), field, e.target.value);
     });

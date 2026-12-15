@@ -565,6 +565,20 @@ async function readSlides(page) {
         themeCards: themeCards,
         themeAA: document.querySelectorAll('#themeGrid .theme-aa').length,
         themeRadius: document.querySelectorAll('#themeGrid .theme-radius').length,
+        themeAAVariants: (function () {
+          const list = Array.prototype.map.call(document.querySelectorAll('#themeGrid .theme-aa'), function (node) {
+            const cs = getComputedStyle(node);
+            return cs.fontFamily + '|' + cs.fontSize + '|' + cs.color;
+          });
+          return new Set(list).size;
+        })(),
+        themeRadiusVariants: (function () {
+          const list = Array.prototype.map.call(document.querySelectorAll('#themeGrid .theme-radius'), function (node) {
+            const cs = getComputedStyle(node);
+            return cs.borderRadius + '|' + cs.width + '|' + cs.backgroundColor;
+          });
+          return new Set(list).size;
+        })(),
         themeOnBadge: document.querySelectorAll('#themeGrid .theme-card.on .theme-on-badge').length,
         themeHintVisible: (function () {
           const hint = document.querySelector('.theme-hint');
@@ -591,6 +605,8 @@ async function readSlides(page) {
     check('[ui] 主题面板 8 张卡', uiBase.themeCards === 8, uiBase.themeCards);
     check('[ui] 主题卡含色带 / Aa / 圆角三要素并标记选中',
       uiBase.themeAA === 8 && uiBase.themeRadius === 8 && uiBase.themeOnBadge === 1, uiBase);
+    check('[P1-5] 主题卡 Aa 与圆角块随主题变化',
+      uiBase.themeAAVariants >= 6 && uiBase.themeRadiusVariants >= 6, uiBase);
     check('[ui] 主题提示首屏可见且参数区无滚动',
       uiBase.themeHintVisible && uiBase.themeBodyOverflow <= 0, uiBase);
     check('[ui] 点选主题写回 deck.theme', uiBase.themeAfter === 'tech-dark' && uiBase.themeChanged, uiBase);
@@ -625,12 +641,25 @@ async function readSlides(page) {
       const afterDelete = stateMod.state.slides.length;
       const toastNode = document.querySelector('.deck-undo');
       const hasUndo = !!toastNode && toastNode.textContent.indexOf('已删除第 2 页') >= 0;
+      const undoBtn = toastNode ? toastNode.querySelector('button') : null;
+      const btnRect = undoBtn ? undoBtn.getBoundingClientRect() : { width: 0, height: 0 };
+      const btnStyle = undoBtn ? getComputedStyle(undoBtn) : { borderTopWidth: '0px', paddingLeft: '0px' };
       if (toastNode) toastNode.querySelector('button').click();
       await new Promise(function (resolve) { setTimeout(resolve, 120); });
-      return { afterDelete: afterDelete, hasUndo: hasUndo, afterUndo: stateMod.state.slides.length };
+      return {
+        afterDelete: afterDelete,
+        hasUndo: hasUndo,
+        afterUndo: stateMod.state.slides.length,
+        undoHit: Math.round(btnRect.width) + 'x' + Math.round(btnRect.height),
+        undoBorder: btnStyle.borderTopWidth,
+        undoPad: btnStyle.paddingLeft
+      };
     });
     check('[P1-7] 删除整页后提供 5 秒撤销并可恢复',
       undoDelete.afterDelete === 2 && undoDelete.hasUndo && undoDelete.afterUndo === 3, undoDelete);
+    check('[P1-7] 撤销按钮有真实点击区',
+      parseInt(undoDelete.undoHit.split('x')[1], 10) >= 24 && parseFloat(undoDelete.undoBorder) >= 1 &&
+      parseFloat(undoDelete.undoPad) >= 4, undoDelete);
 
     // C. 作用域胶囊
     const scopeState = await page.evaluate(function () {
@@ -717,6 +746,20 @@ async function readSlides(page) {
       const points = document.querySelectorAll('.outline-card')[2].querySelector('.outline-points');
       points.value = '改过的要点一\n改过的要点二\n改过的要点三';
       points.dispatchEvent(new Event('input', { bubbles: true }));
+      titleInput.value = '超长标题用于验证字数计数位置与警示配色'.repeat(3).slice(0, 56);
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+      const counter = document.querySelectorAll('.outline-card')[1].querySelector('.outline-title-count');
+      const counterStyle = getComputedStyle(counter);
+      const counterBox = counter.getBoundingClientRect();
+      const titleBox = titleInput.getBoundingClientRect();
+      const counterInfo = {
+        warn: counter.classList.contains('is-warn'),
+        position: counterStyle.position,
+        color: counterStyle.color,
+        inside: counterBox.right <= titleBox.right + 1 && counterBox.bottom <= titleBox.bottom + 1
+      };
+      titleInput.value = '改过的标题：路演亮点';
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
       await new Promise(function (resolve) { setTimeout(resolve, 700); });
       pack.moveOutlineItem(3, 4);
       const items = stateMod.state.deck.outline.items;
@@ -725,7 +768,8 @@ async function readSlides(page) {
         titles: items.map(function (i) { return i.title; }),
         points: items[2].points,
         pageCount: stateMod.state.deck.outline.pageCount,
-        ids: items.map(function (i) { return i.id; })
+        ids: items.map(function (i) { return i.id; }),
+        counter: counterInfo
       };
     });
     check('[outline] 删页 + 加页后仍为 12 页', edited.length === 12 && edited.pageCount === 12, edited);
@@ -734,6 +778,9 @@ async function readSlides(page) {
       edited.points.join('|') === '改过的要点一|改过的要点二|改过的要点三', edited);
     check('[outline] 换序后 id 重新编号',
       edited.ids.join(',') === edited.ids.map(function (v, i) { return 'oi_' + (i + 1); }).join(','), edited.ids);
+    check('[P1-6] 字数计数在标题内右下角，超长时警示',
+      edited.counter.position === 'absolute' && edited.counter.warn && edited.counter.inside &&
+      edited.counter.color === 'rgb(185, 28, 28)', edited.counter);
 
     const outlineLayout = await page.evaluate(async function () {
       const card = document.querySelectorAll('.outline-card')[2];
@@ -824,6 +871,16 @@ async function readSlides(page) {
         })(),
         okMarks: document.querySelectorAll('#deckGrid .deck-ok').length,
         appliedLabels: (document.querySelector('#deckGrid').textContent.match(/已应用/g) || []).length,
+        segments: (function () {
+          const bar = document.querySelectorAll('.pipe-summary-bar');
+          const last = bar[bar.length - 1];
+          if (!last) return { total: 0, done: 0, failed: 0 };
+          return {
+            total: last.querySelectorAll('.pipe-seg').length,
+            done: last.querySelectorAll('.pipe-seg.is-done').length,
+            failed: last.querySelectorAll('.pipe-seg.is-failed').length
+          };
+        })(),
         summaryText: (function () {
           const nodes = document.querySelectorAll('.pipe-summary-text');
           return nodes.length ? nodes[nodes.length - 1].textContent : '';
@@ -884,6 +941,9 @@ async function readSlides(page) {
       genResult.cardText.indexOf('第 12/12 页') >= 0 && genResult.cardText.indexOf('已生成') >= 0,
       genResult.cardText.slice(0, 200));
     check('[gen] 任务卡不含假 Key', genResult.cardText.indexOf(FAKE_KEY) < 0);
+    check('[P1-3] 分段进度条 12 段且全部完成',
+      genResult.segments.total === 12 && genResult.segments.done === 12 && genResult.segments.failed === 0,
+      genResult.segments);
     check('[P1-1] 成功页只显示对勾不显示绿色状态字',
       genResult.okMarks === 12 && genResult.appliedLabels === 0, { ok: genResult.okMarks, labels: genResult.appliedLabels });
     check('[P1-3] 生成结束汇总为已完成 12/12 且停止入口收起',
@@ -950,6 +1010,10 @@ async function readSlides(page) {
       const items = state.deck.outline.items;
       const cards = document.querySelectorAll('.pipe-card');
       const last = cards[cards.length - 1];
+      const failedCard = document.querySelector('.deck-card.is-failed');
+      const normalCard = document.querySelector('.deck-card:not(.is-failed)');
+      const bar = document.querySelectorAll('.pipe-summary-bar');
+      const lastBar = bar[bar.length - 1];
       return {
         slides: state.slides.length,
         statuses: items.map(function (i) { return i.status; }),
@@ -961,7 +1025,24 @@ async function readSlides(page) {
         failedCards: document.querySelectorAll('.deck-card.is-failed').length,
         retryButtons: document.querySelectorAll('.deck-card.is-failed [data-deck-act="retry"]').length,
         reason: (document.querySelector('.deck-card.is-failed .deck-reason') || {}).textContent || '',
+        itemError: items[4].error || '',
+        failedReasons: Array.prototype.map.call(document.querySelectorAll('.deck-card.is-failed .deck-reason'), function (node) {
+          return node.textContent;
+        }),
+        failedItemErrors: items.filter(function (item) { return item.status === 'failed'; }).map(function (item) {
+          return item.error;
+        }),
+        reasonColor: failedCard ? getComputedStyle(failedCard.querySelector('.deck-reason')).color : '',
+        failedHeight: failedCard ? Math.round(failedCard.getBoundingClientRect().height) : 0,
+        normalHeight: normalCard ? Math.round(normalCard.getBoundingClientRect().height) : 0,
         deckCount: (document.querySelector('#deckCount') || {}).textContent || '',
+        thumbFailed: document.querySelectorAll('.thumb-item.is-failed').length,
+        thumbFailedText: (document.querySelector('.thumb-item.is-failed') || {}).textContent || '',
+        segments: lastBar ? {
+          total: lastBar.querySelectorAll('.pipe-seg').length,
+          done: lastBar.querySelectorAll('.pipe-seg.is-done').length,
+          failed: lastBar.querySelectorAll('.pipe-seg.is-failed').length
+        } : { total: 0, done: 0, failed: 0 },
         deckStatus: state.deckRun.statuses
       };
     });
@@ -972,9 +1053,22 @@ async function readSlides(page) {
     check('[fail] Deck 视图标记失败并给重试入口',
       failResult.failedCards >= 1 && failResult.retryButtons >= 1, failResult);
     check('[P1-2] 失败卡含原因与常驻重试',
-      failResult.reason.length > 0 && failResult.retryButtons >= 1, failResult.reason);
+      failResult.reason.length > 0 && failResult.reason !== '生成失败' &&
+      failResult.reason.indexOf(failResult.itemError) >= 0 && failResult.retryButtons >= 1,
+      { reason: failResult.reason, itemError: failResult.itemError, reasons: failResult.failedReasons, errors: failResult.failedItemErrors });
     check('[P1-8] Deck 头口径为「计划 12 页 · 1 页失败」',
       failResult.deckCount.indexOf('12 页') >= 0 && failResult.deckCount.indexOf('1 页失败') >= 0, failResult.deckCount);
+    check('[P1-8] 左栏出现失败页占位标识',
+      failResult.thumbFailed === 1 && failResult.thumbFailedText.indexOf('第 5 页失败') >= 0,
+      { count: failResult.thumbFailed, text: failResult.thumbFailedText });
+    check('[P1-2] 失败原因对比度配色为 #b91c1c',
+      failResult.reasonColor === 'rgb(185, 28, 28)', failResult.reasonColor);
+    check('[P1-2] 失败卡不再撑高整行（与普通卡等高）',
+      Math.abs(failResult.failedHeight - failResult.normalHeight) <= 2,
+      { failed: failResult.failedHeight, normal: failResult.normalHeight });
+    check('[P1-3] 失败任务分段条 11 完成 / 1 失败',
+      failResult.segments.total === 12 && failResult.segments.done === 11 && failResult.segments.failed === 1,
+      failResult.segments);
 
     await page.evaluate(function () { window.__ppterFailPage = 0; });
     await page.evaluate(function () {
@@ -992,13 +1086,15 @@ async function readSlides(page) {
         hasText: stateMod.state.slides.some(function (slide) {
           return slide.elements.some(function (el) { return el.type === 'text' && String(el.text).indexOf(items[4].title) >= 0; });
         }),
-        failedCards: document.querySelectorAll('.deck-card.is-failed').length
+        failedCards: document.querySelectorAll('.deck-card.is-failed').length,
+        thumbFailed: document.querySelectorAll('.thumb-item.is-failed').length
       };
     });
     check('[retry] 单页重试只新增 1 页', retryResult.slides === 13, retryResult);
     check('[retry] 失败页回填 slideId 且进入文档',
       retryResult.status === 'generated' && !!retryResult.slideId && retryResult.hasText, retryResult);
-    check('[retry] 重试后不再有失败卡片', retryResult.failedCards === 0, retryResult);
+    check('[retry] 重试后失败卡片与左栏占位同步清除',
+      retryResult.failedCards === 0 && retryResult.thumbFailed === 0, retryResult);
 
     // H. 作用域安全
     await resetDeck(page, 1);
@@ -1107,6 +1203,47 @@ async function readSlides(page) {
       return { slides: stateMod.state.slides.length, items: stateMod.state.deck.outline.items.length };
     });
     check('[boundary] 6 页可生成', six.slides === 6 && six.items === 6, six);
+
+    // K. P1-3 长任务滚动到底部时，当前生成页页头仍可见且进度条分段
+    const sticky = await page.evaluate(async function () {
+      const cardMod = await import('/js/ai/card.js');
+      const log = document.querySelector('#aiScroll');
+      const messages = document.querySelector('#aiMessages');
+      messages.innerHTML = '';
+      const card = cardMod.createAgentCard();
+      for (let i = 1; i <= 8; i++) {
+        card.beginPage(i, 12, '内容');
+        const st = card.beginStep('排版 Agent', '填充第 ' + i + ' 页');
+        st.done('第 ' + i + ' 页完成');
+        card.endPage('done');
+      }
+      card.beginPage(9, 12, '数据');
+      for (let k = 0; k < 6; k++) {
+        const st = card.beginStep('排版 Agent', '第 9 页步骤 ' + k);
+        st.run('正在生成第 9 页要点 ' + k + '：' + new Array(24).join('内容占位 '));
+      }
+      log.scrollTop = log.scrollHeight;
+      await new Promise(function (resolve) { setTimeout(resolve, 90); });
+      const head = document.querySelector('.pipe-page.on .pipe-page-head');
+      const logRect = log.getBoundingClientRect();
+      const headRect = head ? head.getBoundingClientRect() : null;
+      return {
+        position: head ? getComputedStyle(head).position : '',
+        headTop: headRect ? Math.round(headRect.top) : -1,
+        headBottom: headRect ? Math.round(headRect.bottom) : -1,
+        logTop: Math.round(logRect.top),
+        logBottom: Math.round(logRect.bottom),
+        scrollTop: Math.round(log.scrollTop),
+        visible: !!headRect && headRect.top >= logRect.top - 1 && headRect.bottom <= logRect.bottom,
+        howManyVisible: document.querySelectorAll('.pipe-page.on .pipe-page-head').length,
+        segments: document.querySelectorAll('.pipe-summary-bar .pipe-seg').length,
+        text: head ? head.textContent.replace(/\s+/g, ' ').trim() : ''
+      };
+    });
+    check('[P1-3] 滚动到底部时当前页头仍可见',
+      sticky.position === 'sticky' && sticky.visible && sticky.howManyVisible === 1 &&
+      sticky.text.indexOf('第 9/12 页') >= 0, sticky);
+    check('[P1-3] 进度条按页数分段（12 段）', sticky.segments === 12, sticky);
 
     check('[regression] 全流程无未捕获异常', pageErrors.length === 0, pageErrors.slice(0, 5));
 

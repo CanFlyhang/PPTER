@@ -113,3 +113,22 @@
 | 令牌建议 | 新增字号 / 间距 / 控件高度 / 圆角 / 动效 / 层级令牌；修正 text-3、text-4、success 与空态描述对比度 |
 
 仍未处理：P2 项与报告中的全量 138 处裸 px 替换（本次只覆盖 M1 新增/改动样式）。
+
+## 复评返工记录（暂不签字 → 4 必须项 + 6 打磨项）
+
+- 复评意见：`/workspace/PPTER2-M1-设计复评报告.md`；该文件在本机与共享目录均未找到，按消息中列出的条目执行。
+- 截图：`docs/design/shots-fix/`（F01–F11，新增 F09–F11）；样式与 diff 同步到共享目录 `m1-design-review/`。
+
+| 复评项 | 处理 | 验证 |
+| --- | --- | --- |
+| 必须项 1 交付包样式过期 | 重新交付六个样式文件（`tokens.css` 2343B、`deck.css` 23834B 等），附 `styles/MANIFEST.txt`（字节数 / mtime / sha256）与 `styles-diff.patch`（相对 `d053661`） | 共享目录令牌为 `--text-3:#71717a`、`--text-4:#8b8b94`、`--success:#15803d`，含 `--fs-*` |
+| 必须项 2 P1-3 当前生成页被挤出 | `beginPage` 时 `scrollIntoView({block:'nearest'})`；`.pipe-page` 去掉 `overflow:hidden`；`.pipe-page.on .pipe-page-head` 改 `position:sticky; top:0`；进度条改 12 段 `.pipe-seg` | E2E `[P1-3] 滚动到底部时当前页头仍可见`、`[P1-3] 进度条按页数分段（12 段）` |
+| 必须项 3 P1-5 主题卡雷同 | `Aa` 按 `typeScale.title` 取 12–18px、按 `fontFamily` 渲染；圆角块尺寸随 `radius`；装饰点随 `decoration.budget` | E2E `[P1-5] 主题卡 Aa 与圆角块随主题变化`（Aa / 圆角各 ≥6 种） |
+| 必须项 4 失败原因对比度 4.41:1 | 新增 `--danger-strong:#b91c1c`，用于失败原因、左栏占位、字数警示、重试边框 | E2E `[P1-2] 失败原因对比度配色为 #b91c1c` |
+| P1-8 左栏失败页标识 | `renderThumbnails` 按大纲失败项插入虚线红框占位「第 N 页失败」，无 `data-index`、`pointer-events:none` | E2E `[P1-8] 左栏出现失败页占位标识`、`[retry] 重试后失败卡片与左栏占位同步清除` |
+| 失败卡撑高 42px | 失败信息改 `.deck-fail` 绝对定位覆盖层，卡片等高 | E2E `[P1-2] 失败卡不再撑高整行（与普通卡等高）`（差 ≤2px） |
+| 失败卡原因被通用文案覆盖 | `failedItems` 传入 `item.error`；`describeSlide` 命中 `slideId` 时以大纲项状态为准，避免失败页省略导致 `statusMap` 下标错位多出一张「生成失败」卡 | E2E `[P1-2] 失败卡含原因与常驻重试`（原因与大纲错误一致） |
+| 确认条标题余量 | `.deck-confirm-line` 右边距 8px、行高 1.45 | 截图 F07 / F08 |
+| 字数计数位置与配色 | `.outline-title-count` 绝对定位标题框右下，`>54` 字加 `is-warn` → `#b91c1c` | E2E `[P1-6] 字数计数在标题内右下角，超长时警示` |
+| 撤销可点性 | 撤销按钮改 24px 高、1px 描边、8px 内边距、hover 反色、focus 环 | E2E P1-7 撤销按钮尺寸 / 边框 / 内边距断言 |
+| 主题选中勾压边框 | 勾移到卡内右下 16px，加 2px 背景色描边环，主题名右侧预留 24px | 截图 F10 |

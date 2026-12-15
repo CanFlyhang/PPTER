@@ -10,7 +10,7 @@
 import { $, $$ } from '../core/dom.js';
 import { commit } from '../core/history.js';
 import { state } from '../core/state.js';
-import { toast } from '../core/utils.js';
+import { esc, toast } from '../core/utils.js';
 import { getTheme, listThemes, normalizeTheme } from '../deck/themes.js';
 
 /** 字阶预设 */
@@ -46,15 +46,22 @@ function renderThemePanel() {
     const on = item.id === theme.id;
     const data = getTheme(item.id);
     const radius = Math.max(0, Math.min(9, Number(data.radius) || 0));
+    const titleSize = Math.max(30, Math.min(60, Number(data.typeScale.title) || 40));
+    const aaSize = Math.max(12, Math.min(18, Math.round(titleSize * 0.34)));
+    const radiusBox = 10 + Math.round(radius * 0.9);
+    const decoDots = Math.max(0, Math.min(3, Math.round((Number(data.decoration && data.decoration.budget) || 0) / 2)));
     return '<button type="button" class="theme-card' + (on ? ' on' : '') + '" data-theme-id="' + item.id + '">' +
       (on ? '<span class="theme-on-badge" aria-hidden="true">✓</span>' : '') +
       '<span class="theme-preview" style="background:' + item.preview.bg + '">' +
         '<span class="theme-swatches">' +
           '<span class="theme-swatch" style="background:' + item.preview.primary + '"></span>' +
           '<span class="theme-swatch" style="background:' + item.preview.accent + '"></span>' +
+          (decoDots ? '<span class="theme-dots">' + new Array(decoDots + 1).join('<i></i>') + '</span>' : '') +
         '</span>' +
-        '<span class="theme-aa" style="color:' + item.preview.primary + '">Aa</span>' +
-        '<span class="theme-radius" style="border-color:' + item.preview.accent + ';border-radius:' + radius + 'px"></span>' +
+        '<span class="theme-aa" style="color:' + item.preview.primary + ';font-family:' + esc(data.fontFamily) +
+          ';font-size:' + aaSize + 'px">Aa</span>' +
+        '<span class="theme-radius" style="border-color:' + item.preview.accent + ';background:' + item.preview.accent +
+          ';border-radius:' + radius + 'px;width:' + radiusBox + 'px;height:' + radiusBox + 'px"></span>' +
       '</span>' +
       '<span class="theme-name">' + item.name + '</span>' +
     '</button>';
