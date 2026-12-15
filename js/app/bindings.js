@@ -12,7 +12,7 @@ import { bindOutlinePanel, setOutlineTab } from '../ui/outline-panel.js';
 import { bindThemePanel } from '../ui/theme-panel.js';
 import { presentNext, renderPresentSlide, startPresent, stopPresent } from '../present/present.js';
 import { applyZoom, renderCanvas, renderSelection, renderThumbnails, updateStatus } from '../render/dom.js';
-import { addText, deleteSelection, duplicateSelection, insertImageFile, pasteClipboard, setSlideBackground, stashSelection } from '../render/elements.js';
+import { addText, checkImageFileSize, deleteSelection, duplicateSelection, insertImageFile, pasteClipboard, setSlideBackground, stashSelection } from '../render/elements.js';
 import { onSlidePointerDown } from '../render/interaction.js';
 import { enterTextEdit } from '../render/text-edit.js';
 import { deleteSlide, duplicateSlide, goToSlide } from '../slides/slides.js';
@@ -101,6 +101,7 @@ function bindInspector() {
       const file = this.files && this.files[0];
       this.value = '';
       if (!file) return;
+      if (!checkImageFileSize(file)) return;
       const reader = new FileReader();
       reader.onload = function () {
         const slide = currentSlide();

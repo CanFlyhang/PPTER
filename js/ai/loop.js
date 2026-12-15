@@ -198,7 +198,11 @@ async function runAgentLoop(agent) {
  * @param {string} text 用户指令
  */
 async function runAiPipeline(text) {
-  if (aiState.busy || !hasAiApi()) return;
+  if (aiState.busy) return;
+  if (!hasAiApi()) {
+    toast('还没有配置 API Key：请先在「模型选择」里接入模型', 'warn');
+    return;
+  }
   const slide = currentSlide();
   if (!slide) {
     toast('当前没有可编辑的幻灯片', 'warn');

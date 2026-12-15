@@ -313,6 +313,19 @@ function hydrateDeck(raw) {
   const result = migrateDeckV1ToV2(raw);
   if (!result.ok) return result;
   const doc = result.deck;
+  // 加载 / 导入路径统一校验：重复页 id 等结构问题必须阻断，不能静默接受
+  const report = validateDeck(doc);
+  const blocking = report.errors.filter(function (item) {
+    return item.code !== DECK_ERRORS.SLIDE_LIMIT;
+  });
+  if (blocking.length) {
+    return {
+      ok: false,
+      warnings: result.warnings.concat(report.warnings),
+      error: blocking[0],
+      errors: blocking
+    };
+  }
   return {
     ok: true,
     deck: {
@@ -328,7 +341,7 @@ function hydrateDeck(raw) {
     slides: result.slides,
     current: result.current,
     migrated: result.migrated,
-    warnings: result.warnings
+    warnings: result.warnings.concat(report.warnings)
   };
 }
 

@@ -2,7 +2,7 @@
  * 元素创建、复制、删除、层级与对齐
  * 模块：js/render/elements.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
-import { FONT_FAMILIES, SLIDE_H, SLIDE_W } from '../core/constants.js';
+import { FONT_FAMILIES, MAX_IMAGE_BYTES, SLIDE_H, SLIDE_W } from '../core/constants.js';
 import { commit } from '../core/history.js';
 import { state } from '../core/state.js';
 import { clamp, currentSlide, round, selectedElements, toast, uid } from '../core/utils.js';
@@ -137,10 +137,29 @@ function addImageFromSrc(src) {
 }
 
 /**
+ * 图片体积预检：超限时给出明确提示并拒绝插入
+ * @param {File} file 图片文件
+ * @returns {boolean} 是否可继续
+ */
+function checkImageFileSize(file) {
+  if (!file || !/^image\//.test(file.type)) {
+    toast('只能插入图片文件', 'warn');
+    return false;
+  }
+  const limitMb = Math.round(MAX_IMAGE_BYTES / 1024 / 1024);
+  if (file.size > MAX_IMAGE_BYTES) {
+    const size = (file.size / 1024 / 1024).toFixed(1);
+    toast('图片 ' + size + 'MB 超过单张 ' + limitMb + 'MB 上限，请压缩后重试', 'warn');
+    return false;
+  }
+  return true;
+}
+
+/**
  * 读取本地图片文件并插入
  */
 function insertImageFile(file) {
-  if (!file || !/^image\//.test(file.type)) return;
+  if (!checkImageFileSize(file)) return;
   const reader = new FileReader();
   reader.onload = function () { addImageFromSrc(String(reader.result)); };
   reader.readAsDataURL(file);
@@ -150,7 +169,7 @@ function insertImageFile(file) {
  * 替换指定图片元素的图片源（保持位置尺寸不变）
  */
 function replaceImageFile(element, file) {
-  if (!file || !/^image\//.test(file.type)) return;
+  if (!checkImageFileSize(file)) return;
   const reader = new FileReader();
   reader.onload = function () {
     element.src = String(reader.result);
@@ -352,4 +371,4 @@ function applyProperty(prop, value, withHistory) {
   if (withHistory) commit();
 }
 
-export { centerBox, addText, addShape, addImageFromSrc, insertImageFile, replaceImageFile, deleteSelection, duplicateSelection, stashSelection, pasteClipboard, arrangeSelection, alignSelection, setSlideBackground, applyProperty };
+export { centerBox, addText, addShape, addImageFromSrc, checkImageFileSize, insertImageFile, replaceImageFile, deleteSelection, duplicateSelection, stashSelection, pasteClipboard, arrangeSelection, alignSelection, setSlideBackground, applyProperty };

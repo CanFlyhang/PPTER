@@ -523,4 +523,5 @@ input[type="color"]::-webkit-color-swatch { border: none; border-radius: 3px; }
   flex: none;
 }
 .status-right { display: flex; align-items: center; gap: 14px; font-variant-numeric: tabular-nums; flex: none; }
+#statusSave.is-error { color: var(--danger-strong); font-weight: 600; cursor: pointer; }
 .status-sep { width: 1px; height: 10px; background: var(--border-strong); }
