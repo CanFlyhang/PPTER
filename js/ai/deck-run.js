@@ -414,7 +414,7 @@ async function generateStage(agent, opts) {
     item.error = null;
   });
   currentOutline.pageCount = currentOutline.items.length;
-  outline.items.forEach(function (item, index) {
+  currentOutline.items.forEach(function (item, index) {
     if (item.status === 'planned') {
       item.status = 'skipped';
       item.error = '未生成';

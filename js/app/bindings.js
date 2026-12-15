@@ -328,6 +328,16 @@ function bindDeckUi() {
       toast('单页重试失败：' + (err && err.message ? err.message : '未知错误'), 'warn');
     });
   });
+
+  // 整稿生成中的「停止」入口：只设置取消标记，已生成页不会写入文档
+  window.addEventListener('ppter:deck-stop', function () {
+    import('../ai/deck-run.js').then(function (mod) {
+      mod.cancelDeckRun();
+      toast('已停止生成，本次未修改文稿');
+    }).catch(function () {
+      toast('停止失败，请稍后重试', 'warn');
+    });
+  });
 }
 
 export { bindCanvas, bindSlideList, bindInspector, bindPresenter, bindShortcuts, bindPaste, bindDeckUi };
