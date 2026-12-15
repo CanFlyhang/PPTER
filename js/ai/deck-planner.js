@@ -560,6 +560,29 @@ function overlapArea(a, b) {
 }
 
 /**
+ * 文本框重叠比例：只有纵向压住一半以上、且相互面积占比够大才算叠字
+ * （文本框通常留了行距与内边距，轻微相交不算）
+ * @param {object} a 文本框
+ * @param {object} b 文本框
+ * @returns {number} 0–1 的重叠比例
+ */
+function textBoxOverlap(a, b) {
+  const inter = overlapArea(a, b);
+  if (inter <= 0) return 0;
+  const aH = Number(a.h) || 0;
+  const bH = Number(b.h) || 0;
+  const minH = Math.min(aH, bH) || 1;
+  const vOverlap = Math.min((Number(a.y) || 0) + aH, (Number(b.y) || 0) + bH) -
+    Math.max(Number(a.y) || 0, Number(b.y) || 0);
+  if (vOverlap < minH * 0.5) return 0;
+  const minArea = Math.min(
+    Math.max(1, (Number(a.w) || 0) * aH),
+    Math.max(1, (Number(b.w) || 0) * bH)
+  );
+  return inter / minArea;
+}
+
+/**
  * 生成页规范化：字号取自主题、颜色收敛到调色板、标题锚点对齐骨架
  * @param {object} compiled 编译结果（mode=full）
  * @param {object} skeleton 骨架
@@ -580,6 +603,27 @@ function normalizeDeckPage(compiled, skeleton, theme, options) {
   });
 
   const texts = elements.filter(function (element) { return element.type === 'text'; });
+  // 模型自写的页码（04 / 12、第 4 页、底部小号纯数字）会与生成页码重复，先剔除
+  const pageNumBox = skeleton && skeleton.pageNumber ? skeleton.pageNumber : null;
+  const modelPageNumbers = texts.filter(function (element) {
+    const raw = String(element.text || '').trim();
+    if (!raw) return false;
+    if (/^\d{1,3}\s*\/\s*\d{1,3}$/.test(raw)) return true;
+    if (/^第\s*\d{1,3}\s*页(\s*[/共]\s*\d{1,3}\s*页?)?$/.test(raw)) return true;
+    if (!/^\d{1,3}$/.test(raw)) return false;
+    const small = Number(element.fontSize || 0) <= 20;
+    const bottom = Number(element.y) >= CANVAS_H - 120;
+    const nearSlot = !!pageNumBox &&
+      Math.abs(Number(element.x) - pageNumBox.x) <= 140 &&
+      Math.abs(Number(element.y) - pageNumBox.y) <= 70;
+    return small && (bottom || nearSlot);
+  });
+  if (modelPageNumbers.length) {
+    elements = elements.filter(function (element) { return modelPageNumbers.indexOf(element) < 0; });
+    texts.splice.apply(texts, [0, texts.length].concat(elements.filter(function (element) {
+      return element.type === 'text';
+    })));
+  }
   const fontFamily = theme.fontFamily || '';
   texts.forEach(function (element) {
     element.fontSize = snapFontSize(element.fontSize, scale);
@@ -643,6 +687,69 @@ function normalizeDeckPage(compiled, skeleton, theme, options) {
     else element.h = Math.min(need, bodyBox.h);
   });
 
+  // 文本框之间不能叠字：按 y 排序依次下移错行；底部放不下就降字号、截断，最后才丢弃
+  const resolveTextOverlaps = function () {
+    const ordered = texts.slice().sort(function (a, b) {
+      return (Number(a.y) - Number(b.y)) || (Number(a.x) - Number(b.x));
+    });
+    const placed = [];
+    [titleEl, subtitleEl].forEach(function (anchor) {
+      if (anchor && ordered.indexOf(anchor) >= 0) placed.push(anchor);
+    });
+    ordered.forEach(function (text) {
+      if (text === titleEl || text === subtitleEl) return;
+      let guard = 0;
+      while (guard < 12) {
+        const clash = placed.filter(function (other) { return textBoxOverlap(text, other) >= 0.2; })[0];
+        if (!clash) break;
+        const bottom = bodyBox.y + bodyBox.h;
+        const below = Number(clash.y) + Number(clash.h) + 6;
+        if (below + Number(text.h) <= bottom) {
+          text.y = below;
+          guard += 1;
+          continue;
+        }
+        // 下方放不下就试着挪到上方
+        const above = Number(clash.y) - 6 - Number(text.h);
+        if (above >= bodyBox.y) {
+          text.y = above;
+          guard += 1;
+          continue;
+        }
+        // 上下都没有空间：单行文本降一档字号，仍不行就截断并丢弃这一条
+        const lineHeight = Number(text.lineHeight) > 0 ? Number(text.lineHeight) : 1.35;
+        const singleLine = Number(text.h) <= Math.ceil(Number(text.fontSize || 0) * lineHeight) + 6;
+        const smaller = singleLine ? scale.filter(function (size) { return size < Number(text.fontSize || 0); }) : [];
+        if (smaller.length) {
+          text.fontSize = Math.max.apply(null, smaller);
+          text.h = Math.ceil(text.fontSize * lineHeight) + 2;
+          guard += 1;
+          continue;
+        }
+        const raw = String(text.text || '');
+        if (raw.length > 8) {
+          text.text = raw.slice(0, Math.max(6, raw.length - 8)) + '…';
+          text.__truncated = true;
+        }
+        text.__dropText = true;
+        break;
+      }
+      // 上下反复挪动仍没位置时丢弃这一条，避免整页因叠字被拒稿
+      if (!text.__dropText && placed.some(function (other) { return textBoxOverlap(text, other) >= 0.2; })) {
+        text.__dropText = true;
+      }
+      if (!text.__dropText) placed.push(text);
+    });
+    const dropped = texts.filter(function (text) { return text.__dropText; });
+    if (!dropped.length) return;
+    elements = elements.filter(function (element) { return dropped.indexOf(element) < 0; });
+    dropped.forEach(function (element) {
+      const at = texts.indexOf(element);
+      if (at >= 0) texts.splice(at, 1);
+    });
+  };
+  resolveTextOverlaps();
+
   // 正文被不透明形状遮挡时自动移位；完整包住文字且先绘制的形状视为底衬
   const entries = elements.map(function (element, index) { return { el: element, i: index }; });
   const opaque = entries.filter(function (item) { return isOpaqueShape(item.el); });
@@ -681,6 +788,9 @@ function normalizeDeckPage(compiled, skeleton, theme, options) {
       }
     });
   });
+
+  // 形状移位可能把文字挤到同一位置，再错行一次
+  resolveTextOverlaps();
 
   // 细装饰条与任何文字相交时让位：优先上移，顶部没空间时下移；仍放不下则删掉装饰
   elements.forEach(function (rule) {
@@ -862,8 +972,20 @@ function checkSkeletonFit(page, skeleton) {
       if (inter > Math.min(titleArea, area) * 0.15 && inter > 400) errors.push('正文与标题重叠');
     });
   }
-  // 正文与不透明形状：完整包住且先绘制的算底衬，其余相交算遮挡
+  // 文本框之间不能互相叠字（同组多行 / 两个正文框同一 y）；标题与副标题是锚点对，不在此列
   const indexed = elements.map(function (element, index) { return { el: element, i: index }; });
+  const plainTexts = indexed.filter(function (item) {
+    return item.el && item.el.type === 'text' && !isPageNumber(item.el);
+  });
+  plainTexts.forEach(function (a, ai) {
+    plainTexts.slice(ai + 1).forEach(function (b) {
+      const pairAnchored = (a.el === titleEl && subtitleY != null && Math.abs(Number(b.el.y) - subtitleY) <= 1) ||
+        (b.el === titleEl && subtitleY != null && Math.abs(Number(a.el.y) - subtitleY) <= 1);
+      if (pairAnchored) return;
+      if (textBoxOverlap(a.el, b.el) >= 0.2) errors.push('正文文本互相重叠');
+    });
+  });
+  // 正文与不透明形状：完整包住且先绘制的算底衬，其余相交算遮挡
   const opaque = indexed.filter(function (item) { return isOpaqueShape(item.el); });
   indexed.forEach(function (item) {
     if (!item.el || item.el.type !== 'text') return;

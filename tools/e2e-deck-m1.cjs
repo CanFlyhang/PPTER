@@ -317,6 +317,53 @@ async function moduleChecks() {
     ruleHit.ok === false && ruleHit.errors.indexOf('文字与装饰条重叠') >= 0 &&
     (!movedRule || ruleFit.ok === true), { ruleHit: ruleHit, movedRule: movedRule, ruleFit: ruleFit });
 
+  // 正文框互相叠字：直接拒稿；规范化后按行距错开
+  const csSkeleton = skeletons.getSkeleton('content-standard');
+  const overlapY = csSkeleton.body.y + 40;
+  const overlapFit = planner.checkSkeletonFit({
+    elements: [
+      { type: 'text', text: '页面标题', x: csSkeleton.title.x, y: csSkeleton.title.y, w: 900, h: 80, fontSize: 40 },
+      { type: 'text', text: '副标题', x: csSkeleton.subtitle.x, y: csSkeleton.subtitle.y, w: 700, h: 40, fontSize: 24 },
+      { type: 'text', text: '第一行正文', x: 96, y: overlapY, w: 520, h: 40, fontSize: 24 },
+      { type: 'text', text: '第二行正文压在同一位置', x: 120, y: overlapY, w: 520, h: 40, fontSize: 16 }
+    ]
+  }, csSkeleton);
+  const overlapPage = planner.normalizeDeckPage({
+    mode: 'full',
+    background: { type: 'color', value: '#ffffff' },
+    elements: [
+      { id: 't1', type: 'text', text: '页面标题', x: csSkeleton.title.x, y: csSkeleton.title.y, w: 900, h: 80, fontSize: 40, color: '#111111' },
+      { id: 't0', type: 'text', text: '副标题', x: csSkeleton.subtitle.x, y: csSkeleton.subtitle.y, w: 700, h: 40, fontSize: 24, color: '#555555' },
+      { id: 't2', type: 'text', text: '第一行正文', x: 96, y: overlapY, w: 520, h: 40, fontSize: 24, color: '#333333' },
+      { id: 't3', type: 'text', text: '第二行正文压在同一位置', x: 120, y: overlapY, w: 520, h: 40, fontSize: 16, color: '#333333' }
+    ]
+  }, csSkeleton, themes.getTheme('tech-dark'), { pageNumber: 5, role: 'content', title: '正文', roleLabel: '正文' });
+  const overlapFit2 = planner.checkSkeletonFit(overlapPage, csSkeleton);
+  add('[P2] 正文框互相叠字被拒稿且规范化后自动错行',
+    overlapFit.ok === false && overlapFit.errors.indexOf('正文文本互相重叠') >= 0 &&
+    overlapFit2.ok === true, { fit: overlapFit, after: overlapFit2 });
+
+  // 模型自写页码（04 / 12、第 4 页、底部纯数字）应被剔除，只留生成的一个页码
+  const dupPage = planner.normalizeDeckPage({
+    mode: 'full',
+    background: { type: 'color', value: '#ffffff' },
+    elements: [
+      { id: 't1', type: 'text', text: '页面标题', x: csSkeleton.title.x, y: csSkeleton.title.y, w: 900, h: 80, fontSize: 40, color: '#111111' },
+      { id: 't2', type: 'text', text: '正文一行', x: 64, y: csSkeleton.body.y + 20, w: 600, h: 40, fontSize: 20, color: '#333333' },
+      { id: 'pn1', type: 'text', text: '04 / 12', x: 660, y: 640, w: 80, h: 20, fontSize: 12, color: '#777777' },
+      { id: 'pn2', type: 'text', text: '第 4 页', x: 64, y: 664, w: 80, h: 20, fontSize: 12, color: '#777777' }
+    ]
+  }, csSkeleton, themes.getTheme('tech-dark'), { pageNumber: 4, role: 'content', title: '正文', roleLabel: '正文' });
+  const pnKeep = dupPage.elements.filter(function (el) {
+    return el.type === 'text' && /^\d{1,3}(\s*\/\s*\d{1,3})?$/.test(String(el.text || '').trim());
+  });
+  const dupLeft = dupPage.elements.filter(function (el) {
+    return el.type === 'text' && /\/|第\s*\d+\s*页/.test(String(el.text || ''));
+  });
+  add('[P2] 模型自写页码被剔除，每页只剩一个页码',
+    dupLeft.length === 0 && pnKeep.length === 1 && pnKeep[0].id === 'pagenum_4',
+    { keep: pnKeep.map(function (el) { return el.id + ':' + el.text; }), dupLeft: dupLeft.length });
+
   const content = planner.outlineToContent({
     title: '增长数据', keyMessage: '用数字说明', points: ['转化率 32%', '留存 48%', '成本下降 21%']
   });
