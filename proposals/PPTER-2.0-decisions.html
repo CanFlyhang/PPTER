@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PPTER 2.0 决议记录（Q1–Q10）</title>
+<style>
+  :root {
+    --ink:#18181b; --ink2:#3f3f46; --muted:#71717a; --line:#e4e4e7;
+    --bg:#fafafa; --card:#fff; --blue:#2f6bff; --green:#0f766e; --red:#b91c1c; --amber:#b45309;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:14px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; }
+  .page { max-width:1180px; margin:0 auto; padding:36px 28px 56px; }
+  .head { display:flex; align-items:flex-start; justify-content:space-between; gap:24px;
+    border-bottom:2px solid var(--ink); padding-bottom:14px; }
+  .kicker { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  h1 { font-size:27px; margin:8px 0 6px; letter-spacing:-.4px; }
+  .sub { color:var(--muted); margin:0; font-size:13px; }
+  .stamp { text-align:right; font-size:12px; color:var(--muted); white-space:nowrap; }
+  .stamp b { display:block; font-size:13px; color:var(--green); }
+  .meta { display:flex; flex-wrap:wrap; gap:6px 26px; font-size:12px; color:var(--muted);
+    padding:10px 0 4px; }
+  .meta b { color:var(--ink2); font-weight:600; }
+  h2 { font-size:16px; margin:26px 0 8px; }
+  h2 span { color:var(--muted); font-weight:500; margin-right:6px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th,td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { background:#f4f4f5; font-size:11.5px; color:var(--ink2); white-space:nowrap; }
+  td.id { font-family:Consolas,monospace; color:var(--muted); font-size:11.5px; white-space:nowrap; }
+  .dec { color:var(--green); font-weight:700; }
+  .no { color:var(--red); font-weight:700; }
+  .note { font-size:11.5px; color:var(--muted); margin-top:6px; }
+  .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:12px; }
+  .card b { display:block; font-size:13px; margin-bottom:3px; }
+  .callout { border:1px solid #fde68a; background:#fffbeb; border-radius:10px; padding:12px 14px;
+    font-size:12.5px; margin-top:12px; }
+  .callout b { color:var(--amber); }
+  .footer { margin-top:26px; padding-top:10px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); }
+  @media print {
+    @page { size:A4 landscape; margin:7mm; }
+    body { background:#fff; font-size:8.6px; line-height:1.5; }
+    .page { max-width:none; padding:0; }
+    .head { padding-bottom:8px; }
+    h1 { font-size:18px; margin:4px 0 3px; }
+    .sub { font-size:9.6px; }
+    .meta { font-size:8.4px; padding:5px 0 2px; gap:3px 18px; }
+    h2 { font-size:10.8px; margin:9px 0 3px; }
+    table { font-size:8.2px; }
+    th,td { padding:3px 5px; }
+    .grid { gap:5px; margin-top:4px; }
+    .card { padding:6px 8px; font-size:8px; }
+    .card b { font-size:8.6px; margin-bottom:1px; }
+    .callout { font-size:8.2px; padding:6px 9px; margin-top:6px; }
+    .footer { margin-top:8px; padding-top:5px; font-size:8px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <div>
+      <div class="kicker">Decision Record · Approved</div>
+      <h1>PPTER 2.0 决议记录</h1>
+      <p class="sub">对《PPTER 2.0 差异清单 v0.1》第 10 节 Q1–Q10 的最终裁定，作为 2.0 范围、架构与验收的唯一口径。</p>
+    </div>
+    <div class="stamp">
+      <b>已批准 · 已冻结</b>
+      DR-2.0-01<br>2026-12-15
+    </div>
+  </div>
+
+  <div class="meta">
+    <span><b>依据文档</b> PPTER-2.0-diff-proposal.html（v0.1，已审批）</span>
+    <span><b>决策人</b> 产品负责人</span>
+    <span><b>记录人</b> 产品经理</span>
+    <span><b>生效范围</b> PPTER 2.0 全部里程碑</span>
+    <span><b>状态</b> 生效，变更需重新审批</span>
+  </div>
+
+  <h2><span>01</span>逐项决议</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:5%">编号</th>
+        <th style="width:17%">议题</th>
+        <th style="width:30%">最终决议</th>
+        <th style="width:32%">对范围 / 架构的硬约束</th>
+        <th style="width:8%">生效阶段</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="id">Q1</td><td>CLI 是否纳入 2.0</td>
+        <td class="dec">不纳入。2.0 不提供任何 CLI 命令入口，仅做架构预埋（A-11）。</td>
+        <td>schema / 编译 / 校验 / PPTX 映射必须是<b>无 DOM 依赖的纯函数</b>，为 2.x CLI 复用；不得以 CLI 为由引入 Node 运行时依赖或构建步骤。</td>
+        <td>M0 起</td>
+      </tr>
+      <tr>
+        <td class="id">Q2</td><td>PPTX 默认导出形态</td>
+        <td class="dec">可编辑 PPTX 为默认导出；8K 图片版保留为「高清归档」选项。</td>
+        <td>必须随导出提供<b>回退报告</b>（哪些元素降级为图片及数量）；PowerPoint 打开不得出现修复提示；不承诺 100% 原生还原。</td>
+        <td>M3</td>
+      </tr>
+      <tr>
+        <td class="id">Q3</td><td>存储迁移到 IndexedDB</td>
+        <td class="dec">迁移。IndexedDB 为主存储，localStorage 仅作降级通道。</td>
+        <td>旧存档自动迁移且迁移前留只读备份；迁移失败进入只读保护，不覆盖原数据；M0 只冻结 schema，<b>不改存储键</b>。</td>
+        <td>M3</td>
+      </tr>
+      <tr>
+        <td class="id">Q4</td><td>匿名使用统计</td>
+        <td class="dec">不做远程上报。零上报原则不变。</td>
+        <td>只允许本地统计面板（F-15）与用户主动导出的脱敏日志；不得新增任何上报端点或第三方分析脚本。</td>
+        <td>M4</td>
+      </tr>
+      <tr>
+        <td class="id">Q5</td><td>视觉模型审美审计</td>
+        <td class="dec">纳入 2.0，列为 P1 末位；默认关闭，开启时强提示「页面截图将发送给你配置的模型服务」。</td>
+        <td>只发送当前页截图，不发送 deck 全文；设置页展示调用估算；资源紧张时按差异清单 §9.3 第 2 位顺延。</td>
+        <td>M4（视资源）</td>
+      </tr>
+      <tr>
+        <td class="id">Q6</td><td>主题数量与自定义</td>
+        <td class="dec">8 套内置主题 + 主题参数可视化编辑 + 主题 JSON 导入 / 导出。</td>
+        <td>主题是一等数据（随 deck 保存）；生成、美化、体检、导出共用同一份主题契约；不提供在线主题市场。</td>
+        <td>M1</td>
+      </tr>
+      <tr>
+        <td class="id">Q7</td><td>单 deck 页数上限</td>
+        <td class="dec">默认生成 10–15 页；硬上限 30 页。超限引导拆分 deck，不静默截断。</td>
+        <td>页数上限写入 schema 校验与 deck 预算；30 页为性能与成本验收的基准规模。</td>
+        <td>M0 校验 / M3 基准</td>
+      </tr>
+      <tr>
+        <td class="id">Q8</td><td>1.0 JSON 兼容</td>
+        <td class="dec">旧 → 新必须兼容：v1 存档与 JSON 自动迁移打开，不允许手动转换。</td>
+        <td>迁移前留备份；迁移幂等；新 → 旧<b>不承诺</b>，但保留 slide/background/elements 基础字段，1.0 仍可读页面；不得删除用户元素未知字段。</td>
+        <td>M0</td>
+      </tr>
+      <tr>
+        <td class="id">Q9</td><td>移动端定位</td>
+        <td class="dec">不做移动端编辑。仅保证演示页在窄屏自适应。</td>
+        <td>不新增触屏专用交互；不因移动端适配改动画布坐标体系。</td>
+        <td>全期</td>
+      </tr>
+      <tr>
+        <td class="id">Q10</td><td>2.0 发布形态</td>
+        <td class="dec">同一入口替换 1.0，附灰度开关；保留旧版导出能力与迁移备份。</td>
+        <td>不做 1.0/2.0 双份维护；灰度开关只控制新能力入口，不回退数据格式。</td>
+        <td>M4</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2><span>02</span>审批同时冻结的四条红线</h2>
+  <div class="grid">
+    <div class="card"><b>零后端</b>不新增服务端、不代管密钥、不做云存储；文档与配置仍只存用户浏览器。</div>
+    <div class="card"><b>无构建</b>保持 clone 后 <code>node tools/serve.js</code> 即可运行，不引入打包器作为运行前置。</div>
+    <div class="card"><b>可迁移</b>1.0 数据必须无损打开；迁移失败不破坏原数据。</div>
+    <div class="card"><b>可编辑</b>任何视觉优化不得把页面降级为整页图片。</div>
+  </div>
+
+  <h2><span>03</span>决议带来的范围影响</h2>
+  <table>
+    <thead><tr><th style="width:22%">影响点</th><th>结论</th></tr></thead>
+    <tbody>
+      <tr><td>2.0 交付边界</td><td>P0 29 项为发版门槛；P1 29 项争取；P2 10 项不进主线。CLI 从所有交付清单中移除，仅保留 A-11 预埋。</td></tr>
+      <tr><td>首个里程碑</td><td>M0 只做契约与回归基线（schema v2、页级动作、意图枚举、隐私摘要、测试基线），<b>零用户可见功能</b>，不实现整套生成。</td></tr>
+      <tr><td>可编辑导出</td><td>F-08 从 P1 的「争取」升级为「必须给出可用版本」；若保真不达标，需在发版说明中披露回退比例。</td></tr>
+      <tr><td>指标验证</td><td>放弃远程埋点，改用本地统计 + 结构化访谈；所有目标值仍是待验证假设，不作为对外承诺。</td></tr>
+      <tr><td>移动端与协作</td><td>继续列入「不做」，对外文案不得暗示支持。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <b>变更控制</b>　Q1 / Q2 / Q3 / Q8 与 P0 清单为冻结项，任何调整须重新走审批并说明「砍掉什么、影响哪个验收项」。Q4–Q7、Q9、Q10 如需调整，须在本记录追加修订行并同步研发任务书，不得口头变更。
+  </div>
+
+  <div class="footer">
+    <span>PPTER 2.0 决议记录 · DR-2.0-01</span>
+    <span>批准后即生效 · 下一交付：M0 研发任务书</span>
+  </div>
+</div>
+</body>
+</html>

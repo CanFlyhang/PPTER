@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PPTER 2.0 · M0 研发任务书</title>
+<style>
+  :root {
+    --ink:#18181b; --ink2:#3f3f46; --muted:#71717a; --line:#e4e4e7; --line2:#f1f1f3;
+    --bg:#fafafa; --card:#fff; --blue:#2f6bff; --green:#0f766e; --red:#b91c1c; --amber:#b45309; --violet:#6d28d9;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:14px/1.72 "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; }
+  .page { max-width:1180px; margin:0 auto; padding:40px 28px 80px; }
+  .statusbar { position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center;
+    padding:9px 0; background:rgba(250,250,250,.95); border-bottom:1px solid var(--line);
+    font-size:12px; color:var(--muted); backdrop-filter:blur(8px); }
+  .statusbar b { color:var(--ink); }
+  .head { padding:26px 0 18px; border-bottom:1px solid var(--line); }
+  .kicker { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  h1 { font-size:31px; margin:8px 0 8px; letter-spacing:-.5px; }
+  .sub { color:var(--ink2); font-size:15px; max-width:860px; margin:0 0 14px; }
+  .meta { display:flex; flex-wrap:wrap; gap:6px 26px; font-size:12.5px; color:var(--muted); }
+  .meta b { color:var(--ink2); font-weight:600; }
+  h2 { font-size:22px; margin:44px 0 6px; padding-top:18px; border-top:1px solid var(--line); letter-spacing:-.3px; }
+  h2 .num { color:var(--muted); font-weight:500; margin-right:9px; font-size:17px; }
+  h3 { font-size:16.5px; margin:26px 0 8px; }
+  h4 { font-size:14px; margin:18px 0 6px; color:var(--ink2); }
+  p { margin:9px 0; }
+  .lead { color:var(--muted); margin:4px 0 14px; }
+  .grid { display:grid; gap:12px; }
+  .g2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .g3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .g4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:11px; padding:15px 17px; }
+  .card h4 { margin:0 0 5px; font-size:13.5px; }
+  .card .small { font-size:12.5px; color:var(--muted); }
+  .callout { border:1px solid #dbeafe; background:#f5f9ff; border-radius:11px; padding:13px 16px; margin:14px 0; }
+  .callout.warn { border-color:#fde68a; background:#fffbeb; }
+  .callout.risk { border-color:#fecaca; background:#fef2f2; }
+  .callout.ok { border-color:#bbf7d0; background:#f0fdf4; }
+  .callout strong { display:block; margin-bottom:3px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0 6px; font-size:12.8px; }
+  th,td { text-align:left; vertical-align:top; padding:9px 11px; border-bottom:1px solid var(--line); }
+  th { background:#f4f4f5; font-size:11.8px; color:var(--ink2); white-space:nowrap; }
+  tbody tr:hover { background:#fcfcfd; }
+  code { font-family:Consolas,"Courier New",monospace; font-size:12px; background:#f4f4f5;
+    padding:1px 5px; border-radius:4px; color:#27272a; }
+  pre { background:#18181b; color:#e4e4e7; padding:14px 16px; border-radius:10px;
+    overflow:auto; font:12px/1.65 Consolas,"Courier New",monospace; margin:10px 0; }
+  pre code { background:none; color:inherit; padding:0; font-size:inherit; }
+  .tag { display:inline-block; font-size:11.5px; color:var(--muted); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .b-new { background:#dcfce7; color:#15803d; }
+  .b-mod { background:#dbeafe; color:#1d4ed8; }
+  .b-doc { background:#f4f4f5; color:#52525b; }
+  .b-risk { background:#fee2e2; color:#b91c1c; }
+  .b-p0 { background:#fee2e2; color:#b91c1c; }
+  .b-p1 { background:#fef3c7; color:#b45309; }
+  ol,ul { margin:8px 0; padding-left:22px; }
+  li { margin:5px 0; }
+  .toc { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px;
+    list-style:none; padding:0; margin:14px 0 0; font-size:13.5px; }
+  .toc li { padding:5px 0; border-bottom:1px dashed var(--line); margin:0; }
+  .toc a { color:var(--ink2); text-decoration:none; }
+  .toc a:hover { color:var(--blue); }
+  .step { border-left:3px solid var(--line); padding:2px 0 2px 16px; margin:16px 0; }
+  .step h4 { margin:0 0 4px; font-size:14.5px; color:var(--ink); }
+  .step .io { font-size:12.5px; color:var(--muted); }
+  .step ul { margin:6px 0; }
+  .cmd { background:#f4f4f5; border:1px solid var(--line); border-radius:8px;
+    padding:8px 11px; font-family:Consolas,monospace; font-size:12px; margin:6px 0; }
+  .foot { margin-top:50px; padding-top:12px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); }
+  @media (max-width:920px) {
+    .g2,.g3,.g4,.toc { grid-template-columns:1fr; }
+    .page { padding:22px 15px 60px; }
+    h1 { font-size:25px; }
+  }
+  @media print {
+    @page { size:A4 landscape; margin:9mm; }
+    body { background:#fff; font-size:9.6px; }
+    .page { max-width:none; padding:0; }
+    .statusbar { display:none; }
+    .toc { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    h1 { font-size:21px; } h2 { font-size:15px; margin-top:20px; padding-top:9px; }
+    h3 { font-size:11.5px; margin:12px 0 4px; }
+    table { font-size:8.6px; } th,td { padding:4px 6px; } th { position:static; }
+    pre { font-size:8px; padding:8px; }
+    .card { padding:8px 10px; }
+    h2,h3 { break-after:avoid; }
+    tr,.card,.callout,.step { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="statusbar">
+    <b>PPTER 2.0 · M0 研发任务书</b>
+    <span>·</span><span>状态：可开工（依据决议 DR-2.0-01）</span>
+    <span style="margin-left:auto">v1.0 · 2026-12-15</span>
+  </div>
+
+  <header class="head">
+    <div class="kicker">Engineering Task Brief · Milestone M0</div>
+    <h1>M0：契约冻结与回归基线</h1>
+    <p class="sub">M0 不交付用户可见功能。目标是把 deck 数据格式、页级动作协议、意图枚举与隐私边界定下来，并建立可重复运行的回归基线，让 M1 的整套生成只做增量、不再改契约。</p>
+    <div class="meta">
+      <span><b>任务书编号</b> TB-2.0-M0</span>
+      <span><b>前置</b> 差异清单 v0.1 已批准 · DR-2.0-01 已生效</span>
+      <span><b>仓库</b> CanFlyhang/PPTER @ 8cfe2cd</span>
+      <span><b>范围来源</b> A-01 / A-14 / A-15 / A-13 / F-17</span>
+    </div>
+  </header>
+
+  <div class="callout ok">
+    <strong>给开发的 60 秒摘要</strong>
+    <ol style="margin-bottom:0">
+      <li><b>做五件事</b>：schema v2 与 v1 迁移、页级动作协议、意图枚举扩展、AI 发送范围摘要、M0 专用测试与基线。</li>
+      <li><b>不做</b>：整套生成、大纲 UI、主题编辑器、IndexedDB、可编辑 PPTX、Diff 面板、一致性体检。<b>一行都不要提前写</b>。</li>
+      <li><b>完成标志</b>：旧存档自动升级且元素零丢失；7 个页级动作单测全过；deck 任务被安全拦截且文档不变；隐私摘要不含密钥；三条现有检查脚本全绿且无新增循环依赖。</li>
+    </ol>
+  </div>
+
+  <ul class="toc">
+    <li><a href="#s1">1. 里程碑目标、范围与不做的边界</a></li>
+    <li><a href="#s2">2. 交付物清单（D1–D7）</a></li>
+    <li><a href="#s3">3. 契约定义：schema v2 / 页动作 / 意图 / 隐私</a></li>
+    <li><a href="#s4">4. 模块级改动点（逐文件）</a></li>
+    <li><a href="#s5">5. 执行顺序 S0–S7</a></li>
+    <li><a href="#s6">6. 验收标准 AC-M0-01–10</a></li>
+    <li><a href="#s7">7. 工程约束与代码规范</a></li>
+    <li><a href="#s8">8. 风险、回滚与升级路径</a></li>
+    <li><a href="#s9">9. 完成定义与交接</a></li>
+    <li><a href="#s10">10. 附录：现有代码证据与命令</a></li>
+  </ul>
+
+<section id="s1">
+  <h2><span class="num">01</span>里程碑目标、范围与不做的边界</h2>
+
+  <h3>1.1 目标（按依赖排序）</h3>
+  <div class="grid g3">
+    <div class="card">
+      <h4>G1 · 数据可升级</h4>
+      <p class="small">定义 deck schema v2，v1 存档与 JSON 自动、幂等、无损迁移；迁移前留备份。</p>
+      <p class="small"><b>判据</b>：3 份真实 v1 样本迁移后，元素数量、id、类型、未知字段完全一致。</p>
+    </div>
+    <div class="card">
+      <h4>G2 · 动作可扩展</h4>
+      <p class="small">在元素级动作之外定义页级动作协议，具备原子应用、权限守卫与确定性错误码。</p>
+      <p class="small"><b>判据</b>：7 个页动作单测全过；失败动作不产生任何副作用。</p>
+    </div>
+    <div class="card">
+      <h4>G3 · 意图可承载</h4>
+      <p class="small">意图枚举容纳整稿任务与页集合作用域，M0 阶段安全拦截，不误伤现有单页链路。</p>
+      <p class="small"><b>判据</b>：deck 意图被识别后文档 JSON 前后完全一致，且只提示一次「M1 提供」。</p>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card">
+      <h4>G4 · 发送范围可见（A-15）</h4>
+      <p class="small">每次 AI 任务在任务卡显示「发送给谁、发了什么、没发什么」，明确密钥与图片像素不外发。</p>
+      <p class="small"><b>判据</b>：摘要文案不包含 API Key；字段清单与实际请求体一致。</p>
+    </div>
+    <div class="card">
+      <h4>G5 · 回归可重复（A-13）</h4>
+      <p class="small">新增 schema / 迁移 / 页动作 / 意图 / 隐私的自动化用例，并把现有三条脚本纳入必跑清单。</p>
+      <p class="small"><b>判据</b>：新脚本全 PASS，旧脚本零回归，循环依赖不增加。</p>
+    </div>
+  </div>
+
+  <h3>1.2 M0 范围内（只做这些）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:8%">ID</th><th style="width:24%">条目</th><th style="width:36%">M0 交付到哪一步</th><th>不在 M0 的部分</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">A-01</td><td>deck schema v2</td>
+        <td>字段定义、默认主题、v1→v2 迁移、校验器、序列化/反序列化；保存与导出写入 v2</td>
+        <td>主题编辑器、大纲 UI、备注 UI（M1）</td>
+      </tr>
+      <tr>
+        <td class="id">A-14</td><td>页级动作协议</td>
+        <td>7 个 op 的定义、规范化、原子应用、权限与校验、编译结果 <code>mode:"deck"</code> 的应用分支</td>
+        <td>由模型生成页动作（M1 的 deck planner）</td>
+      </tr>
+      <tr>
+        <td class="id">F-17</td><td>意图枚举扩展</td>
+        <td>task / scope / pageTargets 的规范化与存储；提示词只声明取值；deck 任务走安全拦截</td>
+        <td>诱导模型选择 deck 任务、路由到生成链（M1）</td>
+      </tr>
+      <tr>
+        <td class="id">A-15</td><td>隐私边界</td>
+        <td>纯函数生成发送摘要 + 任务卡一行展示 + 不含密钥的测试</td>
+        <td>整稿范围的发送确认弹层（M1）</td>
+      </tr>
+      <tr>
+        <td class="id">A-13</td><td>测试基线</td>
+        <td>迁移夹具、schema/动作/意图/隐私用例、基线结果记录</td>
+        <td>CI 流水线（A-08，P1 / M4）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>1.3 M0 明确不做（防止提前开工）</h3>
+  <div class="callout warn">
+    <strong>以下任何一项出现在 M0 的 PR 里，都视为范围越界，应拆到后续里程碑。</strong>
+    <ul style="margin-bottom:0">
+      <li><b>整套生成 / deck planner / 大纲卡片 / 页角色骨架 UI</b>（M1）——M0 只定义 <code>role</code> 字段与枚举。</li>
+      <li><b>主题编辑器与 8 套主题视觉</b>（M1）——M0 只落 <code>defaultTheme</code> 与校验。</li>
+      <li><b>IndexedDB / 多文档库 / 存储键改名</b>（M3）——M0 继续使用 <code>ppter.deck.v1</code> 键，仅升级载荷格式。</li>
+      <li><b>可编辑 PPTX、Diff 审阅条、一致性体检、图层面板</b>（M2–M3）。</li>
+      <li><b>CLI 入口</b>（2.x）——M0 只保证新模块无 DOM 依赖，不新增任何命令。</li>
+      <li><b>视觉审计截图外发</b>（P1 末位）——M0 的隐私摘要只描述请求元数据，不实现截图。</li>
+    </ul>
+  </div>
+
+  <h3>1.4 前置依赖与假设</h3>
+  <ul>
+    <li>工作区可运行 <code>node tools/serve.js</code>，并有可用 Chromium / Edge 供 Puppeteer 使用（现有 E2E 依赖 <code>puppeteer-core</code>，见 <code>tools/package.json</code>）。</li>
+    <li>现有 4 条工作流与删除守卫是<b>行为基线</b>：M0 不改变任何单页生成的提示词语义与守卫规则。</li>
+    <li>Q7 的 30 页硬上限在 M0 只写进 schema 校验与页动作校验，不实现生成侧预算。</li>
+    <li>Q8 的兼容方向为「旧→新必须，新→旧不承诺」，M0 需在 <code>docs/SCHEMA-V2.md</code> 写明。</li>
+  </ul>
+</section>
+
+<section id="s2">
+  <h2><span class="num">02</span>交付物清单</h2>
+  <p class="lead">7 个交付物，按「先纯函数、后接线、最后测试与文档」组织。纯函数模块（D2/D3/D4）不得 import 任何 DOM、state、render 模块，这是 Q1（CLI 预埋）的第一步。</p>
+
+  <table>
+    <thead><tr><th style="width:6%">编号</th><th style="width:17%">交付物</th><th style="width:9%">类型</th><th style="width:24%">路径</th><th style="width:26%">内容要点</th><th>验收映射</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">D1</td><td>Schema v2 契约文档</td>
+        <td><span class="badge b-doc">新增</span></td>
+        <td><code>docs/SCHEMA-V2.md</code></td>
+        <td>字段表、枚举、迁移矩阵、兼容方向、错误码、示例 JSON</td>
+        <td>文档评审；AC-M0-01/02</td>
+      </tr>
+      <tr>
+        <td class="id">D2</td><td>schema 纯函数模块</td>
+        <td><span class="badge b-new">新增</span></td>
+        <td><code>js/core/schema.js</code></td>
+        <td>常量、默认主题、迁移、校验、序列化/反序列化；零 DOM 依赖</td>
+        <td>AC-M0-01/02/04/09</td>
+      </tr>
+      <tr>
+        <td class="id">D3</td><td>页级动作协议</td>
+        <td><span class="badge b-new">新增</span></td>
+        <td><code>js/ai/page-actions.js</code></td>
+        <td>7 个 op、规范化、权限校验、原子应用、确定性错误码</td>
+        <td>AC-M0-05</td>
+      </tr>
+      <tr>
+        <td class="id">D4</td><td>发送范围摘要</td>
+        <td><span class="badge b-new">新增</span></td>
+        <td><code>js/ai/privacy.js</code>（+ <code>js/ai/card.js</code>、<code>styles/agent-card.css</code>）</td>
+        <td>纯函数描述请求范围；任务卡展示一行；不含密钥与像素</td>
+        <td>AC-M0-07</td>
+      </tr>
+      <tr>
+        <td class="id">D5</td><td>存储与链路接线</td>
+        <td><span class="badge b-mod">修改</span></td>
+        <td><code>js/core/state.js</code>、<code>js/core/history.js</code>、<code>js/storage/io.js</code>、<code>js/app/main.js</code>、<code>js/ai/plan.js</code>、<code>js/ai/tools.js</code>、<code>js/ai/orchestrator.js</code>、<code>js/ai/loop.js</code>、<code>js/ai/repair.js</code>、<code>js/ai/validate.js</code></td>
+        <td>deck 元数据入状态与快照；v2 读写；意图枚举；deck 任务安全拦截；<code>mode:"deck"</code> 应用与校验</td>
+        <td>AC-M0-01/02/03/06/08</td>
+      </tr>
+      <tr>
+        <td class="id">D6</td><td>M0 测试与夹具</td>
+        <td><span class="badge b-new">新增</span> <span class="badge b-mod">修改</span></td>
+        <td><code>tools/e2e-deck.cjs</code>（新）、<code>tools/fixtures/deck-v1-*.json</code>（新）、<code>tools/e2e-agent.cjs</code>（断言补充）</td>
+        <td>迁移、schema 校验、页动作、意图拦截、隐私、旧链路回归；输出逐条 PASS/FAIL</td>
+        <td>AC-M0-01–09</td>
+      </tr>
+      <tr>
+        <td class="id">D7</td>
+        <td>基线与索引更新</td>
+        <td><span class="badge b-doc">新增</span> <span class="badge b-mod">修改</span></td>
+        <td><code>docs/M0-BASELINE.md</code>（新）、<code>docs/ARCHITECTURE.md</code>、<code>docs/CONFIGURATION.md</code>、<code>js/_manifest.json</code></td>
+        <td>基线数字（模块数/依赖边/循环）、存储键与备份键说明、新模块登记</td>
+        <td>AC-M0-08；评审可追溯</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>交付物纪律</strong>
+    <p class="small" style="margin:0">不新建 <code>package.json</code>、不新增依赖、不改 <code>work.html</code> 结构（除任务卡由 JS 生成外）、不动 <code>styles/tokens.css</code> 与既有布局。所有新增 JS 必须是 ES Module，并在 <code>js/_manifest.json</code> 中登记。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="num">03</span>契约定义</h2>
+  <p class="lead">以下形状即为 M0 的冻结契约。M1 只允许在其上增加可选字段，不允许改名或改变语义；确需变更时走决议修订。</p>
+
+  <h3>3.1 deck schema v2（保存 / 导出的规范形态）</h3>
+  <pre><code>{
+  "schemaVersion": 2,
+  "id": "deck_lx3k9a",
+  "title": "未命名演示",
+  "createdAt": 1765000000000,
+  "updatedAt": 1765000000000,
+  "theme": {
+    "id": "neutral",
+    "name": "中性灰阶",
+    "palette": {
+      "primary": "#18181b",
+      "secondary": "#3f3f46",
+      "accent": "#2f6bff",
+      "neutrals": ["#fafafa", "#e4e4e7", "#a1a1aa", "#52525b", "#18181b"]
+    },
+    "typeScale": { "display": 64, "title": 40, "subtitle": 24, "body": 16, "caption": 12 },
+    "lineHeight": 1.35,
+    "radius": 12,
+    "decoration": { "budget": 4, "style": "minimal" },
+    "image": { "radius": 0, "saturation": 1, "overlay": "none" }
+  },
+  "outline": null,
+  "slides": [
+    {
+      "id": "slide_c1",
+      "role": "cover",
+      "title": null,
+      "notes": "",
+      "background": { "type": "color", "value": "#ffffff" },
+      "elements": [
+        {
+          "id": "t1", "type": "text",
+          "x": 118, "y": 176, "w": 720, "h": 210,
+          "text": "用浏览器重新想象演示",
+          "fontSize": 64, "fontFamily": "\"Segoe UI\", sans-serif",
+          "fontWeight": 800, "color": "#ffffff",
+          "align": "left", "valign": "top", "lineHeight": 1.16,
+          "opacity": 1
+        }
+      ]
+    }
+  ],
+  "current": 0,
+  "meta": { "app": "PPTER" }
+}</code></pre>
+
+  <table class="t-compact">
+    <thead><tr><th style="width:16%">字段</th><th style="width:14%">类型</th><th>规则</th></tr></thead>
+    <tbody>
+      <tr><td><code>schemaVersion</code></td><td>number</td><td>M0 起固定为 <code>2</code>；读取时兼容缺失（视为 v1）与 <code>version</code> 旧字段。</td></tr>
+      <tr><td><code>id</code> / <code>title</code></td><td>string</td><td>缺失时生成；标题可为空字符串，但不得为 <code>undefined</code>。M0 不提供改名入口。</td></tr>
+      <tr><td><code>theme</code></td><td>object</td><td>缺失时写入默认主题；部分字段缺失按字段级合并默认值。主题<b>不回溯修改</b>既有元素样式。</td></tr>
+      <tr><td><code>outline</code></td><td>object | null</td><td>M0 固定 <code>null</code>；M1 才定义 items 结构，M0 校验器允许 null，遇到非 null 时只保留不解析。</td></tr>
+      <tr><td><code>slides[].role</code></td><td>enum</td><td><code>cover | agenda | section | content | data | end | blank</code>，默认 <code>content</code>。</td></tr>
+      <tr><td><code>slides[].title</code></td><td>string | null</td><td>仅供大纲与检索，不参与渲染；迁移时不猜测。</td></tr>
+      <tr><td><code>slides[].notes</code></td><td>string</td><td>≤ 2000 字符，超出截断并记 warning。</td></tr>
+      <tr><td><code>slides[].background</code></td><td>object</td><td><code>type: color | gradient | image</code>；渐变 id 必须存在于 <code>GRADIENTS</code>；颜色必须为 3/6/8 位十六进制。</td></tr>
+      <tr><td><code>slides[].elements</code></td><td>array</td><td>沿用现有 <code>normalizeElement</code> 的容错；<b>未知字段必须原样保留</b>（用于未来元素类型与用户插件数据）。</td></tr>
+      <tr><td><code>current</code></td><td>number</td><td>0 ≤ current &lt; slides.length；越界时夹取并记 warning。</td></tr>
+      <tr><td><code>meta</code></td><td>object</td><td>预留；M0 只写 <code>app</code>，允许携带未知键。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>内部状态不做嵌套改造</strong>
+    <p class="small" style="margin:0">为避免触碰 <code>render</code> / <code>slides</code> / <code>present</code> 等大量模块，<code>state.slides</code> 与 <code>state.current</code> 保持原样，仅新增 <code>state.deck = { schemaVersion, id, title, createdAt, updatedAt, theme, outline }</code>。保存/导出时由 <code>serializeDeck()</code> 组装成上面的嵌套形态；读取时由 <code>hydrateDeck()</code> 拆回扁平状态。<b>这是 M0 最重要的取舍：用一次序列化换取全仓库零渲染改动。</b></p>
+  </div>
+
+  <h3>3.2 v1 → v2 迁移矩阵</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:18%">输入</th><th style="width:30%">判定</th><th style="width:32%">迁移动作</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td><code>{schemaVersion:2, slides:[…]}</code></td><td>已是 v2</td><td>仅做字段级补全与校验；不写回除非有 warning 修复</td><td>幂等：再次迁移输出深比较一致</td></tr>
+      <tr><td><code>{version:1, slides:[…], current}</code></td><td>1.0 本地存档</td><td>补 <code>id/title/theme/outline/meta</code>；逐页补 <code>role/title/notes</code></td><td>元素与背景<b>原样保留</b></td></tr>
+      <tr><td><code>{app:"PPTER", slides:[…]}</code></td><td>1.0 导出 JSON</td><td>同上，忽略 <code>exportedAt</code></td><td>可再次导出为 v2</td></tr>
+      <tr><td><code>[slide, slide]</code>（裸数组）</td><td>旧格式</td><td>包装为 <code>{slides:[…]}</code> 后迁移</td><td>兼容早期手写文件</td></tr>
+      <tr><td>缺 <code>slides</code> / 空数组 / 非对象</td><td>非法</td><td>不迁移，返回错误 <code>E_DECK_SHAPE</code></td><td>调用方提示「文件格式不正确」，<b>不覆盖</b>当前文档</td></tr>
+      <tr><td>页数 &gt; 30</td><td>超限</td><td>不截断；返回警告 <code>W_SLIDE_LIMIT</code> 并允许打开（只读提示）</td><td>避免用户历史长稿打不开</td></tr>
+    </tbody>
+  </table>
+  <p class="small">角色推断（仅迁移时，且仅两种确定情形）：<code>index === 0 → cover</code>；<code>index === last && slides.length &gt; 1 → end</code>；其余一律 <code>content</code>。不推断 agenda / data / section，避免制造错误语义。</p>
+  <p class="small"><b>备份键</b>：首次迁移时，若 <code>ppter.deck.v1</code> 原文可读，写入 <code>ppter.deck.v1.backup</code>（仅在不存在时写入，永不覆盖）。M3 迁 IndexedDB 时一并迁移该备份。</p>
+
+  <h3>3.3 页级动作协议（A-14）</h3>
+  <p>新增 7 个 op，与现有 10 个元素级 op 并列。元素级 op 只作用于单页，语义不变；页级 op 作用于 deck 结构，必须在<b>整稿克隆</b>上原子执行。</p>
+  <table class="t-compact">
+    <thead><tr><th style="width:17%">op</th><th style="width:38%">参数</th><th style="width:22%">行为</th><th>权限 / 失败码</th></tr></thead>
+    <tbody>
+      <tr><td><code>addSlide</code></td><td><code>{ index?, role?, background?, elements? }</code></td><td>插入新页，生成 <code>id</code>；<code>index</code> 缺省为末尾；<code>role</code> 缺省 <code>content</code></td><td>需 <code>allowAddPages</code>；<code>E_SLIDE_LIMIT</code>、<code>E_INDEX_RANGE</code></td></tr>
+      <tr><td><code>duplicateSlide</code></td><td><code>{ slideId, index? }</code></td><td>深拷贝并重生成页 id 与元素 id；<code>index</code> 缺省紧跟源页</td><td>需 <code>allowAddPages</code>；<code>E_PAGE_NOT_FOUND</code></td></tr>
+      <tr><td><code>deleteSlide</code></td><td><code>{ slideId }</code></td><td>删除该页并修正 <code>current</code></td><td>需 <code>allowDeletePages</code>；<code>E_LAST_SLIDE</code>（不允许删到 0 页）</td></tr>
+      <tr><td><code>moveSlide</code></td><td><code>{ slideId, toIndex }</code></td><td>移动到目标下标（0 基）</td><td>需 <code>allowReorderPages</code>；<code>E_INDEX_RANGE</code></td></tr>
+      <tr><td><code>setSlideRole</code></td><td><code>{ slideId, role }</code></td><td>改页角色，仅元数据</td><td><code>E_ROLE_INVALID</code></td></tr>
+      <tr><td><code>setSlideNotes</code></td><td><code>{ slideId, text }</code></td><td>写备注，超 2000 字符截断并记 warning</td><td><code>E_NOTES_TOO_LONG</code>（严格模式）</td></tr>
+      <tr><td><code>setSlideBackground</code></td><td><code>{ slideId, background }</code></td><td>与现有 <code>setBackground</code> 共用背景校验，但显式指定页</td><td><code>E_BACKGROUND_INVALID</code>、<code>E_PAGE_NOT_FOUND</code></td></tr>
+    </tbody>
+  </table>
+
+  <h4>编译结果与原子性</h4>
+  <pre><code>{
+  "mode": "deck",
+  "deckId": "deck_lx3k9a",
+  "actions": [ { "op": "addSlide", "index": 2, "role": "section" } ],
+  "summary": "新增 1 页章节页"
+}</code></pre>
+  <ul>
+    <li><b>原子性</b>：对 <code>{ deck, slides, current }</code> 深拷贝后顺序执行；任一动作失败 → 丢弃草稿，返回 <code>{ ok:false, error:{ code, index, message } }</code>，原文档<b>零改动</b>。</li>
+    <li><b>一次性提交</b>：全部成功后才写回 <code>state.slides/current</code>，调用一次 <code>commit()</code>、一次 <code>renderAll()</code>；不得每个 op 各提交一次（否则撤销要按很多次）。</li>
+    <li><b>快照守卫</b>：应用前比较整稿快照（含 deck 元数据），生成期间用户手改过则整体拒绝，沿用现有「页面在生成过程中已被修改」文案，改为「文稿在生成过程中已被修改」。</li>
+    <li><b>上限</b>：页数上限 30（Q7）；<code>addSlide/duplicateSlide</code> 使页数超限时拒绝，不自动截断。</li>
+  </ul>
+
+  <h4>权限判定（新增，默认全 false）</h4>
+  <table class="t-compact">
+    <thead><tr><th style="width:22%">字段</th><th style="width:44%">命中规则（用户原文）</th><th>缺省时行为</th></tr></thead>
+    <tbody>
+      <tr><td><code>allowAddPages</code></td><td>含「加一页 / 新增一页 / 拆成两页 / 复制这页 / 补一页」等明确新增语义</td><td>拒绝 <code>addSlide</code> / <code>duplicateSlide</code>，返回 <code>E_PERMISSION_DENIED</code></td></tr>
+      <tr><td><code>allowDeletePages</code></td><td>含「删掉这页 / 去掉这一页 / 合并这两页」等明确删除语义</td><td>拒绝 <code>deleteSlide</code>；与现有元素级删除守卫同源，<b>不得因 deck 任务而放宽</b></td></tr>
+      <tr><td><code>allowReorderPages</code></td><td>含「调换顺序 / 移到第 N 页 / 把目录放到前面」等明确排序语义</td><td>拒绝 <code>moveSlide</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.4 意图枚举扩展（F-17）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:14%">字段</th><th style="width:44%">M0 取值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>task</code></td><td><code>design | modify | qa | beautify | plan_deck | gen_deck | restyle_deck | audit_deck</code></td><td>后 4 个为 deck 级任务；M0 识别后安全拦截，M1 接入编排器</td></tr>
+      <tr><td><code>scope</code></td><td><code>full_page | local | none | restyle | page | pages | deck</code></td><td><code>page</code> 等价旧 <code>full_page</code>（保留旧值兼容）；<code>pages</code> 需配 <code>pageTargets</code>；<code>deck</code> 为整稿</td></tr>
+      <tr><td><code>pageTargets</code></td><td><code>string[]</code>（≤30，页 id）</td><td>新增字段。旧模型不返回时为空数组；<b>不得</b>与元素级 <code>targets</code> 混用</td></tr>
+      <tr><td><code>permissions</code></td><td><code>{allowDelete, allowRebuild, allowAddPages, allowDeletePages, allowReorderPages}</code></td><td>前两项沿用；后三项新增，默认 false</td></tr>
+      <tr><td>旧值兼容</td><td><code>design + full_page</code>、<code>modify + local</code>、<code>beautify + restyle</code>、<code>qa + none</code></td><td>语义与 1.0 完全一致，e2e 6 个既有模式必须原样通过</td></tr>
+    </tbody>
+  </table>
+  <p class="small"><b>M0 的提示词策略</b>：只把 <code>返回结构</code> 的枚举串更新为新取值（<code>js/ai/tools.js:158</code>），<b>不新增</b>任何把用户往 deck 任务引导的规则；新增「整稿/整套」诱导规则属于 M1-01，与 deck planner 同批上线。这样可避免出现「模型选了 deck 任务但产品没有能力」的空窗。</p>
+
+  <h3>3.5 发送范围摘要（A-15）</h3>
+  <pre><code>// describeAiPayload(input) → 结构（纯函数，绝不读取或返回 apiKey）
+{
+  "model": "deepseek-flash",
+  "host": "api.deepseek.com",
+  "scope": "full_page",
+  "sends": [
+    { "key": "page", "label": "当前页结构", "detail": "1 页 / 8 个元素" },
+    { "key": "text", "label": "文字内容", "detail": "约 420 字" },
+    { "key": "attachmentMeta", "label": "图片元数据", "detail": "2 张（仅名称与宽高）" }
+  ],
+  "excluded": ["API Key", "图片像素", "其他页面"],
+  "line": "发送至 api.deepseek.com · 当前页 8 元素 · 图片元数据 2 张 · 不含图片像素"
+}</code></pre>
+  <ul>
+    <li>必须复用现有 <code>buildAiSlideContext()</code> 的输出统计，不额外收集用户数据。</li>
+    <li><code>host</code> 从 <code>baseUrl</code> 解析，解析失败时显示 <code>自定义地址</code>，不得回显完整 URL 中的查询串。</li>
+    <li>任务卡在 <code>pipe-head</code> 下方渲染一行摘要；文案必须包含「不含图片像素」，且<b>永远不出现 Key 的任何前缀</b>。</li>
+  </ul>
+
+  <h3>3.6 模块 API 签名（供 M1 直接调用）</h3>
+  <pre><code>// js/core/schema.js
+export const SCHEMA_VERSION = 2;
+export const SLIDE_ROLES = ['cover','agenda','section','content','data','end','blank'];
+export const MAX_SLIDES = 30;
+export function createDefaultTheme(): Theme;
+export function createDeckMeta(partial?): DeckMeta;
+export function migrateDeckV1ToV2(raw): { ok, deck, slides, current, warnings, error? };
+export function hydrateDeck(raw): { ok, deck, slides, current, migrated, warnings, error? };
+export function serializeDeck(input): DeckV2;      // input: {deck, slides, current}
+export function validateDeck(payload): { ok, errors, warnings };
+
+// js/ai/page-actions.js
+export const AI_PAGE_OPS = ['addSlide','duplicateSlide','deleteSlide','moveSlide',
+  'setSlideRole','setSlideNotes','setSlideBackground'];
+export function normalizePageAction(action): PageAction;
+export function validatePageActions(draft, actions, permissions): { ok, errors };
+export function applyPageActions(draft, actions, permissions): { ok, draft, stats, error? };
+export function compileDeckPlan(plan): { mode:'deck', deckId, actions, summary };
+
+// js/ai/privacy.js
+export function describeAiPayload(input): PayloadSummary;</code></pre>
+</section>
+
+<section id="s4">
+  <h2><span class="num">04</span>模块级改动点</h2>
+  <p class="lead">逐文件列出「改什么、为什么、风险在哪」。开发按此表施工即可，不需要再猜设计意图；未列出的文件默认不动。</p>
+
+  <table>
+    <thead><tr><th style="width:4%">#</th><th style="width:18%">文件 / 模块</th><th style="width:7%">类型</th><th style="width:37%">具体改动</th><th style="width:18%">风险</th><th>验收</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">1</td><td><code>js/core/state.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td>在 <code>state</code> 增加 <code>deck</code> 字段（默认 null，启动时由 main 注入）；不改动既有字段与顺序。</td>
+        <td>无（纯增字段）</td><td>AC-02</td>
+      </tr>
+      <tr>
+        <td class="id">2</td><td><code>js/core/schema.js</code></td><td><span class="badge b-new">新</span></td>
+        <td>实现 §3.6 全部导出；默认主题与现有 <code>design.js</code> 的字阶/中性灰阶保持一致；校验器返回 <code>{ok, errors:[{code,path,message}], warnings}</code>。仅允许依赖 <code>core/constants.js</code>、<code>core/utils.js</code>。</td>
+        <td>默认值与 1.0 渲染不一致会导致「迁移后变样」——<b>主题不得回溯作用于元素</b></td><td>AC-01/02/04/09</td>
+      </tr>
+      <tr>
+        <td class="id">3</td><td><code>js/core/history.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td><code>snapshot()</code> 从 <code>{slides,current}</code> 扩展为 <code>{deck,slides,current}</code>；<code>applySnapshot()</code> 还原 <code>state.deck</code>。历史上限 60 不变。</td>
+        <td>旧快照结构不存在（仅内存），无迁移问题；注意 <code>shared.lastSnapshot</code> 初始化在 main，需同批改</td><td>AC-02/03</td>
+      </tr>
+      <tr>
+        <td class="id">4</td><td><code>js/storage/io.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td><code>saveToStorage</code> 用 <code>serializeDeck</code> 组装 v2 写入；<code>loadFromStorage</code> 用 <code>hydrateDeck</code> 返回 <code>{deck, slides, current, migrated}</code>；首次迁移写 <code>ppter.deck.v1.backup</code>；<code>exportJson</code> 输出 v2；<code>importJson</code> 接受 v1/v2 并给出具体失败原因（区分「结构不对」与「页数超限」）。<b>存储键 M0 不变</b>。</td>
+        <td>写 v2 后旧版打开会丢 theme/outline（元素不丢）；迁移失败必须不覆盖原数据</td><td>AC-01/02/03</td>
+      </tr>
+      <tr>
+        <td class="id">5</td><td><code>js/app/main.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td><code>init()</code> 接收新返回值：写入 <code>state.deck</code>，迁移时 toast「本地存档已升级为 2.0 格式（已保留备份）」；无存档时用 <code>createDeckMeta()</code> + <code>createStarterDeck()</code> 组合。</td>
+        <td>启动顺序：必须 set deck 后再 <code>snapshot()</code></td><td>AC-01/02</td>
+      </tr>
+      <tr>
+        <td class="id">6</td><td><code>js/ai/page-actions.js</code></td><td><span class="badge b-new">新</span></td>
+        <td>实现 §3.6 的 op 常量、规范化、权限校验、原子应用、<code>compileDeckPlan</code>；错误码集中导出；深拷贝用 <code>JSON.parse(JSON.stringify())</code>，不引入新库。</td>
+        <td>原子性写错会造成半改状态；删除最后一页必须拒绝</td><td>AC-05/09</td>
+      </tr>
+      <tr>
+        <td class="id">7</td><td><code>js/ai/plan.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td><code>normalizePipelineIntent</code>：扩展 task/scope 白名单，新增 <code>pageTargets</code>，保持旧映射（<code>restyle→beautify</code> 等）；<code>detectEditPermissions</code> 增加三个页权限字段（默认 false）；方案编译入口增加 <code>plan.mode==='deck'</code> 分支，委托 <code>compileDeckPlan</code>。</td>
+        <td>旧值映射若写错，会破坏 1.0 四条工作流；必须保留默认值逻辑</td><td>AC-05/06</td>
+      </tr>
+      <tr>
+        <td class="id">8</td><td><code>js/ai/tools.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td>① <code>agentIntentStep</code>：仅更新提示词枚举串；写入 <code>agent.intent.pageTargets</code>。② <code>agentCompileStep</code>：识别 <code>plan.mode==='deck'</code>，调用 <code>compileDeckPlan</code> 并生成 <code>{mode:'deck'}</code>。③ <code>agentApplyResult</code>：<code>mode==='deck'</code> 时比较<b>整稿</b>快照（<code>agent.startDeckSnapshot</code>），失败文案改为「文稿在生成过程中已被修改」。</td>
+        <td>快照守卫若仍按单页比较，会放过跨页覆盖</td><td>AC-05/06</td>
+      </tr>
+      <tr>
+        <td class="id">9</td><td><code>js/ai/orchestrator.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td><code>buildAgentStateSummary</code> 增加 <code>pageTargets</code> 与 <code>task</code> 的 deck 标记；<code>fallbackAgentDecision</code> / <code>enforceAgentTransition</code> 对 deck 任务返回安全决策，不进入元素级 plan/compile。</td>
+        <td>状态指纹需同步纳入 pageTargets，避免误判原地打转</td><td>AC-06</td>
+      </tr>
+      <tr>
+        <td class="id">10</td><td><code>js/ai/loop.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td><code>runAgentLoop</code> 在 <code>intent</code> 完成后检测 deck 任务：写入一条明确的失败步骤「整稿能力将在 2.0-M1 提供，本次未修改文稿」并 return，不再调用模型；<code>runAiPipeline</code> 记录 <code>startDeckSnapshot</code> 与 <code>agent.privacy</code>。</td>
+        <td>拦截必须发生在任何 compile/apply 之前；不得产生历史提交</td><td>AC-06/07</td>
+      </tr>
+      <tr>
+        <td class="id">11</td><td><code>js/ai/repair.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td><code>applyPipelineCompiled</code> 增加 <code>mode==='deck'</code> 分支：调用 <code>applyPageActions</code>，成功则整体写回并 <code>commit()+renderAll()</code> 一次，返回 <code>{ok, lines, page?}</code>；失败原样返回错误码，不改状态。</td>
+        <td>重复 commit 会污染撤销栈；写回顺序需先校验后赋值</td><td>AC-05</td>
+      </tr>
+      <tr>
+        <td class="id">12</td><td><code>js/ai/validate.js</code></td><td><span class="badge b-mod">改</span></td>
+        <td>新增 <code>validateDeckCompiled(compiled)</code>：校验页数 1–30、目标页存在、角色合法、备注长度、背景合法性；错误进 <code>errors</code>，设计类问题进 <code>warnings</code>，保持「error 阻断、warning 提示」。</td>
+        <td>不要与单页 <code>validatePipelineCompiled</code> 混写，避免影响现有校验</td><td>AC-05</td>
+      </tr>
+      <tr>
+        <td class="id">13</td><td><code>js/ai/privacy.js</code></td><td><span class="badge b-new">新</span></td>
+        <td>实现 <code>describeAiPayload(input)</code>：统计页/元素/字数/附件元数据，解析 host，生成 <code>line</code>；<b>禁止</b>接收或返回 <code>key</code> 字段（入参白名单）。</td>
+        <td>若把 config 整个传进来，容易误带 key；入参只接受 <code>{baseUrl, model}</code></td><td>AC-07</td>
+      </tr>
+      <tr>
+        <td class="id">14</td><td><code>js/ai/card.js</code>、<code>styles/agent-card.css</code></td><td><span class="badge b-mod">改</span></td>
+        <td><code>createAgentCard</code> 增加 <code>setPrivacy(line)</code>，在 <code>pipe-head</code> 下渲染一行 <code>.pipe-privacy</code>；CSS 加一条 12px 次要色样式，复用现有设计令牌。</td>
+        <td>不得改变任务卡既有步骤 DOM 结构（E2E 有断言）</td><td>AC-07/08</td>
+      </tr>
+      <tr>
+        <td class="id">15</td><td><code>tools/e2e-deck.cjs</code>、<code>tools/fixtures/</code></td><td><span class="badge b-new">新</span></td>
+        <td>启动本地服务 + Puppeteer，在页面上下文 <code>import()</code> 新模块跑断言；覆盖迁移、幂等、校验错误码、7 个页动作、原子性、权限、意图拦截、隐私不含 key。夹具至少 3 份：极简 1 页、典型 3 页（文本/形状）、复杂 2 页（图片 + 滤镜 + 未知字段）。</td>
+        <td>Puppeteer 浏览器路径需环境变量；夹具不得包含真实密钥或用户隐私</td><td>AC-01–07/09</td>
+      </tr>
+      <tr>
+        <td class="id">16</td><td><code>tools/e2e-agent.cjs</code></td><td><span class="badge b-mod">改</span></td>
+        <td>仅补充断言：6 个既有模式全 PASS、任务卡出现隐私行、控制台无错误；不改 Mock 的既有返回逻辑。</td>
+        <td>改 Mock 会掩盖回归</td><td>AC-08/10</td>
+      </tr>
+      <tr>
+        <td class="id">17</td><td><code>docs/SCHEMA-V2.md</code>、<code>docs/M0-BASELINE.md</code>、<code>docs/ARCHITECTURE.md</code>、<code>docs/CONFIGURATION.md</code>、<code>js/_manifest.json</code></td><td><span class="badge b-doc">文</span></td>
+        <td>契约文档按 §3 落地；基线记录模块数/依赖边/循环数、三条脚本结果；架构文档补「deck 元数据 + 序列化边界」；配置文档补 <code>ppter.deck.v1.backup</code> 键与兼容方向；manifest 登记 3 个新模块。</td>
+        <td>文档与实现不一致会导致 M1 返工</td><td>AC-08</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>4.1 明确不改的文件（避免误伤）</h3>
+  <div class="grid g3">
+    <div class="card"><h4>渲染与交互</h4><p class="small"><code>render/*</code>、<code>ui/*</code>、<code>present/*</code>、<code>slides/*</code>：M0 不涉及，任何改动都说明设计跑偏。</p></div>
+    <div class="card"><h4>AI 动作执行</h4><p class="small"><code>legacy-actions.js</code> 的 10 个元素 op、<code>aiApplyAction</code>、<code>buildAiSlideContext</code> 不改；页级 op 走新模块。</p></div>
+    <div class="card"><h4>外壳与样式</h4><p class="small"><code>work.html</code> 结构、<code>styles/tokens.css</code>、<code>index.html</code>、<code>landing</code> 不动；仅 <code>agent-card.css</code> 增一行样式。</p></div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="num">05</span>执行顺序</h2>
+  <p class="lead">严格按 S0→S7 推进。每步结束时应用都必须能正常启动；不允许「先把 main.js 改坏，最后一起修」。</p>
+
+  <div class="step">
+    <h4>S0 · 采集基线（不改任何代码）</h4>
+    <p class="io">输入：现有仓库 @ 8cfe2cd　输出：<code>docs/M0-BASELINE.md</code> 初稿</p>
+    <ul>
+      <li>运行三条脚本并原样记录结果：模块数 / 依赖边 / 循环依赖数、diag 控制台错误数、e2e 各模式 PASS 列表。</li>
+      <li>从真实使用中导出 3 份 v1 JSON 作为夹具（去除个人信息），放入 <code>tools/fixtures/</code>。</li>
+      <li>启动 <code>node tools/serve.js</code>，手动确认 4 条工作流各跑一次，记录为行为基线。</li>
+    </ul>
+    <div class="cmd">node tools/check-modules.js && node tools/diag.js && node tools/e2e-agent.cjs</div>
+    <p class="small"><b>退出判据</b>：基线数字与差异清单 §1.1 一致（39 模块 / 212 边 / 11 循环）；若不一致，先修正文档再继续。</p>
+  </div>
+
+  <div class="step">
+    <h4>S1 · schema 纯模块 + 夹具（不接线）</h4>
+    <p class="io">修改：新增 <code>js/core/schema.js</code>、<code>docs/SCHEMA-V2.md</code>、<code>tools/e2e-deck.cjs</code> 的 schema 部分</p>
+    <ul>
+      <li>先写常量与默认主题（对齐 <code>design.js:10-18</code> 的字阶与中性色），再写迁移，最后写校验。</li>
+      <li>迁移函数必须是纯函数：不读 <code>localStorage</code>、不读 <code>state</code>、不写 <code>console</code>。</li>
+      <li>测试通过页面上下文 <code>import('/js/core/schema.js')</code> 执行，不新增 Node ESM 配置。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：3 份夹具迁移成功；再次迁移输出与首次深比较一致；非法输入返回错误码而非抛异常。</p>
+  </div>
+
+  <div class="step">
+    <h4>S2 · 存储与状态接线（最小可用）</h4>
+    <p class="io">修改：<code>state.js</code>、<code>history.js</code>、<code>io.js</code>、<code>main.js</code></p>
+    <ul>
+      <li>按 §4 第 1/3/4/5 条施工；顺序必须是 state → history → io → main，保证每步可启动。</li>
+      <li>首次迁移写备份键；备份写入失败只记 warning，不阻断启动。</li>
+      <li>手动验证：旧存档打开 → 保存 → 刷新 → 元素与页码不变；<code>schemaVersion</code> 为 2。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：AC-M0-01/02/03 通过；刷新后撤销栈为空（与 1.0 行为一致）。</p>
+  </div>
+
+  <div class="step">
+    <h4>S3 · 页级动作纯模块 + 校验</h4>
+    <p class="io">修改：新增 <code>js/ai/page-actions.js</code>；<code>validate.js</code> 增 <code>validateDeckCompiled</code>；<code>repair.js</code> 增 <code>mode:"deck"</code> 分支</p>
+    <ul>
+      <li>先实现 <code>applyPageActions</code>（克隆 → 顺序执行 → 返回草稿），再补权限与错误码。</li>
+      <li>应用分支只负责「写回 + 一次 commit」，不要在里面重复做业务校验。</li>
+      <li>用纯对象测试原子性：第 2 个动作失败时，第 1 个也不生效。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：7 个 op 单测全过；删除最后一页、超 30 页、无权限三类拒绝均返回指定错误码。</p>
+  </div>
+
+  <div class="step">
+    <h4>S4 · 意图枚举与安全拦截</h4>
+    <p class="io">修改：<code>plan.js</code>、<code>tools.js</code>、<code>orchestrator.js</code>、<code>loop.js</code></p>
+    <ul>
+      <li>先改规范化（纯逻辑），再改提示词枚举串，最后加 loop 拦截。</li>
+      <li>拦截文案固定为「整稿能力将在 2.0-M1 提供，本次未修改文稿」，不得调用模型、不得 commit。</li>
+      <li>回归：Mock 的 normal / qa / beautify / full / no-delete / broken-images / review-fail 全部重跑。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：deck 意图前后文档 JSON 深比较一致；既有 6 个模式零回归；模型调用次数不增加。</p>
+  </div>
+
+  <div class="step">
+    <h4>S5 · 发送范围摘要</h4>
+    <p class="io">修改：新增 <code>js/ai/privacy.js</code>；<code>loop.js</code> 注入；<code>card.js</code> + <code>agent-card.css</code> 展示</p>
+    <ul>
+      <li>摘要只从已构建的 <code>context</code> 统计，不额外扫描 DOM、不读 <code>aiState.config.key</code>。</li>
+      <li>用带明显假 Key（如 <code>sk-TEST-DO-NOT-LEAK</code>）的 Mock 配置断言页面文本不含该串。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：AC-M0-07 通过；任务卡在 1280 宽下不换行溢出。</p>
+  </div>
+
+  <div class="step">
+    <h4>S6 · 夹具补全与全量回归</h4>
+    <p class="io">修改：<code>tools/e2e-deck.cjs</code>、<code>tools/e2e-agent.cjs</code>、<code>docs/M0-BASELINE.md</code></p>
+    <ul>
+      <li>把 S1–S5 的用例合并为一个脚本，输出逐条 PASS/FAIL 与失败原因；失败即非 0 退出。</li>
+      <li>补齐旧链路断言后，连续运行 3 次确认无随机失败（Mock 场景不应抖动）。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：新脚本全 PASS 且可重复；旧脚本全 PASS。</p>
+  </div>
+
+  <div class="step">
+    <h4>S7 · 文档、清单与交接</h4>
+    <p class="io">修改：<code>docs/*</code>、<code>js/_manifest.json</code></p>
+    <ul>
+      <li>同步更新契约文档与实现差异（若有），写清「新→旧不承诺」的边界。</li>
+      <li>在 PR 描述中附：改动清单、验收命令输出、迁移前后 JSON 样例、已知风险。</li>
+      <li>为 M1 留一段「已知可复用接口」说明：schema 导出、page-actions 导出、意图字段。</li>
+    </ul>
+    <p class="small"><b>退出判据</b>：AC-M0-08/09/10 通过，评审可在不读代码的情况下复现验收。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="num">06</span>验收标准</h2>
+  <p class="lead">每条都能被第三人独立复现。验收命令中的服务需先用 <code>node tools/serve.js</code> 启动（默认 5178）。</p>
+  <table>
+    <thead><tr><th style="width:7%">编号</th><th style="width:24%">验收项</th><th style="width:47%">判定标准</th><th>验证方式</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">AC-M0-01</td><td>v1 迁移无损且幂等</td>
+        <td>3 份 v1 夹具全部打开成功；每页 <code>elements</code> 数量、元素 <code>id</code>、<code>type</code>、文本内容、坐标尺寸与迁移前逐项相等；未知元素字段（夹具中埋 <code>futureFlag: true</code>）保留；同一输入连续迁移两次，输出深比较完全一致。</td>
+        <td><code>node tools/e2e-deck.cjs</code> 的 <code>schema</code> 组</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-02</td><td>保存格式与回读</td>
+        <td>保存后 localStorage 载荷 <code>schemaVersion === 2</code>；页数与 <code>current</code> 不变；刷新后 <code>state.deck.theme.typeScale.body === 16</code> 且 <code>slides.length</code> 不变；导出 JSON 含 <code>schemaVersion</code> 且可再次导入。</td>
+        <td>E2E 读取 <code>localStorage</code> + 手动刷新</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-03</td><td>迁移备份</td>
+        <td>首次迁移后存在 <code>ppter.deck.v1.backup</code>，内容与迁移前原文<b>字符串相等</b>；后续多次保存不修改该备份；手动清空 localStorage 后重启进入示例 deck，不报错。</td>
+        <td>E2E 断言 + 手动清空</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-04</td><td>校验器错误码</td>
+        <td>以下输入分别返回对应错误码且不抛异常：0 页 / 31 页 / 重复页 id / 非法 role / 非法背景渐变 / <code>current</code> 越界 / 非对象输入。错误对象含 <code>code</code>、<code>path</code>、<code>message</code>。</td>
+        <td><code>schema</code> 组 + 控制台无未捕获异常</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-05</td><td>页级动作</td>
+        <td>7 个 op 各自成功用例通过；删除最后一页返回 <code>E_LAST_SLIDE</code>；加到 31 页返回 <code>E_SLIDE_LIMIT</code>；未授权新增/删除/排序返回 <code>E_PERMISSION_DENIED</code>；一条动作失败时草稿与原对象深比较一致（原子性）；成功后只产生 1 个历史节点。</td>
+        <td><code>actions</code> 组 + 手动撤销一次</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-06</td><td>意图与安全拦截</td>
+        <td>Mock 返回 <code>gen_deck + deck</code> 时：任务卡出现「整稿能力将在 2.0-M1 提供」；文档 JSON 前后深比较一致；模型额外调用次数为 0；<code>pageTargets</code> 被写入意图摘要；旧 4 条工作流语义不变。</td>
+        <td><code>intent</code> 组 + 既有 E2E 全量</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-07</td><td>隐私摘要</td>
+        <td>任务卡出现一行发送摘要，包含「不含图片像素」；使用假 Key <code>sk-TEST-DO-NOT-LEAK</code> 时页面 DOM 文本与任务卡内的决策/产物展开区均不含该串；摘要中的元素数量与 Mock 收到的请求体一致。</td>
+        <td><code>privacy</code> 组（DOM 文本断言）</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-08</td><td>零回归与依赖健康</td>
+        <td><code>check-modules</code> 通过，模块数增加 3，循环依赖数仍为 11（M0 不要求解耦，但<b>不得新增</b>）；<code>diag</code> 0 个 console error；<code>e2e-agent</code> 全 PASS；<code>e2e-deck</code> 全 PASS。</td>
+        <td>三条既有命令 + 新命令</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-09</td><td>架构约束</td>
+        <td><code>schema.js</code> / <code>page-actions.js</code> / <code>privacy.js</code> 的 import 仅限 <code>core/constants.js</code>、<code>core/utils.js</code>（以及 page-actions 对 schema 的常量依赖）；不出现 <code>document</code>、<code>window</code>、<code>localStorage</code>、<code>state</code>；无新增依赖、无构建配置。</td>
+        <td><code>grep</code> 断言 + <code>git diff</code> 评审</td>
+      </tr>
+      <tr>
+        <td class="id">AC-M0-10</td><td>用户可见变化受控</td>
+        <td>除「任务卡隐私行」与「迁移提示 toast」外，界面无新增控件、无布局变化；工具栏、属性条、幻灯片列表、演示模式截图与基线一致（允许文字级差异：隐私行）。</td>
+        <td><code>tools/diff-shot.js</code> 或人工截图比对</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>验收记录要求</strong>
+    <p class="small" style="margin:0">PR 中粘贴四条命令的完整输出（含时间与 commit），不接受「我本地跑过了」的口头结论。任一 AC 未过，M0 不算完成，M1 不得启动。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <h2><span class="num">07</span>工程约束与代码规范</h2>
+  <table class="t-compact">
+    <thead><tr><th style="width:22%">约束</th><th>具体要求</th></tr></thead>
+    <tbody>
+      <tr><td>纯函数边界</td><td><code>schema.js</code> / <code>page-actions.js</code> / <code>privacy.js</code> 不 import DOM、state、render、storage；不读 <code>localStorage</code>；不写 <code>console</code>。副作用只能由调用方（io / loop / repair）承担。</td></tr>
+      <tr><td>零新依赖</td><td>不新增 npm 包、不引入 CDN、不引入构建器；深拷贝用原生 JSON 方案；ID 生成复用 <code>uid()</code>。</td></tr>
+      <tr><td>兼容优先</td><td>元素级 10 个 op 与 4 条工作流的行为不得改变；新增字段一律可选、带默认值；读取未知字段时保留而非丢弃。</td></tr>
+      <tr><td>错误处理</td><td>只在系统边界（文件导入、localStorage、模型返回）做防御；内部纯函数用返回值表达失败，不滥用 try/catch；错误码只增不改。</td></tr>
+      <tr><td>命名与注释</td><td>沿用现有中文 JSDoc 风格；新增导出函数必须有 <code>@param</code> / <code>@returns</code>；注释解释「为什么」，不复述代码。</td></tr>
+      <tr><td>模块登记</td><td>新模块必须加入 <code>js/_manifest.json</code>；不得产生新的循环依赖（<code>check-modules.js</code> 必须通过）。</td></tr>
+      <tr><td>提交粒度</td><td>按 S1–S7 分提交，每个提交可独立启动；禁止把 schema、UI 与测试混在一个提交里。</td></tr>
+      <tr><td>不做顺手重构</td><td>不重命名既有函数、不调整文件结构、不格式化未改动的文件；M0 的 diff 应集中在 §4 列出的文件。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s8">
+  <h2><span class="num">08</span>风险、回滚与升级路径</h2>
+  <table>
+    <thead><tr><th style="width:5%">#</th><th style="width:22%">风险</th><th style="width:9%">等级</th><th style="width:34%">触发条件与后果</th><th>缓解 / 回滚</th></tr></thead>
+    <tbody>
+      <tr><td class="id">R1</td><td>迁移丢字段</td><td><span class="badge b-risk">高</span></td><td>迁移只挑已知字段重建，导致用户元素上的扩展字段、滤镜参数丢失</td><td>迁移用「原对象展开 + 补默认值」，不重建元素；夹具埋未知字段做深比较；失败不写回</td></tr>
+      <tr><td class="id">R2</td><td>旧版覆盖新数据</td><td><span class="badge b-risk">高</span></td><td>用户用 1.0 打开同一浏览器存档后保存，theme/outline 被丢弃</td><td>迁移备份键 + 发布说明明示「升级后请勿回退旧版编辑」；M3 迁 IndexedDB 后彻底隔离</td></tr>
+      <tr><td class="id">R3</td><td>页动作非原子</td><td><span class="badge b-risk">高</span></td><td>部分 op 成功、后续失败，文档处于半改状态且无法撤销</td><td>深拷贝草稿 + 全部成功才写回 + 单次 commit；AC-M0-05 专门验证</td></tr>
+      <tr><td class="id">R4</td><td>意图枚举破坏旧链路</td><td><span class="badge b-p1">中</span></td><td>规范化默认值改动导致 <code>design/modify</code> 映射错位，单页生成异常</td><td>旧值映射加单测；既有 6 个 E2E 模式必须全绿；提示词只改枚举串不加规则</td></tr>
+      <tr><td class="id">R5</td><td>隐私摘要泄露密钥</td><td><span class="badge b-risk">高</span></td><td>图省事把整个 config 传入摘要并渲染，Key 出现在 DOM</td><td>入参白名单 + 假 Key 断言；Code Review 把此项列为必查</td></tr>
+      <tr><td class="id">R6</td><td>提前实现 M1</td><td><span class="badge b-p1">中</span></td><td>开发顺手把大纲/主题/生成写进 M0，评审范围失控</td><td>§1.3 清单 + PR 模板勾选「未实现 M1 能力」；超出即拆 PR</td></tr>
+    </tbody>
+  </table>
+
+  <h3>8.1 回滚策略</h3>
+  <ul>
+    <li><b>代码回滚</b>：M0 无用户可见功能，直接 revert 合并提交即可；不涉及数据库迁移脚本。</li>
+    <li><b>数据回滚</b>：迁移前的原文在 <code>ppter.deck.v1.backup</code>；如需恢复，提供一次性手动步骤（控制台写入）并写入 runbook，不默认自动回滚。</li>
+    <li><b>灰度</b>：M0 不启用灰度开关（Q10 的开关在 M4 才引入）；M0 合并后对用户表现为「无变化 + 一次迁移提示」。</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2><span class="num">09</span>完成定义与交接</h2>
+
+  <h3>9.1 Definition of Done</h3>
+  <ol>
+    <li>§2 的 7 个交付物全部落在仓库，且 <code>js/_manifest.json</code> 已登记新模块。</li>
+    <li>AC-M0-01–10 全部通过，PR 中附四条命令的完整输出。</li>
+    <li>3 份 v1 夹具迁移前后逐项核对记录齐全（元素数、id、文本、坐标、未知字段）。</li>
+    <li><code>docs/SCHEMA-V2.md</code> 与实现一致；文档明确「旧→新必须、新→旧不承诺」。</li>
+    <li>代码评审确认三件事：纯模块无 DOM 依赖、页动作原子、隐私摘要无密钥。</li>
+    <li>无新增循环依赖、无新增依赖、无构建配置改动。</li>
+    <li>M1 需要的接口（schema / page-actions / intent 字段）可直接调用，无需再改契约。</li>
+    <li>已知限制写入 PR：不支持 30 页以上、迁移后旧版会丢主题元数据、deck 任务暂被拦截。</li>
+  </ol>
+
+  <h3>9.2 交接给 M1 的输入</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:24%">交接物</th><th style="width:26%">位置</th><th>M1 如何使用</th></tr></thead>
+    <tbody>
+      <tr><td>schema 契约与实现</td><td><code>docs/SCHEMA-V2.md</code>、<code>js/core/schema.js</code></td><td>直接构造 deck、写 theme/outline、做页级校验；不再重新定义字段</td></tr>
+      <tr><td>页动作 API</td><td><code>js/ai/page-actions.js</code></td><td>deck planner 产出 <code>mode:"deck"</code> 的 actions，复用原子应用与权限守卫</td></tr>
+      <tr><td>意图契约</td><td><code>js/ai/plan.js</code>、<code>js/ai/tools.js</code></td><td>M1 只需加「诱导规则 + 路由 + planner 工具」，不改枚举语义</td></tr>
+      <tr><td>回归夹具与脚本</td><td><code>tools/fixtures/</code>、<code>tools/e2e-deck.cjs</code></td><td>新增 deck 生成用例时在此扩展，保护旧数据路径</td></tr>
+      <tr><td>基线报告</td><td><code>docs/M0-BASELINE.md</code></td><td>作为性能与回归对比的起点（模块数、循环数、E2E 通过项）</td></tr>
+      <tr><td>已知缺口</td><td>PR 描述 + 本文档 §8</td><td>M1 第一件事是移除 deck 意图拦截并接上 planner</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.3 PR 模板（M0 专用）</h3>
+  <pre><code>[ ] 本 PR 仅覆盖 M0：A-01 / A-14 / A-15 / A-13 / F-17
+[ ] 未实现整套生成、大纲 UI、主题编辑器、IndexedDB、Diff、体检、CLI
+[ ] 新增纯模块 import 仅限 constants / utils（附 grep 证据）
+[ ] 7 个页动作单测通过，原子性用例通过
+[ ] 迁移夹具 3 份，元素与未知字段零丢失（附前后对比）
+[ ] 假 Key 未出现在 DOM（附断言）
+[ ] check-modules / diag / e2e-agent / e2e-deck 四条命令输出已粘贴
+[ ] 文档与 manifest 已更新
+[ ] 已知限制与回滚方式已写明</code></pre>
+</section>
+
+<section id="s10">
+  <h2><span class="num">10</span>附录</h2>
+
+  <h3>10.1 现有代码证据（施工前先读）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:38%">事实</th><th>位置</th></tr></thead>
+    <tbody>
+      <tr><td>1.0 存档结构与 <code>version:1</code> 写入</td><td><code>js/storage/io.js:22-40</code></td></tr>
+      <tr><td>1.0 读取仅校验 <code>slides</code> 数组</td><td><code>js/storage/io.js:56-66</code></td></tr>
+      <tr><td>导入 JSON 时逐页重建（会丢顶层信息）</td><td><code>js/storage/io.js:85-117</code></td></tr>
+      <tr><td>元素规范化（未知字段经 Object.assign 保留）</td><td><code>js/storage/io.js:122-149</code></td></tr>
+      <tr><td>快照仅含 slides + current</td><td><code>js/core/history.js:20-53</code></td></tr>
+      <tr><td>启动读档与示例 deck</td><td><code>js/app/main.js:25-43</code></td></tr>
+      <tr><td>10 个元素级动作白名单</td><td><code>js/ai/legacy-actions.js:19-32</code></td></tr>
+      <tr><td>意图提示词与规范化</td><td><code>js/ai/tools.js:151-221</code>、<code>js/ai/plan.js:14-38</code></td></tr>
+      <tr><td>删除/重建权限判定</td><td><code>js/ai/plan.js:216-267</code></td></tr>
+      <tr><td>总控兜底与跳转约束</td><td><code>js/ai/orchestrator.js:111-238</code></td></tr>
+      <tr><td>应用前单页快照守卫</td><td><code>js/ai/tools.js:1087-1093</code></td></tr>
+      <tr><td>编译结果应用（full / patch）</td><td><code>js/ai/repair.js:194-214</code></td></tr>
+      <tr><td>单页校验入口</td><td><code>js/ai/validate.js:44-142</code></td></tr>
+      <tr><td>任务卡 DOM 结构与 head 区</td><td><code>js/ai/card.js:13-35</code></td></tr>
+      <tr><td>Agent 主循环与入口</td><td><code>js/ai/loop.js:32-238</code></td></tr>
+      <tr><td>现有 E2E 模式与 Mock</td><td><code>tools/e2e-agent.cjs:20-140</code></td></tr>
+      <tr><td>模块图校验</td><td><code>tools/check-modules.js</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.2 验收命令</h3>
+  <pre><code># 0) 启动静态服务（另开终端）
+node tools/serve.js 5178
+
+# 1) 模块图：不得新增循环依赖
+node tools/check-modules.js
+
+# 2) 启动诊断：0 个 console error
+node tools/diag.js
+
+# 3) 现有 Agent E2E：全 PASS
+node tools/e2e-agent.cjs
+
+# 4) M0 专用：schema / 迁移 / 页动作 / 意图 / 隐私
+node tools/e2e-deck.cjs
+
+# 可选：视觉回归（如已装依赖）
+node tools/diff-shot.js</code></pre>
+
+  <h3>10.3 评审清单（Reviewer 逐项勾选）</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4>契约正确性</h4>
+      <ul class="small" style="margin:0">
+        <li>schema 字段与 §3.1 一致，默认主题与 <code>design.js</code> 对齐</li>
+        <li>迁移只补字段、不重建元素；角色推断仅 cover/end</li>
+        <li>页动作 7 个 op 参数、错误码与 §3.3 一致</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>安全与兼容</h4>
+      <ul class="small" style="margin:0">
+        <li>删除页受权限守卫，删不到 0 页</li>
+        <li>原子应用：失败零副作用、只 commit 一次</li>
+        <li>隐私摘要不含 Key / 图片像素</li>
+        <li>旧 4 条工作流与 6 个 E2E 模式零回归</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>架构纪律</h4>
+      <ul class="small" style="margin:0">
+        <li>纯模块无 DOM / state / storage 依赖</li>
+        <li>无新依赖、无构建配置、无框架</li>
+        <li>新模块已在 manifest 登记</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>可交接性</h4>
+      <ul class="small" style="margin:0">
+        <li>M1 可直接调用接口，无需再改契约</li>
+        <li>文档、基线、已知限制齐全</li>
+        <li>回滚方式可执行</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>10.4 文档记录</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:14%">版本</th><th style="width:18%">日期</th><th style="width:22%">状态</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>v1.0</td><td>2026-12-15</td><td>可开工</td><td>依据 DR-2.0-01 与差异清单 v0.1 编写；覆盖 M0 五个条目与 10 条验收</td></tr>
+    </tbody>
+  </table>
+</section>
+
+  <div class="foot">
+    <span>PPTER 2.0 · M0 研发任务书 · TB-2.0-M0</span>
+    <span>范围变更须同步 DR-2.0-01 并重新审批</span>
+  </div>
+</div>
+</body>
+</html>
