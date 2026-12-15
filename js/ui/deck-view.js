@@ -8,9 +8,10 @@
  * - 只读 state，写入动作走 slides.js / history.js。
  * ============================================================ */
 import { $, $$ } from '../core/dom.js';
+import { commit } from '../core/history.js';
 import { state } from '../core/state.js';
-import { esc } from '../core/utils.js';
-import { buildSlideDom } from '../render/dom.js';
+import { esc, toast } from '../core/utils.js';
+import { applyZoom, buildSlideDom, renderAll } from '../render/dom.js';
 import { deleteSlide, duplicateSlide, goToSlide } from '../slides/slides.js';
 
 /** 视图偏好存储键 */
@@ -112,6 +113,8 @@ function renderDeckView() {
 
   const preview = state.deckRun && Array.isArray(state.deckRun.preview) ? state.deckRun.preview : [];
   const slides = Array.isArray(state.slides) ? state.slides : [];
+  const app = document.querySelector('.app');
+  if (app) app.classList.toggle('no-slides', slides.length === 0);
   const outline = state.deck && state.deck.outline;
   const outlineItems = outline && Array.isArray(outline.items) ? outline.items : [];
   const failedItems = outlineItems.map(function (item, index) {
@@ -238,6 +241,12 @@ function setViewMode(mode, options) {
     btn.setAttribute('aria-selected', String(on));
   });
   if (next === 'deck') renderDeckView();
+  else {
+    syncStageCrumb();
+    // 从整套视图切回时画布刚恢复显示，等布局完成后再按可见尺寸重算缩放
+    requestAnimationFrame(function () { applyZoom(); });
+    setTimeout(function () { applyZoom(); }, 0);
+  }
   window.dispatchEvent(new CustomEvent('ppter:view-changed', { detail: { mode: next } }));
 }
 
@@ -251,11 +260,42 @@ function restoreViewMode() {
 }
 
 /**
- * 绑定视图切换、卡片点击与卡片操作
+ * 同步单页视图左上角的 deck 标题与当前页角色（U-09）
  */
+function syncStageCrumb() {
+  const deckNode = $('#crumbDeck');
+  const roleNode = $('#crumbRole');
+  if (!deckNode || !roleNode) return;
+  const slide = state.slides[state.current];
+  deckNode.textContent = (state.deck && state.deck.title) || '未命名演示';
+  roleNode.value = slide && slide.role ? slide.role : 'content';
+  roleNode.disabled = !slide;
+}
+
+/**
+ * 修改当前页角色（只改元数据，不重排既有元素）
+ * @param {string} role 角色
+ */
+function changeCurrentRole(role) {
+  const slide = state.slides[state.current];
+  if (!slide || !role || slide.role === role) return;
+  slide.role = role;
+  commit();
+  renderAll();
+  syncStageCrumb();
+  toast('页角色已更新');
+}
+
 function bindDeckView() {
   if (bound) return;
   bound = true;
+
+  const roleNode = $('#crumbRole');
+  if (roleNode) {
+    roleNode.addEventListener('change', function () { changeCurrentRole(roleNode.value); });
+  }
+  syncStageCrumb();
+  window.addEventListener('ppter:slide-changed', syncStageCrumb);
 
   const switcher = $('#viewSwitch');
   if (switcher) {
@@ -301,6 +341,7 @@ function bindDeckView() {
   }
 
   window.addEventListener('ppter:deck-changed', function () {
+    syncStageCrumb();
     if (state.viewMode === 'deck') renderDeckView();
   });
 
