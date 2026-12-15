@@ -228,6 +228,95 @@ async function moduleChecks() {
   }, skeletons.getSkeleton('content-standard'));
   add('正文压标题会被骨架校验拒稿', fitBad.ok === false && fitBad.errors.length > 0, fitBad);
 
+  // 文本颜色硬性收敛到 ≤3
+  const colorPages = [{
+    elements: [
+      { type: 'text', color: '#111111', text: 'a' },
+      { type: 'text', color: '#222222', text: 'b' },
+      { type: 'text', color: '#333333', text: 'c' },
+      { type: 'text', color: '#444444', text: 'd' },
+      { type: 'text', color: '#555555', text: 'e' },
+      { type: 'text', color: '#666666', text: 'f' }
+    ]
+  }];
+  planner.capDeckTextColors(colorPages, themes.getTheme('tech-dark'));
+  const cappedColors = new Set(colorPages[0].elements.map(function (el) { return String(el.color).toLowerCase(); }));
+  add('[P2] 文本颜色硬性收敛到 ≤3 种', cappedColors.size <= 3, Array.from(cappedColors));
+
+  // 数字 / 符号类短文本按实际行高保证不溢出
+  const numPage = planner.normalizeDeckPage({
+    mode: 'full',
+    background: { type: 'color', value: '#ffffff' },
+    elements: [
+      { id: 't1', type: 'text', text: '数据标题', x: 64, y: 64, w: 800, h: 72, fontSize: 41, color: '#111111', fontFamily: 'Arial' },
+      { id: 't2', type: 'text', text: '10', x: 64, y: 200, w: 200, h: 80, fontSize: 40, color: '#111111', fontFamily: 'Arial' }
+    ]
+  }, skeletons.getSkeleton('data-highlight'), themes.getTheme('tech-dark'), { pageNumber: 3, role: 'data', title: '数据', roleLabel: '数据' });
+  const numNeed = function (el) {
+    const lh = Number(el.lineHeight) > 0 ? Number(el.lineHeight) : 1.35;
+    return Math.ceil(Number(el.fontSize) * lh) + 2;
+  };
+  const numEl = numPage.elements.find(function (el) { return el.type === 'text' && el.text === '10'; });
+  add('[P2] 纯数字正文按实际行高抬框高（不溢出）', !!numEl && Number(numEl.h) >= numNeed(numEl), numEl);
+
+  // 数字当标题时不准挪锚点，改为降字号到放得下
+  const numTitlePage = planner.normalizeDeckPage({
+    mode: 'full',
+    background: { type: 'color', value: '#ffffff' },
+    elements: [
+      { id: 'n1', type: 'text', text: '10', x: 64, y: 64, w: 900, h: 76, fontSize: 64, color: '#111111', fontFamily: 'Arial' },
+      { id: 'n2', type: 'text', text: '覆盖高校与用户规模', x: 64, y: 160, w: 900, h: 40, fontSize: 24, color: '#333333', fontFamily: 'Arial' }
+    ]
+  }, skeletons.getSkeleton('data-metrics'), themes.getTheme('tech-dark'), { pageNumber: 9, role: 'data', title: '数据', roleLabel: '数据' });
+  const numTitleEl = numTitlePage.elements.find(function (el) { return el.type === 'text' && el.text === '10'; });
+  const numTitleFit = planner.checkSkeletonFit(numTitlePage, skeletons.getSkeleton('data-metrics'));
+  add('[P2] 数字标题降字号后不溢出且标题锚点仍被识别',
+    !!numTitleEl && Number(numTitleEl.fontSize) < 64 && Number(numTitleEl.h) >= numNeed(numTitleEl) &&
+    Number(numTitleEl.y) === 64 && numTitleFit.ok === true,
+    { el: numTitleEl, fit: numTitleFit });
+
+  // 遮挡与底衬：形状后绘制且相交=遮挡；形状先绘制且完整包住=底衬
+  const covering = planner.checkSkeletonFit({
+    elements: [
+      { type: 'text', text: '页面标题', x: 64, y: 72, w: 1000, h: 90, fontSize: 41 },
+      { type: 'text', text: '正文被压住', x: 200, y: 300, w: 400, h: 120, fontSize: 24 },
+      { type: 'shape', shape: 'rect', x: 150, y: 260, w: 600, h: 260, fill: '#222222', fillOpacity: 1 }
+    ]
+  }, skeletons.getSkeleton('content-standard'));
+  const backing = planner.checkSkeletonFit({
+    elements: [
+      { type: 'text', text: '页面标题', x: 64, y: 72, w: 1000, h: 90, fontSize: 41 },
+      { type: 'shape', shape: 'rect', x: 150, y: 260, w: 600, h: 260, fill: '#222222', fillOpacity: 1 },
+      { type: 'text', text: '卡片上的正文', x: 200, y: 300, w: 400, h: 120, fontSize: 24 }
+    ]
+  }, skeletons.getSkeleton('content-standard'));
+  add('[P2] 形状遮挡正文被拒稿、底衬不误判',
+    covering.ok === false && covering.errors.indexOf('正文被形状遮挡') >= 0 &&
+    backing.errors.indexOf('正文被形状遮挡') < 0, { covering: covering, backing: backing });
+
+  // 细装饰条压字：直接拒稿；规范化后应被挪开或删除
+  const ruleHit = planner.checkSkeletonFit({
+    elements: [
+      { type: 'text', text: '页面标题', x: 64, y: 72, w: 1000, h: 90, fontSize: 41 },
+      { type: 'text', text: '正文一行', x: 64, y: 300, w: 600, h: 40, fontSize: 24 },
+      { type: 'shape', shape: 'rect', x: 64, y: 320, w: 240, h: 8, fill: '#222222', fillOpacity: 1 }
+    ]
+  }, skeletons.getSkeleton('content-standard'));
+  const ruleMoved = planner.normalizeDeckPage({
+    mode: 'full',
+    background: { type: 'color', value: '#ffffff' },
+    elements: [
+      { id: 't1', type: 'text', text: '页面标题', x: 64, y: 72, w: 1000, h: 80, fontSize: 40, color: '#111111' },
+      { id: 't2', type: 'text', text: '正文一行', x: 64, y: 300, w: 600, h: 40, fontSize: 24, color: '#333333' },
+      { id: 'r1', type: 'shape', shape: 'rect', x: 64, y: 320, w: 240, h: 8, fill: '#222222', fillOpacity: 1 }
+    ]
+  }, skeletons.getSkeleton('content-standard'), themes.getTheme('tech-dark'), { pageNumber: 4, role: 'content', title: '正文', roleLabel: '正文' });
+  const movedRule = ruleMoved.elements.find(function (el) { return el.type === 'shape' && Number(el.h) <= 8; });
+  const ruleFit = planner.checkSkeletonFit(ruleMoved, skeletons.getSkeleton('content-standard'));
+  add('[P2] 装饰条压正文被拒稿、规范化后自动让位',
+    ruleHit.ok === false && ruleHit.errors.indexOf('文字与装饰条重叠') >= 0 &&
+    (!movedRule || ruleFit.ok === true), { ruleHit: ruleHit, movedRule: movedRule, ruleFit: ruleFit });
+
   const content = planner.outlineToContent({
     title: '增长数据', keyMessage: '用数字说明', points: ['转化率 32%', '留存 48%', '成本下降 21%']
   });
@@ -379,6 +468,10 @@ function installMock() {
       }
       if (window.__ppterFailPage && Number(context.page) === Number(window.__ppterFailPage)) {
         return sse('这不是 JSON，模拟第 ' + context.page + ' 页生成失败');
+      }
+      if (window.__ppterEmptyPage && Number(context.page) === Number(window.__ppterEmptyPage)) {
+        if (body.stream === false) return json({ choices: [{ message: { content: '' } }] });
+        return sse('');
       }
       let content = {};
       try {
@@ -1185,6 +1278,42 @@ async function readSlides(page) {
       retryResult.status === 'generated' && !!retryResult.slideId && retryResult.hasText, retryResult);
     check('[retry] 重试后失败卡片与左栏占位同步清除',
       retryResult.failedCards === 0 && retryResult.thumbFailed === 0, retryResult);
+
+    // G2. 连续空响应：3 次后触发兜底，仍失败则隔离并写清原因
+    await resetDeck(page, 1);
+    await page.evaluate(function () { window.__ppterEmptyPage = 4; });
+    await useDeckScope(page);
+    await sendPrompt(page, '做一套 6 页的课程汇报');
+    await page.evaluate(function () {
+      document.querySelector('input[name="deckMode"][value="append"]').click();
+      document.querySelector('#btnDeckGenerate').click();
+    });
+    await waitCardDone(page);
+    const emptyResult = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const state = stateMod.state;
+      const item = state.deck.outline.items[3];
+      const cards = document.querySelectorAll('.pipe-card');
+      const last = cards[cards.length - 1];
+      const layouts = (window.__m1log || []).filter(function (entry) {
+        return entry.type === 'layout' && entry.user.indexOf('第 4 页') >= 0;
+      }).length;
+      return {
+        status: item.status,
+        error: item.error || '',
+        badge: last ? last.querySelector('.pipe-badge').textContent.trim() : '',
+        cardText: last ? last.textContent.replace(/\s+/g, ' ') : '',
+        layouts: layouts,
+        slides: state.slides.length
+      };
+    });
+    check('[fallback] 连续 3 次空响应后触发兜底重试并写清失败原因',
+      emptyResult.status === 'failed' &&
+      emptyResult.cardText.indexOf('空响应兜底') >= 0 &&
+      emptyResult.error.indexOf('连续 3 次空响应') >= 0 &&
+      emptyResult.error.indexOf('兜底重试仍失败') >= 0 &&
+      emptyResult.layouts === 4, emptyResult);
+    await page.evaluate(function () { window.__ppterEmptyPage = 0; });
 
     // H. 作用域安全
     await resetDeck(page, 1);

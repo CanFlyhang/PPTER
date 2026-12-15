@@ -610,7 +610,8 @@ async function agentPlanStep(agent, step) {
  * @param {object} agent Agent 运行状态
  * @param {object} step 任务卡步骤
  */
-async function agentLayoutStep(agent, step) {
+async function agentLayoutStep(agent, step, options) {
+  const opt = options || {};
   step.run('正在把内容块与素材排成页面布局');
   const content = agent.content || {};
   const assets = agent.assets || { images: [] };
@@ -647,11 +648,11 @@ async function agentLayoutStep(agent, step) {
       '上游交接（最近）：\n' + JSON.stringify(recentHandoffs(agent, 8), null, 2),
       '当前页（JSON）：\n' + agent.contextText
     ].join('\n\n'),
-    maxTokens: aiMaxOutput(),
+    maxTokens: opt.maxTokens || aiMaxOutput(),
     temperature: 0.3,
     timeout: 90000,
     webSearch: true,
-    onDelta: function (delta) {
+    onDelta: opt.stream === false ? undefined : function (delta) {
       if (delta.reasoningDelta) step.stream(delta.reasoningDelta);
       if (delta.contentDelta) step.stream(delta.contentDelta);
     }

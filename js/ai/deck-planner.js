@@ -520,6 +520,32 @@ function clampMargin(element) {
 }
 
 /**
+ * 判断外框是否完整包含内框
+ * @param {object} outer 外框
+ * @param {object} inner 内框
+ * @param {number} [pad] 容差
+ * @returns {boolean} 是否包含
+ */
+function containsRect(outer, inner, pad) {
+  const gap = pad || 0;
+  return Number(inner.x) >= Number(outer.x) - gap &&
+    Number(inner.y) >= Number(outer.y) - gap &&
+    Number(inner.x) + Number(inner.w) <= Number(outer.x) + Number(outer.w) + gap &&
+    Number(inner.y) + Number(inner.h) <= Number(outer.y) + Number(outer.h) + gap;
+}
+
+/**
+ * 判断是否为不透明形状（可作底衬，也可能遮挡文字）
+ * @param {object} element 元素
+ * @returns {boolean} 是否不透明
+ */
+function isOpaqueShape(element) {
+  if (!element || element.type !== 'shape') return false;
+  const opacity = element.fillOpacity == null ? 1 : Number(element.fillOpacity);
+  return !!element.fill && opacity >= 0.6 && Number(element.w) >= 24 && Number(element.h) >= 24;
+}
+
+/**
  * 判断两个矩形是否相交
  * @param {object} a 矩形
  * @param {object} b 矩形
@@ -597,6 +623,103 @@ function normalizeDeckPage(compiled, skeleton, theme, options) {
     element.h = Math.min(Number(element.h) || 0, bodyBox.h);
     element.x = Math.max(bodyBox.x, Math.min(Number(element.x) || 0, bodyBox.x + bodyBox.w - element.w));
     element.y = Math.max(bodyBox.y, Math.min(Number(element.y) || 0, bodyBox.y + bodyBox.h - element.h));
+  });
+
+  // 纯数字 / 符号类短文本按实际行高保证不溢出；锚点文本不挪位置，改为降字号
+  const NUMERIC = /^[\s\d%+\-–—→←↑↓/·.,:：()（）]+$/;
+  elements.forEach(function (element) {
+    if (element.type !== 'text') return;
+    const text = String(element.text || '').trim();
+    if (!text || text.length > 6 || !NUMERIC.test(text)) return;
+    const lineHeight = Number(element.lineHeight) > 0 ? Number(element.lineHeight) : 1.35;
+    const need = Math.ceil(Number(element.fontSize || 0) * lineHeight) + 2;
+    if (Number(element.h) >= need) return;
+    if (element !== titleEl && element !== subtitleEl) {
+      element.h = Math.min(need, bodyBox.h);
+      return;
+    }
+    const fit = scale.filter(function (size) { return Math.ceil(size * lineHeight) + 2 <= Number(element.h); });
+    if (fit.length) element.fontSize = Math.max.apply(null, fit);
+    else element.h = Math.min(need, bodyBox.h);
+  });
+
+  // 正文被不透明形状遮挡时自动移位；完整包住文字且先绘制的形状视为底衬
+  const entries = elements.map(function (element, index) { return { el: element, i: index }; });
+  const opaque = entries.filter(function (item) { return isOpaqueShape(item.el); });
+  const floatTexts = texts.filter(function (element) {
+    return element !== titleEl && element !== subtitleEl;
+  });
+  floatTexts.forEach(function (text) {
+    opaque.forEach(function (shape) {
+      if (overlapArea(text, shape.el) <= 400) return;
+      const index = elements.indexOf(text);
+      const backing = containsRect(shape.el, text, 2) && shape.i < index;
+      if (backing) return;
+      const gap = 8;
+      if (Number(shape.el.y) + Number(shape.el.h) + gap + Number(text.h) <= bodyBox.y + bodyBox.h) {
+        text.y = Number(shape.el.y) + Number(shape.el.h) + gap;
+      } else if (Number(shape.el.y) - gap - Number(text.h) >= bodyBox.y) {
+        text.y = Number(shape.el.y) - gap - Number(text.h);
+      } else if (Number(shape.el.x) + Number(shape.el.w) + gap + Number(text.w) <= bodyBox.x + bodyBox.w) {
+        text.x = Number(shape.el.x) + Number(shape.el.w) + gap;
+      } else if (Number(shape.el.x) - gap - Number(text.w) >= bodyBox.x) {
+        text.x = Number(shape.el.x) - gap - Number(text.w);
+      }
+      text.y = Math.max(bodyBox.y, Math.min(Number(text.y) || 0, bodyBox.y + bodyBox.h - Number(text.h)));
+      text.x = Math.max(bodyBox.x, Math.min(Number(text.x) || 0, bodyBox.x + bodyBox.w - Number(text.w)));
+      // 移位后与其它正文叠在一起时继续下移，避免两行字压在同一位置
+      let guard = 0;
+      while (guard < 4) {
+        const clash = texts.filter(function (other) {
+          return other !== text && other !== titleEl && other !== subtitleEl && overlapArea(text, other) > 400;
+        })[0];
+        if (!clash) break;
+        const next = Number(clash.y) + Number(clash.h) + 8;
+        if (next + Number(text.h) > bodyBox.y + bodyBox.h) break;
+        text.y = next;
+        guard += 1;
+      }
+    });
+  });
+
+  // 细装饰条与任何文字相交时让位：优先上移，顶部没空间时下移；仍放不下则删掉装饰
+  elements.forEach(function (rule) {
+    if (rule.type !== 'shape') return;
+    const thin = Number(rule.h) <= 8 && Number(rule.w) > Number(rule.h);
+    if (!thin) return;
+    const hits = texts.filter(function (text) { return overlapArea(rule, text) > 0; });
+    if (!hits.length) return;
+    const tops = hits.map(function (text) { return Number(text.y); });
+    const bottoms = hits.map(function (text) { return Number(text.y) + Number(text.h); });
+    const candidates = [Math.min.apply(null, tops) - Number(rule.h) - 6, Math.max.apply(null, bottoms) + 6]
+      .concat(tops.map(function (y) { return y - Number(rule.h) - 6; }))
+      .concat(bottoms.map(function (y) { return y + 6; }));
+    for (let i = 0; i < candidates.length; i++) {
+      const y = candidates[i];
+      if (y < bodyBox.y || y + Number(rule.h) > bodyBox.y + bodyBox.h) continue;
+      rule.y = y;
+      const still = texts.some(function (text) { return overlapArea(rule, text) > 0; });
+      if (!still) return;
+    }
+    rule.__drop = true;
+  });
+  elements = elements.filter(function (element) { return !element.__drop; });
+
+  // 移位后仍相交时把文字调到最上层（后绘制），保证文字不被形状盖住
+  [titleEl, subtitleEl].concat(floatTexts).forEach(function (text) {
+    if (!text) return;
+    const covered = opaque.some(function (shape) {
+      if (overlapArea(text, shape.el) <= 400) return false;
+      // 形状先绘制且完整包住文字 = 底衬，不必提层
+      if (containsRect(shape.el, text, 2) && elements.indexOf(shape.el) < elements.indexOf(text)) return false;
+      return elements.indexOf(shape.el) > elements.indexOf(text);
+    });
+    if (!covered) return;
+    const at = elements.indexOf(text);
+    if (at >= 0) {
+      elements.splice(at, 1);
+      elements.push(text);
+    }
   });
 
   elements.forEach(clampMargin);
@@ -696,10 +819,21 @@ function checkSkeletonFit(page, skeleton) {
   if (!skeleton || !elements.length) return { ok: true, errors: errors };
   const texts = elements.filter(function (element) { return element && element.type === 'text'; });
   if (!texts.length) return { ok: true, errors: errors };
+  // 标题优先按锚点位置识别：数字标题可能被降过字号，不能只靠字号判断
   let titleEl = null;
-  texts.forEach(function (element) {
-    if (!titleEl || Number(element.fontSize) > Number(titleEl.fontSize)) titleEl = element;
-  });
+  if (skeleton.title) {
+    texts.forEach(function (element) {
+      if (titleEl) return;
+      if (Math.abs(Number(element.x) - skeleton.title.x) <= 1 && Math.abs(Number(element.y) - skeleton.title.y) <= 1) {
+        titleEl = element;
+      }
+    });
+  }
+  if (!titleEl) {
+    texts.forEach(function (element) {
+      if (!titleEl || Number(element.fontSize) > Number(titleEl.fontSize)) titleEl = element;
+    });
+  }
   if (titleEl && skeleton.title) {
     if (Math.abs(Number(titleEl.x) - skeleton.title.x) > 1 || Math.abs(Number(titleEl.y) - skeleton.title.y) > 1) {
       errors.push('标题未对齐骨架锚点');
@@ -728,6 +862,33 @@ function checkSkeletonFit(page, skeleton) {
       if (inter > Math.min(titleArea, area) * 0.15 && inter > 400) errors.push('正文与标题重叠');
     });
   }
+  // 正文与不透明形状：完整包住且先绘制的算底衬，其余相交算遮挡
+  const indexed = elements.map(function (element, index) { return { el: element, i: index }; });
+  const opaque = indexed.filter(function (item) { return isOpaqueShape(item.el); });
+  indexed.forEach(function (item) {
+    if (!item.el || item.el.type !== 'text') return;
+    if (item.el === titleEl || isPageNumber(item.el)) return;
+    if (subtitleY != null && Math.abs(Number(item.el.y) - subtitleY) <= 1) return;
+    const area = Math.max(1, Number(item.el.w) * Number(item.el.h));
+    opaque.forEach(function (shape) {
+      const inter = overlapArea(item.el, shape.el);
+      if (inter <= Math.min(area, 400) * 0.12) return;
+      // 形状在文字之后绘制才算遮挡；文字在上层时视为可读
+      if (shape.i < item.i) return;
+      errors.push('正文被形状遮挡');
+    });
+  });
+  // 细装饰条穿过文字（任何文字）都算压字：文字与装饰条不能相交
+  indexed.forEach(function (rule) {
+    const el = rule.el;
+    if (!el || el.type !== 'shape') return;
+    const thin = el.shape === 'line' || (Number(el.h) <= 8 && Number(el.w) > Number(el.h));
+    if (!thin) return;
+    indexed.forEach(function (item) {
+      if (!item.el || item.el.type !== 'text' || isPageNumber(item.el)) return;
+      if (overlapArea(el, item.el) > 4) errors.push('文字与装饰条重叠');
+    });
+  });
   elements.forEach(function (element) {
     if (!element || element.type !== 'shape') return;
     const isRule = element.shape === 'line' || (Number(element.h) <= 8 && Number(element.w) > Number(element.h));
@@ -749,7 +910,6 @@ function checkSkeletonFit(page, skeleton) {
  * @returns {Array} 处理后的页面
  */
 function capDeckTextColors(pages, theme) {
-  const palette = themePalette(theme);
   const counts = Object.create(null);
   pages.forEach(function (page) {
     (page.elements || []).forEach(function (element) {
@@ -760,15 +920,60 @@ function capDeckTextColors(pages, theme) {
   });
   const kept = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 3);
   if (!kept.length) return pages;
+  // 强调色用于数据/亮点文本，若在稿子里出现过就挤进保留集，避免全篇只剩灰阶
+  const accent = theme && theme.palette && theme.palette.accent ? String(theme.palette.accent).toLowerCase() : '';
+  if (accent && counts[accent] && kept.indexOf(accent) < 0 && kept.length === 3) kept[2] = accent;
   pages.forEach(function (page) {
     (page.elements || []).forEach(function (element) {
       if (element.type !== 'text' || !element.color) return;
       const key = String(element.color).toLowerCase();
       if (kept.indexOf(key) >= 0) return;
-      element.color = nearestPaletteColor(element.color, kept.concat(palette));
+      // 只收敛到保留的 3 种颜色，不能再映射回色板，否则唯一色数会超过 3
+      element.color = nearestColorIn(kept, element.color);
     });
   });
   return pages;
+}
+
+/**
+ * 在给定颜色里找最近的一个（用于硬性收敛文本色）
+ * @param {string[]} list 候选颜色
+ * @param {string} color 目标颜色
+ * @returns {string} 最近颜色
+ */
+function nearestColorIn(list, color) {
+  const target = hexToRgb(color);
+  if (!target) return list[0];
+  let best = list[0];
+  let bestDist = Infinity;
+  list.forEach(function (item) {
+    const rgb = hexToRgb(item);
+    if (!rgb) return;
+    const dist = Math.pow(rgb.r - target.r, 2) + Math.pow(rgb.g - target.g, 2) + Math.pow(rgb.b - target.b, 2);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = item;
+    }
+  });
+  return best;
+}
+
+/**
+ * 十六进制颜色转 RGB
+ * @param {string} color 颜色
+ * @returns {{r:number,g:number,b:number}|null} RGB
+ */
+function hexToRgb(color) {
+  const value = String(color || '').trim();
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
+  if (short) {
+    return { r: parseInt(short[1] + short[1], 16), g: parseInt(short[2] + short[2], 16), b: parseInt(short[3] + short[3], 16) };
+  }
+  const full = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
+  if (full) {
+    return { r: parseInt(full[1], 16), g: parseInt(full[2], 16), b: parseInt(full[3], 16) };
+  }
+  return null;
 }
 
 /**

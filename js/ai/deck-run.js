@@ -100,45 +100,79 @@ function buildDeckActions(results, oldIds, mode) {
 async function runPage(baseAgent, task, theme, card, total, memoryPrompt) {
   let lastError = '';
   for (let attempt = 0; attempt <= MAX_PAGE_RETRIES; attempt++) {
-    const pageAgent = createPageAgent(task, {
-      theme: theme,
-      totalPages: total,
-      card: card,
-      memory: memoryPrompt,
-      promptText: baseAgent && baseAgent.promptText ? baseAgent.promptText : ''
-    });
-    pageAgent.content = outlineToContent(task);
-    try {
-      const s1 = card.beginStep('排版 Agent', attempt ? '第 ' + (attempt + 1) + ' 次尝试：按骨架重排' : '按骨架与主题排布');
-      pageAgent.currentStep = s1;
-      await agentLayoutStep(pageAgent, s1);
-
-      const s2 = card.beginStep('方案评审', '检查是否满足大纲与角色');
-      await agentReviewStep(pageAgent, s2);
-      if (!pageAgent.review || pageAgent.review.ok !== true) {
-        throw new Error((pageAgent.review && pageAgent.review.summary) || '方案评审未通过');
-      }
-
-      const s3 = card.beginStep('动作编译', '把方案编译成可编辑元素');
-      agentCompileStep(pageAgent, s3);
-      if (!pageAgent.compiled || pageAgent.compiled.mode !== 'full') {
-        throw new Error(pageAgent.lastError || '方案无法编译');
-      }
-
-      const s4 = card.beginStep('代码校验', '检查边界、重叠与安全边距');
-      await agentValidateStep(pageAgent, s4);
-      if (!pageAgent.report || !pageAgent.report.ok) {
-        throw new Error((pageAgent.report && pageAgent.report.errors.join('；')) || '校验未通过');
-      }
-      return { ok: true, compiled: pageAgent.compiled, error: '' };
-    } catch (err) {
-      lastError = err && err.message ? err.message : '生成失败';
-      if (attempt < MAX_PAGE_RETRIES) {
-        card.beginStep('单页重试', '第 ' + (attempt + 1) + ' 次失败：' + lastError).error(lastError);
-      }
+    const result = await attemptPage(baseAgent, task, theme, card, total, memoryPrompt, attempt, null);
+    if (result.ok) return result;
+    lastError = result.error;
+    if (attempt < MAX_PAGE_RETRIES) {
+      card.beginStep('单页重试', '第 ' + (attempt + 1) + ' 次失败：' + lastError).error(lastError);
     }
   }
+  // 连续空响应兜底：降低输出上限并切非流式，再试一次；仍失败才计入隔离
+  if (lastError.indexOf('没有返回内容') >= 0) {
+    const fallback = card.beginStep('空响应兜底', '连续 3 次空响应：降低输出上限并切非流式重试');
+    const result = await attemptPage(baseAgent, task, theme, card, total, memoryPrompt, MAX_PAGE_RETRIES + 1, {
+      maxTokens: 1536,
+      stream: false
+    });
+    if (!result.ok) {
+      fallback.error('兜底重试仍失败：' + result.error);
+      return { ok: false, compiled: null, error: '连续 3 次空响应，兜底重试仍失败：' + result.error };
+    }
+    fallback.done('兜底重试成功');
+    return result;
+  }
   return { ok: false, compiled: null, error: lastError };
+}
+
+/**
+ * 单次页面生成尝试：layout → review → compile → validate
+ * @param {object} baseAgent 原始 Agent
+ * @param {object} task 页任务
+ * @param {object} theme 主题
+ * @param {object} card 任务卡
+ * @param {number} total 总页数
+ * @param {string} memoryPrompt 记忆片段
+ * @param {number} attempt 尝试序号
+ * @param {object|null} layoutOptions 兜底参数（maxTokens / stream）
+ * @returns {Promise<object>} {ok, compiled, error}
+ */
+async function attemptPage(baseAgent, task, theme, card, total, memoryPrompt, attempt, layoutOptions) {
+  const pageAgent = createPageAgent(task, {
+    theme: theme,
+    totalPages: total,
+    card: card,
+    memory: memoryPrompt,
+    promptText: baseAgent && baseAgent.promptText ? baseAgent.promptText : ''
+  });
+  pageAgent.content = outlineToContent(task);
+  try {
+    const s1 = card.beginStep('排版 Agent',
+      layoutOptions ? '兜底模式：限制输出长度、关闭流式' :
+        (attempt ? '第 ' + (attempt + 1) + ' 次尝试：按骨架重排' : '按骨架与主题排布'));
+    pageAgent.currentStep = s1;
+    await agentLayoutStep(pageAgent, s1, layoutOptions || undefined);
+
+    const s2 = card.beginStep('方案评审', '检查是否满足大纲与角色');
+    await agentReviewStep(pageAgent, s2);
+    if (!pageAgent.review || pageAgent.review.ok !== true) {
+      throw new Error((pageAgent.review && pageAgent.review.summary) || '方案评审未通过');
+    }
+
+    const s3 = card.beginStep('动作编译', '把方案编译成可编辑元素');
+    agentCompileStep(pageAgent, s3);
+    if (!pageAgent.compiled || pageAgent.compiled.mode !== 'full') {
+      throw new Error(pageAgent.lastError || '方案无法编译');
+    }
+
+    const s4 = card.beginStep('代码校验', '检查边界、重叠与安全边距');
+    await agentValidateStep(pageAgent, s4);
+    if (!pageAgent.report || !pageAgent.report.ok) {
+      throw new Error((pageAgent.report && pageAgent.report.errors.join('；')) || '校验未通过');
+    }
+    return { ok: true, compiled: pageAgent.compiled, error: '' };
+  } catch (err) {
+    return { ok: false, compiled: null, error: err && err.message ? err.message : '生成失败' };
+  }
 }
 
 /**

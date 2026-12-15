@@ -1,6 +1,7 @@
 # M1 真实模型联调报告（DeepSeek 官方端点）
 
 - 构建：`2ea3634`（M1 验收版），本地服务 `http://127.0.0.1:5178/work.html`
+- 本轮修复：见 §8（颜色硬收敛 / 形状遮挡 / 数字溢出 / 空响应兜底）；真实模型复跑被余额阻塞，见 §9
 - 模型：`deepseek-flash`（官方模型名，DeepSeek-V4.1-Flash）
 - 端点：`https://api.deepseek.com/v1`（OpenAI 兼容格式，官方 Base URL）
 - Key：`sk-****（末 4 位 4854）`（仅写入测试浏览器 localStorage 的 `ppter.ai.config`，测试结束已清除；未写入仓库、未写入本报告全文）
@@ -88,3 +89,53 @@ DeepSeek 官方定价（`deepseek-flash`，非高峰时段，缓存未命中按�
 
 - 测试结束已从 localStorage 删除 `ppter.ai.config`、会话与记忆键；测试脚本仅存于 `/tmp`，仓库内无 Key、无 `ppter.config.json`、无新增未跟踪密钥文件。
 - 本报告与截图不包含完整 Key；仓库 `git status` 中仅新增本报告与 `docs/design/shots-real/` 截图。
+
+## 8. 本轮修复（联调问题 1–4）
+
+| 问题 | 修复方式 | 断言 |
+| --- | --- | --- |
+| 文本颜色 6 种（>3） | `capDeckTextColors` 只保留频次前 3，其余按 RGB 距离**硬映射到这 3 种**（不再回落到主题色板）；若强调色在稿子里出现过，则顶替第 3 名保留，避免整篇只剩灰阶 | `[P2] 文本颜色硬性收敛到 ≤3 种` |
+| 正文被大卡片压住 / 文字压装饰条 | 新增 `isOpaqueShape`（fill + 不透明度 ≥0.6 + 宽高 ≥24）与遮挡判定：形状**后绘制**且相交 = 遮挡，形状**先绘制**且完整包住文字 = 底衬；遮挡先尝试上下左右移位，仍相交则把文字提到最上层；细装饰条上移/下移让位，实在放不下删除该装饰；`checkSkeletonFit` 新增「正文被形状遮挡」「文字与装饰条重叠」两类错误 | `[P2] 形状遮挡正文被拒稿、底衬不误判`、`[P2] 装饰条压正文被拒稿、规范化后自动让位` |
+| 纯数字/符号文本 6px 纵向溢出 | 按实际行高计算 `need = ceil(fontSize × lineHeight) + 2`：正文直接抬框高；标题/副标题不挪锚点，改成降到放得下的主题字阶；`checkSkeletonFit` 改为**按锚点位置**识别标题，数字标题降字号后仍能对齐校验 | `[P2] 纯数字正文按实际行高抬框高（不溢出）`、`[P2] 数字标题降字号后不溢出且标题锚点仍被识别` |
+| 连续空响应无兜底 | 连续 3 次「模型没有返回内容」后追加一次兜底：`max_tokens=1536` + 非流式重试；仍失败才计入隔离，失败原因写为「连续 3 次空响应，兜底重试仍失败：…」 | `[fallback] 连续 3 次空响应后触发兜底重试并写清失败原因` |
+
+### 8.1 离线复验（重放首轮真实产物，非新一次生成）
+
+- 输入：§2 首轮真实模型产出的 12 页 deck（`/tmp/real-run.json` → `twelve.slides`）
+- 做法：把这 12 页重放新版 `normalizeDeckPage` + `capDeckTextColors` + `checkSkeletonFit`，再渲染到画布，用 DOM 行盒（Range 行矩形）测量溢出与遮挡
+- 截图：`docs/design/shots-real2/`（`slide-12p-01..12.png`、`deck-12p.png`、`workbench-12p.png`）
+
+| 指标 | 首轮产物原样 | 重放新版规范化 |
+| --- | --- | --- |
+| 唯一文本颜色数 | 6 | **3**（`#fafafa` 55 / `#a1a1aa` 66 / `#2f6bff` 3） |
+| 文本纵向溢出 | 第 11 页 2 处（64px 数字需 86px，框高 80px） | **0** |
+| 形状遮挡正文 | 6 页（第 4、6、7、8、11、12 页） | **0** |
+| 装饰条压字 | 8 页（第 2、3、5、6、7、9、11、12 页） | **0** |
+| `checkSkeletonFit` 错误 | — | **0** |
+
+说明：第 11 页底部仍有两行正文互相重叠，那是模型自己把两个文本框放在同一 y（首轮产物原样即如此，与形状遮挡无关），需靠页面重试或换文案解决，未纳入本轮三项修复。
+
+## 9. 本轮真实模型复跑：被账户余额阻塞
+
+- 时间：2026-12-15 19:32–19:33（北京时间）
+- 结果：12 页大纲正常（2 次调用 / 7.0s），逐页生成在第 1 页即被 `HTTP 402 Insufficient Balance` 打断，**只落地 1 页，37 次调用（含重试），总耗时 21.0s**
+- 余额核查：`GET https://api.deepseek.com/user/balance` 返回
+  ```json
+  {"is_available":false,"balance_infos":[{"currency":"CNY","total_balance":"-0.01","granted_balance":"0.00","topped_up_balance":"-0.01"}]}
+  ```
+- 影响：本轮**没有**新的 12 页真实产物，`docs/design/shots-real2/` 是 §8.1 的离线复验截图，不是新一轮生成
+- 恢复方式（充值或换 Key 后重跑，Key 只走运行时环境变量）：
+  ```bash
+  cd /workspace/PPTER-4pjb45w9
+  DEEPSEEK_KEY='<新 Key>' node /tmp/real-run2.cjs   # 结果写 /tmp/real-run2.json，截图写 docs/design/shots-real2/
+  ```
+- 预算参考：§5 估算 12 页约 ¥0.25（非高峰），复跑前请确保余额 ≥ ¥1。
+
+## 10. 本轮测试结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `node tools/e2e-deck-m1.cjs` | **PASS 119**（新增 2 条 P2 断言） |
+| `node tools/e2e-deck.cjs` | PASS 115 |
+| `node tools/e2e-agent.cjs` | 46 PASS / 1 FAIL（既有 `config.json` 404 控制台断言，历史遗留） |
+| `node tools/check-modules.js` | 52 模块 / 281 依赖边 / 11 循环（与上轮一致，无新增循环） |
