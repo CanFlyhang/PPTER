@@ -152,10 +152,50 @@ function renderDeckView() {
   }
 
   grid.innerHTML = '';
-  slides.forEach(function (slide, index) {
+  const slideCards = slides.map(function (slide, index) {
     const info = describeSlide(slide, index);
-    grid.appendChild(buildCard(info, index, slide, false));
+    return buildCard(info, index, slide, false);
   });
+  // 失败页：不进入文档，但在 Deck 视图保留可重试的失败卡片（U-11）
+  // 位置与左栏占位同规则：插到「大纲中它后面第一张已有页」之前
+  let lastIndex = -1;
+  const failedPlacements = [];
+  outlineItems.forEach(function (item, ordinal) {
+    const found = item.slideId ? slides.findIndex(function (slide) { return slide.id === item.slideId; }) : -1;
+    if (found >= 0) lastIndex = found;
+    else if (item.status === 'failed') {
+      failedPlacements.push({ item: item, ordinal: ordinal, pos: Math.max(0, lastIndex + 1) });
+    }
+  });
+  const buildFailedCard = function (placement) {
+    const card = buildCard({
+      title: placement.item.title || '第 ' + (placement.ordinal + 1) + ' 页',
+      role: placement.item.role || 'content',
+      status: 'failed',
+      error: placement.item.error || '',
+      pageNo: placement.ordinal + 1
+    }, placement.ordinal, null, true);
+    card.dataset.failed = '1';
+    return card;
+  };
+  if (preview.length) {
+    // 生成中的网格以预览页为主，失败占位先排在预览之后
+    slideCards.forEach(function (card) { grid.appendChild(card); });
+    failedPlacements.forEach(function (placement) { grid.appendChild(buildFailedCard(placement)); });
+  } else {
+    let cursor = 0;
+    slideCards.forEach(function (card, index) {
+      while (cursor < failedPlacements.length && failedPlacements[cursor].pos <= index) {
+        grid.appendChild(buildFailedCard(failedPlacements[cursor]));
+        cursor += 1;
+      }
+      grid.appendChild(card);
+    });
+    while (cursor < failedPlacements.length) {
+      grid.appendChild(buildFailedCard(failedPlacements[cursor]));
+      cursor += 1;
+    }
+  }
   preview.forEach(function (page, offset) {
     const info = {
       title: page.title || '第 ' + (page.index + 1) + ' 页',
@@ -163,19 +203,6 @@ function renderDeckView() {
       status: page.status || 'generated'
     };
     grid.appendChild(buildCard(info, slides.length + offset, page.slide, true));
-  });
-
-  // 失败页：不进入文档，但在 Deck 视图保留可重试的失败卡片（U-11）
-  failedItems.forEach(function (entry) {
-    const info = {
-      title: entry.item.title || '第 ' + (entry.index + 1) + ' 页',
-      role: entry.item.role || 'content',
-      status: 'failed',
-      error: entry.item.error || ''
-    };
-    const card = buildCard(info, entry.index, null, true);
-    card.dataset.failed = '1';
-    grid.appendChild(card);
   });
 
   if (!total && empty) empty.hidden = false;
@@ -196,31 +223,36 @@ function renderDeckView() {
  * @returns {HTMLElement} 卡片
  */
 function buildCard(info, index, slide, isPreview) {
+  const isFailed = info.status === 'failed';
+  const pageNo = Number(info.pageNo) || index + 1;
   const card = document.createElement('article');
   card.className = 'deck-card role-' + info.role + (isPreview ? ' is-preview' : '') +
-    (info.status === 'failed' ? ' is-failed' : '');
+    (isFailed ? ' is-failed' : '');
   card.dataset.index = String(index);
   card.tabIndex = 0;
   card.setAttribute('role', 'button');
-  card.setAttribute('aria-label', '第 ' + (index + 1) + ' 页 ' + info.title);
+  card.setAttribute('aria-label', '第 ' + pageNo + ' 页 ' + info.title +
+    (isFailed ? '，生成失败' : ''));
   card.innerHTML =
-    '<div class="deck-thumb"></div>' +
+    '<div class="deck-thumb">' +
+      (isFailed
+        ? '<span class="deck-fail-tag">第 ' + pageNo + ' 页 · 失败</span>' +
+          '<div class="deck-fail">' +
+            '<p class="deck-reason" title="' + esc(info.error || '生成失败') + '">' + esc(info.error || '生成失败') + '</p>' +
+            '<button type="button" class="deck-retry" data-deck-act="retry">重试</button>' +
+          '</div>'
+        : '') +
+    '</div>' +
     '<div class="deck-meta">' +
-      '<span class="deck-no">' + String(index + 1).padStart(2, '0') + '</span>' +
+      '<span class="deck-no">' + String(pageNo).padStart(2, '0') + '</span>' +
       '<span class="role-badge">' + esc(ROLE_LABELS[info.role] || info.role) + '</span>' +
       (info.status === 'applied'
         ? '<span class="deck-ok" title="已应用" aria-label="已应用"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.2l2.2 2.2 4.8-4.8"/></svg></span>'
         : '<span class="deck-status st-' + esc(info.status) + '">' + esc(STATUS_LABELS[info.status] || '已应用') + '</span>') +
     '</div>' +
     '<div class="deck-name" title="' + esc(info.title) + '">' + esc(info.title) + '</div>' +
-    (info.status === 'failed'
-      ? '<div class="deck-fail">' +
-          '<p class="deck-reason" title="' + esc(info.error || '生成失败') + '">' + esc(info.error || '生成失败') + '</p>' +
-          '<button type="button" class="deck-retry" data-deck-act="retry">重试</button>' +
-        '</div>'
-      : '') +
     '<div class="deck-ops">' +
-      (info.status === 'failed'
+      (isFailed
         ? ''
         : '<button type="button" data-deck-act="edit" title="编辑" aria-label="编辑"><svg class="icon"><use href="#i-edit"/></svg></button>' +
           '<button type="button" data-deck-act="dup" title="复制" aria-label="复制"><svg class="icon"><use href="#i-copy"/></svg></button>' +
