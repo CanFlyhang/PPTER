@@ -19,7 +19,8 @@ const state = {
   activeTab: 'canvas',    // 当前分页：canvas | settings
   settingsTabOpen: true,  // 模型设置分页标签是否显示
   presenting: false,
-  presentIndex: 0
+  presentIndex: 0,
+  deck: null              // deck 元数据（schema v2）：{schemaVersion,id,title,createdAt,updatedAt,theme,outline,meta}
 };
 
 export { state };

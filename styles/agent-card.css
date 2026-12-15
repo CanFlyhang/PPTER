@@ -44,6 +44,14 @@
   font-size: 10px;
 }
 .pipe-steps { display: flex; flex-direction: column; gap: 2px; }
+/* 发送范围摘要：只占一行，不改变任务卡既有步骤结构 */
+.pipe-privacy {
+  margin: 0 0 7px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+  word-break: break-word;
+}
 .pipe-step { display: flex; gap: 8px; padding: 4px 0; }
 .pipe-dot {
   width: 8px;

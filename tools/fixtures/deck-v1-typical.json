@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "updatedAt": 1733000001000,
+  "current": 1,
+  "slides": [
+    {
+      "id": "s_typ_1",
+      "background": { "type": "gradient", "value": "graphite" },
+      "elements": [
+        {
+          "id": "t_typ_1",
+          "type": "text",
+          "x": 118,
+          "y": 176,
+          "w": 720,
+          "h": 210,
+          "rotation": 0,
+          "text": "典型三页·封面",
+          "fontSize": 64,
+          "fontFamily": "\"Microsoft YaHei\", sans-serif",
+          "fontWeight": 800,
+          "italic": false,
+          "underline": false,
+          "color": "#ffffff",
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.16,
+          "letterSpacing": 0,
+          "opacity": 1
+        },
+        {
+          "id": "s_typ_1",
+          "type": "shape",
+          "shape": "ellipse",
+          "x": 860,
+          "y": 120,
+          "w": 260,
+          "h": 260,
+          "rotation": 0,
+          "fill": "#ffffff",
+          "fillOpacity": 0.08,
+          "stroke": "#ffffff",
+          "strokeWidth": 0,
+          "strokeOpacity": 1,
+          "radius": 0,
+          "opacity": 1
+        }
+      ]
+    },
+    {
+      "id": "s_typ_2",
+      "background": { "type": "color", "value": "#fafafa" },
+      "layout": "two-column",
+      "elements": [
+        {
+          "id": "t_typ_2",
+          "type": "text",
+          "x": 96,
+          "y": 96,
+          "w": 520,
+          "h": 64,
+          "rotation": 0,
+          "text": "正文页标题",
+          "fontSize": 40,
+          "fontFamily": "\"Microsoft YaHei\", sans-serif",
+          "fontWeight": 700,
+          "italic": false,
+          "underline": false,
+          "color": "#18181b",
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.35,
+          "letterSpacing": 0,
+          "opacity": 1
+        },
+        {
+          "id": "t_typ_3",
+          "type": "text",
+          "x": 96,
+          "y": 192,
+          "w": 520,
+          "h": 180,
+          "rotation": 0,
+          "text": "第一段正文\n第二段正文",
+          "fontSize": 18,
+          "fontFamily": "\"Microsoft YaHei\", sans-serif",
+          "fontWeight": 400,
+          "italic": false,
+          "underline": false,
+          "color": "#3f3f46",
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.7,
+          "letterSpacing": 0.2,
+          "opacity": 1
+        },
+        {
+          "id": "s_typ_2",
+          "type": "shape",
+          "shape": "roundrect",
+          "x": 680,
+          "y": 192,
+          "w": 480,
+          "h": 320,
+          "rotation": 0,
+          "fill": "#e4e4e7",
+          "fillOpacity": 1,
+          "stroke": "#d4d4d8",
+          "strokeWidth": 1,
+          "strokeOpacity": 1,
+          "radius": 12,
+          "opacity": 1
+        }
+      ]
+    },
+    {
+      "id": "s_typ_3",
+      "background": { "type": "color", "value": "#18181b" },
+      "elements": [
+        {
+          "id": "t_typ_4",
+          "type": "text",
+          "x": 118,
+          "y": 300,
+          "w": 720,
+          "h": 120,
+          "rotation": 0,
+          "text": "谢谢观看",
+          "fontSize": 56,
+          "fontFamily": "\"Microsoft YaHei\", sans-serif",
+          "fontWeight": 800,
+          "italic": false,
+          "underline": false,
+          "color": "#ffffff",
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "letterSpacing": 1,
+          "opacity": 1
+        }
+      ]
+    }
+  ]
+}

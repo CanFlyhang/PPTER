@@ -3,8 +3,39 @@
  * 模块：js/ai/plan.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
 import { aiBuildImageElement, aiBuildShapeElement, aiBuildTextElement, aiClampElement, aiNormalizeAction, aiResolveImageSrc } from './legacy-actions.js';
+import { compileDeckPlan } from './page-actions.js';
 import { SHAPES } from '../core/constants.js';
 import { state } from '../core/state.js';
+
+/** deck 级任务枚举（M0 只识别与拦截，M1 接入编排器） */
+const DECK_TASKS = ['plan_deck', 'gen_deck', 'restyle_deck', 'audit_deck'];
+
+/** 任务枚举白名单 */
+const AI_TASKS = ['design', 'modify', 'qa', 'beautify'].concat(DECK_TASKS);
+
+/** 作用域枚举白名单；page 为 full_page 的别名 */
+const AI_SCOPES = ['full_page', 'local', 'none', 'restyle', 'page', 'pages', 'deck'];
+
+/**
+ * 判断是否为整稿级任务
+ * @param {string} task 任务类型
+ * @returns {boolean} 是否整稿任务
+ */
+function isDeckTask(task) {
+  return DECK_TASKS.indexOf(String(task || '')) >= 0;
+}
+
+/**
+ * 规范化页集合目标
+ * @param {*} value 模型返回的 pageTargets
+ * @returns {string[]} 页 id 数组
+ */
+function normalizePageTargets(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 30).map(function (item) {
+    return String(item == null ? '' : item).slice(0, 120);
+  }).filter(function (item) { return !!item; });
+}
 
 /**
  * 规范化需求分析结果
@@ -13,15 +44,22 @@ import { state } from '../core/state.js';
  */
 function normalizePipelineIntent(data) {
   const d = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
-  let task = ['design', 'modify', 'qa', 'beautify'].indexOf(d.task) >= 0 ? d.task : 'design';
-  let scope = ['full_page', 'local', 'none', 'restyle'].indexOf(d.scope) >= 0 ? d.scope : '';
+  let task = AI_TASKS.indexOf(d.task) >= 0 ? d.task : 'design';
+  let scope = AI_SCOPES.indexOf(d.scope) >= 0 ? d.scope : '';
+  // 旧值兼容：restyle 等价 beautify，page 等价 full_page
   if (scope === 'restyle') task = 'beautify';
+  if (scope === 'page') scope = 'full_page';
   if (task === 'beautify') scope = 'restyle';
   if (task === 'qa') scope = 'none';
-  if (!scope) scope = task === 'qa' ? 'none' : task === 'beautify' ? 'restyle' : 'full_page';
+  // deck 任务默认整稿；保留 pages 集合作用域
+  if (isDeckTask(task)) scope = scope === 'pages' ? 'pages' : 'deck';
+  if (!scope) scope = task === 'qa' ? 'none' : task === 'beautify' ? 'restyle' : isDeckTask(task) ? 'deck' : 'full_page';
   const toList = function (value) {
     return Array.isArray(value) ? value.slice(0, 12).map(function (v) { return String(v).slice(0, 120); }) : [];
   };
+  const defaultSummary = task === 'qa' ? '识别为问答'
+    : task === 'beautify' ? '识别为美化需求'
+      : isDeckTask(task) ? '识别为整稿任务' : '已理解需求';
   return {
     task: task,
     scope: scope,
@@ -30,10 +68,10 @@ function normalizePipelineIntent(data) {
     style: String(d.style || '').slice(0, 240),
     audience: String(d.audience || '').slice(0, 120),
     targets: toList(d.targets),
+    pageTargets: normalizePageTargets(d.pageTargets),
     constraints: toList(d.constraints),
     mustInclude: toList(d.mustInclude),
-    summary: String(d.summary || '').slice(0, 80) ||
-      (task === 'qa' ? '识别为问答' : task === 'beautify' ? '识别为美化需求' : '已理解需求')
+    summary: String(d.summary || '').slice(0, 80) || defaultSummary
   };
 }
 
@@ -195,6 +233,15 @@ const AI_DELETE_INTENT_RE = /(删除|删掉|删去|删了|移除|去掉|拿掉|�
 /** 明确的整页重建诉求 */
 const AI_REBUILD_INTENT_RE = /(重做|重新做|重新设计|重新生成|重新画|推倒重来|全部重来|换一版|改一版|大改|整页版式|整页设计|整页重做|全页设计)/;
 
+/** 明确的页级新增诉求（A-14 权限，默认 false） */
+const AI_ADD_PAGES_RE = /(加一页|加页|新增一页|新增页|多一页|补一页|再来一页|拆成两页|拆成三页|分成两页|复制这页|复制该页|复制这一页|复制页|新增幻灯片)/;
+
+/** 明确的页级删除诉求（默认 false，不得因 deck 任务而放宽） */
+const AI_DELETE_PAGES_RE = /(删掉这页|删掉这一页|删除这页|删除这一页|去掉这页|去掉这一页|移除这页|移除这一页|合并这两页|合并两页|删掉一页|删除一页)/;
+
+/** 明确的页级排序诉求（默认 false） */
+const AI_REORDER_PAGES_RE = /(调换顺序|交换顺序|调整顺序|换个顺序|移到第|挪到第|放到第|移到最前|移到最后|放到最前|放到最后|目录放到前面)/;
+
 /**
  * 判断一段文本中是否存在未被否定的意图
  * @param {string} text 用户需求
@@ -213,15 +260,19 @@ function hasAffirmedIntent(text, regex) {
 }
 
 /**
- * 根据用户原文判断删除与整页重建权限
+ * 根据用户原文判断删除与整页重建权限，以及三个页级权限
  * @param {string} text 用户需求
  * @param {boolean} hasElements 当前页是否已有元素
- * @returns {{allowDelete:boolean, allowRebuild:boolean, hasExistingElements:boolean}} 权限
+ * @returns {{allowDelete:boolean, allowRebuild:boolean, allowAddPages:boolean,
+ *   allowDeletePages:boolean, allowReorderPages:boolean, hasExistingElements:boolean}} 权限
  */
 function detectEditPermissions(text, hasElements) {
   return {
     allowDelete: hasAffirmedIntent(text, AI_DELETE_INTENT_RE),
     allowRebuild: !hasElements || hasAffirmedIntent(text, AI_REBUILD_INTENT_RE),
+    allowAddPages: hasAffirmedIntent(text, AI_ADD_PAGES_RE),
+    allowDeletePages: hasAffirmedIntent(text, AI_DELETE_PAGES_RE),
+    allowReorderPages: hasAffirmedIntent(text, AI_REORDER_PAGES_RE),
     hasExistingElements: !!hasElements
   };
 }
@@ -274,6 +325,10 @@ function validatePlanPermissions(plan, permissions, slide) {
  * @returns {object} 编译结果
  */
 function compilePipelinePlan(plan, slideId, permissions) {
+  // 整稿方案不落在单页上，交给页级协议编译
+  if (plan && plan.mode === 'deck') {
+    return compileDeckPlan(plan, state.deck && state.deck.id ? state.deck.id : '');
+  }
   const slide = state.slides.find(function (s) { return s.id === slideId; });
   if (!slide) throw new Error('目标幻灯片已不存在');
   const allowDelete = !permissions || permissions.allowDelete !== false;
@@ -358,6 +413,8 @@ function compilePipelinePlan(plan, slideId, permissions) {
 }
 
 export {
+  DECK_TASKS,
+  isDeckTask,
   normalizePipelineIntent,
   resolveAiTargets,
   normalizePipelinePlan,

@@ -6,11 +6,30 @@ import { createAgentCard } from './card.js';
 import { aiState, hasAiApi, saveAiChatHistory, updateAiSendState } from './chat.js';
 import { buildAiSlideContext, describeFetchError } from './legacy-actions.js';
 import { agentStateFingerprint, aiOrchestratorDecide, fallbackAgentDecision } from './orchestrator.js';
+import { isDeckTask } from './plan.js';
+import { describeAiPayload } from './privacy.js';
 import { isRetryableAiError } from './repair.js';
 import { agentAnswerStep, agentApplyResult, agentAssetsStep, agentAuditStep, agentCompileStep, agentContentStep, agentIntentStep, agentLayoutStep, agentPlanStep, agentRepairStep, agentResolveStep, agentRestyleStep, agentReviewStep, agentValidateStep } from './tools.js';
 import { AI_AGENT_MAX_STEPS, AI_AGENT_TOOL_LIMITS, AI_AGENT_TOOLS } from './transport.js';
 import { undo } from '../core/history.js';
+import { state } from '../core/state.js';
 import { currentSlide, toast } from '../core/utils.js';
+
+/**
+ * 记录并展示本次请求的发送范围；只传 baseUrl / model，不触碰密钥
+ * @param {object} agent Agent 运行状态
+ */
+function refreshPrivacy(agent) {
+  if (!agent || !agent.card) return;
+  const summary = describeAiPayload({
+    baseUrl: aiState.config.baseUrl,
+    model: aiState.config.model,
+    scope: agent.intent ? agent.intent.scope : 'full_page',
+    context: agent.context
+  });
+  agent.privacy = summary;
+  agent.card.setPrivacy(summary.line);
+}
 
 /**
  * 生成带上游来源的步骤原因，让协作链在任务卡上可见
@@ -109,6 +128,17 @@ async function runAgentLoop(agent) {
       if (!isRetryableAiError(err)) return { ok: false, reason: reason };
     }
 
+    // 整稿任务：M0 只识别意图，安全拦截，不调用模型、不编译、不提交
+    if (tool === 'intent' && agent.intent) {
+      refreshPrivacy(agent);
+      if (isDeckTask(agent.intent.task)) {
+        const stopStep = card.beginStep('整稿能力', 'M0 只冻结契约，整稿生成与编排在 2.0-M1 提供',
+          { next: 'finish', reason: 'deck-deferred', task: agent.intent.task, scope: agent.intent.scope });
+        stopStep.error('整稿能力将在 2.0-M1 提供，本次未修改文稿');
+        return { ok: false, reason: '整稿能力将在 2.0-M1 提供，本次未修改文稿' };
+      }
+    }
+
     const fingerprint = agentStateFingerprint(agent);
     if (fingerprint === lastFingerprint) stagnant += 1;
     else stagnant = 0;
@@ -164,6 +194,8 @@ async function runAiPipeline(text) {
   }
   const slideId = slide.id;
   const startSnapshot = JSON.stringify(slide);
+  // 整稿任务用整稿快照守卫，避免生成期间用户手改被跨页覆盖
+  const startDeckSnapshot = JSON.stringify({ deck: state.deck, slides: state.slides, current: state.current });
   const promptText = String(text || '').trim() || '请根据附件内容设计当前页';
   const extraContext = aiState.pendingContext;
   const card = createAgentCard();
@@ -184,7 +216,9 @@ async function runAiPipeline(text) {
       slideId: slideId,
       slide: slide,
       startSnapshot: startSnapshot,
+      startDeckSnapshot: startDeckSnapshot,
       card: card,
+      privacy: null,
       intent: null,
       resolution: null,
       audit: null,
@@ -206,6 +240,9 @@ async function runAiPipeline(text) {
       lastError: '',
       currentStep: null
     };
+
+    // 任务卡先展示一条发送范围摘要，意图确定后再按实际作用域刷新
+    refreshPrivacy(agent);
 
     const outcome = await runAgentLoop(agent);
     if (!outcome.ok) {

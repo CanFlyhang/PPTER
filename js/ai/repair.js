@@ -3,6 +3,7 @@
  * 模块：js/ai/repair.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
 import { applyAiActions } from './legacy-actions.js';
+import { applyPageActions } from './page-actions.js';
 import { FONT_FAMILIES } from '../core/constants.js';
 import { commit } from '../core/history.js';
 import { state } from '../core/state.js';
@@ -187,11 +188,46 @@ function repairPipelinePlanLocally(plan, errors, promptText, slideId, allowFallb
 }
 
 /**
- * 应用编译后的方案：整页方案一次性替换，局部方案走事务动作
- * @param {object} compiled 编译结果
+ * 应用整稿（页级）编译结果：整稿原子应用，成功后只提交一次
+ * @param {object} compiled 编译结果（mode=deck）
+ * @param {object} [permissions] 页级权限
  * @returns {object} 应用结果
  */
-function applyPipelineCompiled(compiled) {
+function applyCompiledDeck(compiled, permissions) {
+  const result = applyPageActions(
+    { deck: state.deck, slides: state.slides, current: state.current },
+    compiled.actions,
+    permissions || {}
+  );
+  if (!result.ok) {
+    const error = result.error || {};
+    return { ok: false, reason: error.message || '整稿修改没有通过校验', error: error };
+  }
+  state.deck = result.draft.deck;
+  state.slides = result.draft.slides;
+  state.current = result.draft.current;
+  state.selection = [];
+  // 整稿只提交一次，撤销一步回到应用前
+  commit();
+  renderAll();
+  return {
+    ok: true,
+    lines: [compiled.summary || '整稿修改已应用'],
+    page: state.current + 1,
+    stats: result.stats
+  };
+}
+
+/**
+ * 应用编译后的方案：整页方案一次性替换，局部方案走事务动作，整稿方案走页级动作
+ * @param {object} compiled 编译结果
+ * @param {object} [permissions] 页级权限（mode=deck 时使用）
+ * @returns {object} 应用结果
+ */
+function applyPipelineCompiled(compiled, permissions) {
+  if (compiled && compiled.mode === 'deck') {
+    return applyCompiledDeck(compiled, permissions);
+  }
   const index = state.slides.findIndex(function (s) { return s.id === compiled.slideId; });
   if (index < 0) return { ok: false, reason: '目标幻灯片已不存在，本次修改未执行。' };
 
