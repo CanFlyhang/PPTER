@@ -21,11 +21,12 @@ import { currentSlide, toast } from '../core/utils.js';
  */
 function refreshPrivacy(agent) {
   if (!agent || !agent.card) return;
+  const deckTask = agent.intent && isDeckTask(agent.intent.task);
   const summary = describeAiPayload({
     baseUrl: aiState.config.baseUrl,
     model: aiState.config.model,
     scope: agent.intent ? agent.intent.scope : 'full_page',
-    context: agent.context
+    context: deckTask ? { slides: state.slides, outline: state.deck && state.deck.outline } : agent.context
   });
   agent.privacy = summary;
   agent.card.setPrivacy(summary.line);
@@ -128,14 +129,25 @@ async function runAgentLoop(agent) {
       if (!isRetryableAiError(err)) return { ok: false, reason: reason };
     }
 
-    // 整稿任务：M0 只识别意图，安全拦截，不调用模型、不编译、不提交
+    // 整稿任务：M1 由独立编排器接管；整稿修改/美化仍未开放
     if (tool === 'intent' && agent.intent) {
       refreshPrivacy(agent);
       if (isDeckTask(agent.intent.task)) {
-        const stopStep = card.beginStep('整稿能力', 'M0 只冻结契约，整稿生成与编排在 2.0-M1 提供',
-          { next: 'finish', reason: 'deck-deferred', task: agent.intent.task, scope: agent.intent.scope });
-        stopStep.error('整稿能力将在 2.0-M1 提供，本次未修改文稿');
-        return { ok: false, reason: '整稿能力将在 2.0-M1 提供，本次未修改文稿' };
+        if (agent.intent.task === 'gen_deck' || agent.intent.task === 'plan_deck') {
+          const deck = await import('./deck-run.js');
+          return await deck.runDeckPipeline(agent, { stage: 'outline' });
+        }
+        const stopStep = card.beginStep('整稿能力', '整稿美化与体检将在 2.0-M2 提供',
+          { next: 'finish', reason: 'deck-deferred', task: agent.intent.task });
+        stopStep.error('整稿美化与体检将在 2.0-M2 提供，本次未修改文稿');
+        return { ok: false, reason: '整稿美化与体检将在 2.0-M2 提供，本次未修改文稿' };
+      }
+      // 整稿作用域下只支持生成；修改/美化不产生文档改动
+      if (aiState.scope === 'deck' && agent.intent.task !== 'qa' && agent.intent.scope !== 'none') {
+        const stopStep = card.beginStep('整稿能力', '整稿修改与美化将在 2.0-M2 提供',
+          { next: 'finish', reason: 'deck-scope-deferred', task: agent.intent.task });
+        stopStep.error('整稿修改与美化将在 2.0-M2 提供，本次未修改文稿');
+        return { ok: false, reason: '整稿修改与美化将在 2.0-M2 提供，本次未修改文稿' };
       }
     }
 
@@ -256,7 +268,7 @@ async function runAiPipeline(text) {
       saveAiChatHistory();
       return;
     }
-    card.finish(outcome.summary || '已完成', true, undo);
+    card.finish(outcome.summary || '已完成', outcome.applied !== false, undo);
     aiState.history.push({ role: 'assistant', text: 'Agent 编排完成：' + (outcome.summary || '已完成') });
     saveAiChatHistory();
     completed = true;
