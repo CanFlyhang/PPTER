@@ -30,7 +30,7 @@
 - `js/ui/outline-panel.js`：大纲卡片、编辑、拖拽、确认条
 - `js/ui/theme-panel.js`：主题卡片与基础参数
 - `styles/deck.css`：11 个界面改动点的样式（只用 tokens.css 变量）
-- `tools/e2e-deck-m1.cjs`：M1 专用 E2E（76 条）
+- `tools/e2e-deck-m1.cjs`：M1 专用 E2E（77 条）
 
 修改（15 个文件）：
 
@@ -63,13 +63,13 @@
 | U-06 | 任务卡 `.pipe-page` 页组：`第 N/M 页 · 角色 · 状态`，组内保留原步骤；默认折叠非当前页 |
 | U-07 | `#themePanel`：8 张主题卡 + 主色 / 辅色 / 字阶 / 圆角 / 装饰密度 + 「作用于新生成页面」 |
 | U-08 | `#deckConfirm`：页数、约调用数、追加 / 替换、返回修改大纲；替换二次确认 |
-| U-09 | Deck 卡片角色徽章；单页视图沿用左侧 deck 标题与页角色（schema role） |
+| U-09 | Deck 卡片角色徽章；单页视图左上角显示 deck 标题 + 当前页角色下拉（可直接改角色） |
 | U-10 | `#deckEmpty`：无 deck 时的引导与「从主题生成 / 先写大纲 / 选择主题」 |
 | U-11 | 失败页在任务卡与 Deck 视图同步标记，失败卡片可单页重试 |
 
 ## 4. 验收标准实测（AC-M1-01–14）
 
-E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **RESULT PASS 76**
+E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **RESULT PASS 77**
 
 | AC | 结果 | 实测证据 |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ E2E：`CHROME_PATH=/opt/google/chrome/chrome node tools/e2e-deck-m1.cjs` → **R
 | AC-M1-09 作用域与安全 | 通过 | 本页作用域指令不增删页；整稿美化返回「2.0-M2 提供」，文档 JSON 完全不变；胶囊发送前可见 |
 | AC-M1-10 持久化与兼容 | 通过 | 保存/刷新后大纲 12 项与主题恢复；schemaVersion=2；M0 的 v1 迁移用例仍全过 |
 | AC-M1-11 界面可用性 | 通过 | 30 卡全部渲染、首屏 ≥8、网格无横向溢出；1280/1440 无页面横向滚动；卡片点击进入单页 |
-| AC-M1-12 零回归 | 通过（有说明） | `e2e-deck` 115/115；`e2e-agent` 46/47（既有 config 404）；模块 52 / 边 280 / 循环 11（未新增）；总控工具仍 14 |
+| AC-M1-12 零回归 | 通过（有说明） | `e2e-deck` 115/115；`e2e-agent` 46/47（既有 config 404）；模块 52 / 边 281 / 循环 11（未新增）；总控工具仍 14 |
 | AC-M1-13 设计把关 | **未完成** | 开发自检记录与 6 张截图在 `docs/design/M1-review.md`；**设计师未签字** |
 | AC-M1-14 性能与成本披露 | 部分完成 | 本地：20 页文档 DCL 126ms / load 127ms；30 卡渲染 0.9ms；真实模型 12 页数据未跑（无 Key），见 `docs/M1-MODEL-NOTES.md` |
 
