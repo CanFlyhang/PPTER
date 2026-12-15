@@ -52,12 +52,15 @@ let bound = false;
 function describeSlide(slide, index) {
   const outline = state.deck && state.deck.outline;
   const items = outline && Array.isArray(outline.items) ? outline.items : [];
-  const item = items.find(function (entry) {
+  const matched = items.find(function (entry) {
     return entry.slideId && slide && entry.slideId === slide.id;
-  }) || items[index] || null;
+  }) || null;
+  const item = matched || items[index] || null;
   const statusMap = state.deckRun && state.deckRun.statuses ? state.deckRun.statuses : {};
   let status = 'applied';
-  if (statusMap[index]) status = statusMap[index];
+  // 失败页不进入文档会让 statusMap 的下标与页面下标错位，命中 slideId 时以大纲项状态为准
+  if (matched && matched.status) status = matched.status;
+  else if (statusMap[index]) status = statusMap[index];
   else if (item && item.status) status = item.status;
   // 页面已存在但大纲仍是 planned 时，展示为已应用
   if (status === 'generated' || status === 'planned') status = 'applied';
@@ -167,7 +170,8 @@ function renderDeckView() {
     const info = {
       title: entry.item.title || '第 ' + (entry.index + 1) + ' 页',
       role: entry.item.role || 'content',
-      status: 'failed'
+      status: 'failed',
+      error: entry.item.error || ''
     };
     const card = buildCard(info, entry.index, null, true);
     card.dataset.failed = '1';
@@ -210,8 +214,10 @@ function buildCard(info, index, slide, isPreview) {
     '</div>' +
     '<div class="deck-name" title="' + esc(info.title) + '">' + esc(info.title) + '</div>' +
     (info.status === 'failed'
-      ? '<p class="deck-reason" title="' + esc(info.error || '生成失败') + '">' + esc(info.error || '生成失败') + '</p>' +
-        '<button type="button" class="deck-retry" data-deck-act="retry">重试</button>'
+      ? '<div class="deck-fail">' +
+          '<p class="deck-reason" title="' + esc(info.error || '生成失败') + '">' + esc(info.error || '生成失败') + '</p>' +
+          '<button type="button" class="deck-retry" data-deck-act="retry">重试</button>' +
+        '</div>'
       : '') +
     '<div class="deck-ops">' +
       (info.status === 'failed'
