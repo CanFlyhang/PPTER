@@ -349,7 +349,32 @@ function renderGuides(list) {
 function renderThumbnails() {
   const keepScroll = el.slideList.scrollTop;
   el.slideList.innerHTML = '';
+  const failures = [];
+  const outline = state.deck && state.deck.outline ? state.deck.outline : null;
+  if (outline && Array.isArray(outline.items)) {
+    let lastIndex = -1;
+    outline.items.forEach(function (item, ordinal) {
+      const found = item.slideId ? state.slides.findIndex(function (slide) { return slide.id === item.slideId; }) : -1;
+      if (found >= 0) lastIndex = found;
+      else if (item.status === 'failed') failures.push({ pos: Math.max(0, lastIndex + 1), page: ordinal + 1 });
+    });
+  }
+  let failCursor = 0;
+  const flushFailures = function (index) {
+    while (failCursor < failures.length && failures[failCursor].pos <= index) {
+      const fail = failures[failCursor];
+      const item = document.createElement('div');
+      item.className = 'thumb-item is-failed';
+      item.setAttribute('aria-label', '第 ' + fail.page + ' 页生成失败');
+      item.innerHTML =
+        '<span class="thumb-no">!</span>' +
+        '<div class="thumb-frame"><span class="thumb-fail">第 ' + fail.page + ' 页失败</span></div>';
+      el.slideList.appendChild(item);
+      failCursor += 1;
+    }
+  };
   state.slides.forEach(function (slide, index) {
+    flushFailures(index);
     const item = document.createElement('div');
     item.className = 'thumb-item' + (index === state.current ? ' active' : '');
     item.dataset.index = String(index);
@@ -370,6 +395,7 @@ function renderThumbnails() {
     frame.appendChild(surface);
     el.slideList.appendChild(item);
   });
+  flushFailures(state.slides.length);
 
   // 布局完成后再按实际宽度缩放缩略图
   requestAnimationFrame(function () {

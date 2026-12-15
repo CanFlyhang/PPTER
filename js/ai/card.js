@@ -21,7 +21,7 @@ function createAgentCard() {
       '<div class="pipe-summary" hidden>' +
         '<div class="pipe-summary-line"><span class="pipe-summary-text"></span>' +
           '<button class="pipe-stop" type="button">停止</button></div>' +
-        '<div class="pipe-summary-bar"><i></i></div>' +
+        '<div class="pipe-summary-bar" role="progressbar" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>' +
       '</div>' +
       '<div class="pipe-steps"></div>' +
       '<div class="pipe-result" hidden></div>' +
@@ -34,7 +34,7 @@ function createAgentCard() {
   const foot = node.querySelector('.pipe-foot');
   const summary = node.querySelector('.pipe-summary');
   const summaryText = node.querySelector('.pipe-summary-text');
-  const summaryBar = node.querySelector('.pipe-summary-bar i');
+  const summaryBar = node.querySelector('.pipe-summary-bar');
   const stopBtn = node.querySelector('.pipe-stop');
   let lastStreamScroll = 0;
   let stepSeq = 0;
@@ -44,11 +44,42 @@ function createAgentCard() {
   const pageStats = {};
 
   /**
+   * 按总页数重建分段进度条
+   * @param {number} total 总页数
+   */
+  function ensureSegments(total) {
+    if (!summaryBar) return;
+    const count = Math.max(0, Number(total) || 0);
+    if (!count || summaryBar.children.length === count) return;
+    summaryBar.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const seg = document.createElement('i');
+      seg.className = 'pipe-seg';
+      seg.dataset.page = String(i + 1);
+      summaryBar.appendChild(seg);
+    }
+  }
+
+  /**
+   * 按页状态刷新分段进度条
+   * @param {number} index 第几页
+   * @param {string} status running | done | failed | skipped
+   */
+  function markSegment(index, status) {
+    if (!summaryBar) return;
+    const seg = summaryBar.children[Number(index) - 1];
+    if (!seg) return;
+    const map = { running: 'is-running', done: 'is-done', generated: 'is-done', failed: 'is-failed', skipped: 'is-skipped' };
+    seg.className = 'pipe-seg ' + (map[status] || '');
+  }
+
+  /**
    * 汇总逐页进度：已完成 / 失败 / 进行中 / 待生成
    */
   function updateSummary() {
     if (!summary || !pageTotal) return;
     summary.hidden = false;
+    ensureSegments(pageTotal);
     const values = Object.keys(pageStats).map(function (key) { return pageStats[key]; });
     const count = function (status) {
       return values.filter(function (item) { return item === status; }).length;
@@ -60,7 +91,10 @@ function createAgentCard() {
     const finished = done + failed + skipped;
     let text = '已完成 ' + done + ' / ' + pageTotal + ' · 失败 ' + failed + ' · 进行中 ' + running;
     if (summaryText) summaryText.textContent = text;
-    if (summaryBar) summaryBar.style.width = Math.round((finished / pageTotal) * 100) + '%';
+    if (summaryBar) {
+      summaryBar.setAttribute('aria-valuemax', String(pageTotal));
+      summaryBar.setAttribute('aria-valuenow', String(finished));
+    }
   }
 
   if (stopBtn) {
@@ -238,9 +272,13 @@ function createAgentCard() {
     };
     pageTotal = Math.max(pageTotal, Number(total) || 0);
     pageStats[index] = 'running';
+    ensureSegments(pageTotal);
+    markSegment(index, 'running');
     updateSummary();
     badge.textContent = '逐页生成';
     scrollAiToBottom();
+    // 让当前页组进入可视区，避免长任务里「第 N/M 页 · 生成中」被挤出屏幕
+    node.scrollIntoView({ block: 'nearest' });
     return {
       node: node,
       /**
@@ -268,6 +306,7 @@ function createAgentCard() {
     };
     const hit = map[status] || map.done;
     pageStats[currentPage.index] = status === 'skipped' ? 'skipped' : (status === 'failed' ? 'failed' : 'done');
+    markSegment(currentPage.index, pageStats[currentPage.index]);
     updateSummary();
     currentPage.node.classList.remove('running', 'on');
     currentPage.node.classList.add(hit[1]);
