@@ -16,6 +16,31 @@ import { estimateDeckCalls, MIN_DECK_PAGES, MAX_DECK_PAGES, ROLE_LABELS } from '
 /** 大纲编辑防抖（毫秒） */
 const EDIT_DELAY = 400;
 
+/**
+ * 按内容自动增高，超过上限后内部滚动，避免半行裁切
+ * @param {HTMLElement} node textarea
+ * @param {number} maxLines 最多显示行数
+ * @param {number} lineHeight 行高
+ * @param {number} extra 上下内边距与边框
+ */
+function autoGrow(node, maxLines, lineHeight, extra) {
+  if (!node) return;
+  node.style.height = 'auto';
+  const max = Math.round(maxLines * lineHeight + extra);
+  node.style.height = Math.min(max, Math.max(28, node.scrollHeight + 2)) + 'px';
+  node.style.overflowY = node.scrollHeight > max ? 'auto' : 'hidden';
+}
+
+/**
+ * 批量重置当前列表里的标题与要点高度
+ * @param {HTMLElement} scope 容器
+ */
+function growOutlineFields(scope) {
+  if (!scope) return;
+  $$('.outline-points', scope).forEach(function (node) { autoGrow(node, 7, 19.2, 14); });
+  $$('.outline-card-title', scope).forEach(function (node) { autoGrow(node, 2, 18, 10); });
+}
+
 /** 当前标签：chat | outline */
 let activeTab = 'chat';
 
@@ -101,7 +126,7 @@ function renderOutlinePanel() {
   const outline = currentOutline();
   const items = outline ? outline.items : [];
 
-  if (count) count.textContent = outline ? (items.length + ' / ' + MAX_DECK_PAGES + ' 页') : '暂无大纲';
+  if (count) count.textContent = outline ? ('大纲 ' + items.length + ' 页') : '暂无大纲';
   if (empty) empty.hidden = !!outline;
   if (generate) generate.disabled = busy || !outline || items.length < MIN_DECK_PAGES || items.length > MAX_DECK_PAGES;
   if (hint) {
@@ -122,8 +147,11 @@ function renderOutlinePanel() {
         '</select>' +
         '<button type="button" class="outline-del" data-outline-act="del" title="删除这一页">×</button>' +
       '</div>' +
-      '<input class="outline-title" data-outline-field="title" maxlength="60" ' +
-        'aria-label="第 ' + (index + 1) + ' 页标题" value="' + esc(item.title) + '" />' +
+      '<div class="outline-title-row">' +
+        '<textarea class="outline-card-title" data-outline-field="title" rows="1" maxlength="60" ' +
+          'aria-label="第 ' + (index + 1) + ' 页标题">' + esc(item.title) + '</textarea>' +
+        '<span class="outline-title-count" aria-hidden="true">' + String(item.title || '').length + '/60</span>' +
+      '</div>' +
       '<textarea class="outline-points" data-outline-field="points" rows="3" ' +
         'aria-label="第 ' + (index + 1) + ' 页要点，每行一条">' + esc(points) + '</textarea>' +
       '<div class="outline-card-foot">' +
@@ -135,6 +163,7 @@ function renderOutlinePanel() {
     '</div>';
   }).join('');
 
+  growOutlineFields(list);
   updateConfirmLine();
 }
 
@@ -146,7 +175,17 @@ function updateConfirmLine() {
   if (!line) return;
   const outline = currentOutline();
   const pages = outline ? outline.items.length : 0;
-  line.textContent = '将生成 ' + pages + ' 页 · 约 ' + estimateDeckCalls(pages) + ' 次模型调用';
+  const existing = Array.isArray(state.slides) ? state.slides.length : 0;
+  const mode = confirmMode();
+  line.textContent = mode === 'replace'
+    ? '将生成 ' + pages + ' 页，替换现有 ' + existing + ' 页（可撤销一次）'
+    : '将生成 ' + pages + ' 页，追加到现有 ' + existing + ' 页之后（共 ' + (existing + pages) + ' 页）';
+  const calls = $('#deckConfirmCalls');
+  if (calls) calls.textContent = '约 ' + estimateDeckCalls(pages) + ' 次模型调用';
+  const replaceHint = $('#deckReplaceHint');
+  if (replaceHint) replaceHint.textContent = '将删除现有 ' + existing + ' 页（可撤销一次）';
+  const confirm = $('#btnDeckGenerate');
+  if (confirm) confirm.textContent = mode === 'replace' ? '替换并生成' : '生成并追加';
 }
 
 /**
@@ -302,7 +341,7 @@ function addOutlineItem(index) {
   const cards = $$('.outline-card', $('#outlineList'));
   const target = cards[index + 1];
   if (target) {
-    const input = target.querySelector('.outline-title');
+    const input = target.querySelector('.outline-card-title');
     if (input) { input.focus(); input.select(); }
   }
 }
@@ -350,7 +389,18 @@ function bindOutlinePanel() {
       const card = e.target.closest('.outline-card');
       const field = e.target.dataset.outlineField;
       if (!card || !field || field === 'role') return;
+      if (field === 'points') autoGrow(e.target, 7, 19.2, 14);
+      if (field === 'title') {
+        autoGrow(e.target, 2, 18, 10);
+        const counter = card.querySelector('.outline-title-count');
+        if (counter) counter.textContent = e.target.value.length + '/60';
+      }
       scheduleEdit(Number(card.dataset.index), field, e.target.value);
+    });
+    list.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.target.dataset.outlineField !== 'title') return;
+      e.preventDefault();
+      e.target.blur();
     });
     list.addEventListener('change', function (e) {
       const card = e.target.closest('.outline-card');
@@ -418,6 +468,13 @@ function bindOutlinePanel() {
 
   const back = $('#btnDeckBack');
   if (back) back.addEventListener('click', hideDeckConfirm);
+
+  const bar = $('#deckConfirm');
+  if (bar) {
+    bar.addEventListener('change', function (e) {
+      if (e.target && e.target.name === 'deckMode') updateConfirmLine();
+    });
+  }
 
   const confirm = $('#btnDeckGenerate');
   if (confirm) {

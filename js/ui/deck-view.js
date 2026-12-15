@@ -8,7 +8,7 @@
  * - 只读 state，写入动作走 slides.js / history.js。
  * ============================================================ */
 import { $, $$ } from '../core/dom.js';
-import { commit } from '../core/history.js';
+import { commit, undo } from '../core/history.js';
 import { state } from '../core/state.js';
 import { esc, toast } from '../core/utils.js';
 import { applyZoom, buildSlideDom, renderAll } from '../render/dom.js';
@@ -65,6 +65,7 @@ function describeSlide(slide, index) {
     title: String((slide && slide.title) || (item && item.title) || ('第 ' + (index + 1) + ' 页')),
     role: String((slide && slide.role) || (item && item.role) || 'content'),
     status: status,
+    error: String((item && item.error) || ''),
     outlineIndex: items.indexOf(item)
   };
 }
@@ -125,7 +126,12 @@ function renderDeckView() {
   const total = slides.length + preview.length + failedItems.length;
 
   const count = $('#deckCount');
-  if (count) count.textContent = total + ' 页';
+  if (count) {
+    const planned = failedItems.length ? (outlineItems.length || total) : total;
+    count.textContent = failedItems.length
+      ? planned + ' 页 · ' + failedItems.length + ' 页失败'
+      : planned + ' 页';
+  }
   const title = $('#deckTitle');
   if (title) title.textContent = (state.deck && state.deck.title) || '整套演示';
 
@@ -198,15 +204,21 @@ function buildCard(info, index, slide, isPreview) {
     '<div class="deck-meta">' +
       '<span class="deck-no">' + String(index + 1).padStart(2, '0') + '</span>' +
       '<span class="role-badge">' + esc(ROLE_LABELS[info.role] || info.role) + '</span>' +
-      '<span class="deck-status st-' + esc(info.status) + '">' + esc(STATUS_LABELS[info.status] || '已应用') + '</span>' +
+      (info.status === 'applied'
+        ? '<span class="deck-ok" title="已应用" aria-label="已应用"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.2l2.2 2.2 4.8-4.8"/></svg></span>'
+        : '<span class="deck-status st-' + esc(info.status) + '">' + esc(STATUS_LABELS[info.status] || '已应用') + '</span>') +
     '</div>' +
     '<div class="deck-name" title="' + esc(info.title) + '">' + esc(info.title) + '</div>' +
+    (info.status === 'failed'
+      ? '<p class="deck-reason" title="' + esc(info.error || '生成失败') + '">' + esc(info.error || '生成失败') + '</p>' +
+        '<button type="button" class="deck-retry" data-deck-act="retry">重试</button>'
+      : '') +
     '<div class="deck-ops">' +
       (info.status === 'failed'
-        ? '<button type="button" data-deck-act="retry">重试</button>'
-        : '<button type="button" data-deck-act="edit">编辑</button>' +
-          '<button type="button" data-deck-act="dup">复制</button>' +
-          '<button type="button" data-deck-act="del">删除</button>') +
+        ? ''
+        : '<button type="button" data-deck-act="edit" title="编辑" aria-label="编辑"><svg class="icon"><use href="#i-edit"/></svg></button>' +
+          '<button type="button" data-deck-act="dup" title="复制" aria-label="复制"><svg class="icon"><use href="#i-copy"/></svg></button>' +
+          '<button type="button" data-deck-act="del" title="删除" aria-label="删除"><svg class="icon"><use href="#i-trash"/></svg></button>') +
     '</div>';
   card._slide = slide;
   observeCard(card, slide);
@@ -257,6 +269,36 @@ function restoreViewMode() {
   let saved = 'canvas';
   try { saved = localStorage.getItem(VIEW_KEY) || 'canvas'; } catch (err) { saved = 'canvas'; }
   setViewMode(saved === 'deck' ? 'deck' : 'canvas', { silent: true });
+}
+
+/**
+ * 删除当前卡片并提供 5 秒撤销
+ * @param {number} index 页下标
+ */
+function deleteCardWithUndo(index) {
+  const label = '已删除第 ' + (index + 1) + ' 页';
+  deleteSlide(index, { quiet: true });
+  const node = document.createElement('div');
+  node.className = 'deck-undo';
+  node.innerHTML = '<span>' + esc(label) + '</span><button type="button">撤销</button>';
+  document.body.appendChild(node);
+  requestAnimationFrame(function () { node.classList.add('on'); });
+  let closed = false;
+  const timer = setTimeout(close, 5000);
+  const btn = node.querySelector('button');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      undo();
+      close();
+    });
+  }
+  function close() {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timer);
+    node.classList.remove('on');
+    setTimeout(function () { node.remove(); }, 200);
+  }
 }
 
 /**
@@ -318,7 +360,7 @@ function bindDeckView() {
         const act = action.dataset.deckAct;
         if (act === 'retry') window.dispatchEvent(new CustomEvent('ppter:retry-page', { detail: { index: index } }));
         else if (act === 'dup') duplicateSlide(index);
-        else if (act === 'del') deleteSlide(index);
+        else if (act === 'del') deleteCardWithUndo(index);
         else if (act === 'edit') openCard(index);
         renderDeckView();
         return;

@@ -44,13 +44,19 @@ function renderThemePanel() {
   const list = listThemes();
   grid.innerHTML = list.map(function (item) {
     const on = item.id === theme.id;
+    const data = getTheme(item.id);
+    const radius = Math.max(0, Math.min(9, Number(data.radius) || 0));
     return '<button type="button" class="theme-card' + (on ? ' on' : '') + '" data-theme-id="' + item.id + '">' +
+      (on ? '<span class="theme-on-badge" aria-hidden="true">✓</span>' : '') +
       '<span class="theme-preview" style="background:' + item.preview.bg + '">' +
-        '<span class="theme-swatch" style="background:' + item.preview.primary + '"></span>' +
-        '<span class="theme-swatch" style="background:' + item.preview.accent + '"></span>' +
+        '<span class="theme-swatches">' +
+          '<span class="theme-swatch" style="background:' + item.preview.primary + '"></span>' +
+          '<span class="theme-swatch" style="background:' + item.preview.accent + '"></span>' +
+        '</span>' +
+        '<span class="theme-aa" style="color:' + item.preview.primary + '">Aa</span>' +
+        '<span class="theme-radius" style="border-color:' + item.preview.accent + ';border-radius:' + radius + 'px"></span>' +
       '</span>' +
       '<span class="theme-name">' + item.name + '</span>' +
-      '<span class="theme-check">' + (on ? '使用中' : '') + '</span>' +
     '</button>';
   }).join('');
 
@@ -164,6 +170,8 @@ function bindThemePanel() {
   const panel = $('#themePanel');
   if (panel) {
     panel.addEventListener('click', function (e) {
+      // 卡片重渲染会让事件目标脱离文档，阻止冒泡避免被外部点击逻辑误关面板
+      e.stopPropagation();
       const card = e.target.closest('.theme-card');
       if (card && card.dataset.themeId) applyTheme(card.dataset.themeId);
     });
