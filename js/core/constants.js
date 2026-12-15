@@ -20,6 +20,9 @@ const MIN_SIZE = 8;
 
 const AUTOSAVE_DELAY = 900;
 
+/** 单张图片上限：base64 写入 localStorage 后约膨胀 1/3，2MB 源文件仍在安全范围 */
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
 /** 可选字体列表 */
 const FONT_FAMILIES = [
   { name: '默认', value: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif' },
@@ -68,4 +71,4 @@ const HANDLE_DIRS = [
   { d: 'sw', x: 0, y: 100 }, { d: 'w', x: 0, y: 50 }
 ];
 
-export { SLIDE_W, SLIDE_H, STORAGE_KEY, HISTORY_LIMIT, SNAP_THRESHOLD, MIN_SIZE, AUTOSAVE_DELAY, FONT_FAMILIES, GRADIENTS, BG_SWATCHES, SHAPES, HANDLE_DIRS };
+export { SLIDE_W, SLIDE_H, STORAGE_KEY, HISTORY_LIMIT, SNAP_THRESHOLD, MIN_SIZE, AUTOSAVE_DELAY, MAX_IMAGE_BYTES, FONT_FAMILIES, GRADIENTS, BG_SWATCHES, SHAPES, HANDLE_DIRS };

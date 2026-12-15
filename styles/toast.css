@@ -34,6 +34,29 @@
 }
 .toast .icon { width: 15px; height: 15px; color: var(--success); }
 .toast.warn .icon { color: #d97706; }
+/* 需要用户处理的提示常驻显示，并允许点击按钮 */
+.toast.is-persist {
+  height: auto;
+  padding: 8px 12px;
+  pointer-events: auto;
+  max-width: 520px;
+  line-height: 1.5;
+}
+.toast.is-persist span { flex: 1; min-width: 0; }
+.toast-btn {
+  flex: none;
+  height: var(--h-ctl-sm);
+  padding: 0 var(--sp-2);
+  margin-left: var(--sp-1);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-sm);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.toast-btn:hover { background: var(--bg-hover); }
+.toast-btn:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(8px) scale(0.97); }
   to { opacity: 1; transform: none; }

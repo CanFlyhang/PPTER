@@ -161,7 +161,7 @@ async function moduleChecks() {
   const allocated = planner.allocateRoles(12);
   add('12 页角色覆盖至少 5 类',
     new Set(allocated).size >= 5 && allocated[0] === 'cover' && allocated[11] === 'end', allocated);
-  add('estimateDeckCalls(12)=25', planner.estimateDeckCalls(12) === 25, planner.estimateDeckCalls(12));
+  add('estimateDeckCalls(12)=26（含意图与大纲各 1 次）', planner.estimateDeckCalls(12) === 26, planner.estimateDeckCalls(12));
   add('estimateDeckCalls(30) 不超过 70', planner.estimateDeckCalls(30) <= 70, planner.estimateDeckCalls(30));
 
   const normalizedOutline = planner.normalizeOutline({
@@ -201,6 +201,32 @@ async function moduleChecks() {
     tasks.length === outline.items.length &&
     tasks.every(function (task, index) { return task.title === outline.items[index].title; }),
     { tasks: tasks.map(function (t) { return t.title; }), items: outline.items.map(function (i) { return i.title; }) });
+
+  // 骨架约束扩展到正文与装饰：模型给错坐标时也要被收进正文区/限长
+  const agendaSkeleton = skeletons.pickSkeleton('agenda', 0);
+  const badLayout = planner.normalizeDeckPage({
+    mode: 'full',
+    background: { type: 'color', value: '#ffffff' },
+    elements: [
+      { id: 't1', type: 'text', text: '目录标题', x: 100, y: 640, w: 800, h: 72, fontSize: 41, color: '#111111', fontFamily: 'Arial' },
+      { id: 't2', type: 'text', text: '正文要点', x: 100, y: 80, w: 900, h: 60, fontSize: 17, color: '#222222', fontFamily: 'Arial' },
+      { id: 'r1', type: 'shape', shape: 'rect', x: 0, y: 400, w: 1280, h: 6, fill: '#333333', fillOpacity: 1, strokeWidth: 0 }
+    ]
+  }, agendaSkeleton, themes.getTheme('neutral'), { pageNumber: 2, role: 'agenda', title: '目录', roleLabel: '目录' });
+  const bodyText = badLayout.elements.find(function (el) { return el.type === 'text' && el.text === '正文要点'; });
+  const ruleShape = badLayout.elements.find(function (el) { return el.type === 'shape' && Number(el.h) <= 8; });
+  add('正文与装饰被收进骨架正文区（不压标题、不横贯页面）',
+    !!bodyText && bodyText.y >= agendaSkeleton.body.y - 1 &&
+    !!ruleShape && ruleShape.w <= 241 && ruleShape.x >= agendaSkeleton.body.x - 1,
+    { body: bodyText, rule: ruleShape, box: agendaSkeleton.body });
+
+  const fitBad = planner.checkSkeletonFit({
+    elements: [
+      { type: 'text', text: '标题', x: 64, y: 72, w: 1100, h: 80, fontSize: 41 },
+      { type: 'text', text: '正文', x: 64, y: 72, w: 900, h: 60, fontSize: 17 }
+    ]
+  }, skeletons.getSkeleton('content-standard'));
+  add('正文压标题会被骨架校验拒稿', fitBad.ok === false && fitBad.errors.length > 0, fitBad);
 
   const content = planner.outlineToContent({
     title: '增长数据', keyMessage: '用数字说明', points: ['转化率 32%', '留存 48%', '成本下降 21%']
@@ -709,7 +735,8 @@ async function readSlides(page) {
       outlineStage.tab === 'outline' && outlineStage.outlineCards === 12, outlineStage);
     check('[outline] 确认条写明结果页数与调用数',
       outlineStage.confirmVisible && outlineStage.confirmLine.indexOf('将生成 12 页') >= 0 &&
-      outlineStage.confirmLine.indexOf('共 13 页') >= 0 && outlineStage.confirmCalls.indexOf('25 次') >= 0,
+      outlineStage.confirmLine.indexOf('共 13 页') >= 0 && outlineStage.confirmCalls.indexOf('26 次') >= 0 &&
+      outlineStage.confirmCalls.indexOf('意图') >= 0,
       { line: outlineStage.confirmLine, calls: outlineStage.confirmCalls });
     check('[outline] 大纲头统一为「大纲 N 页」', outlineStage.outlineCount.indexOf('大纲 12 页') >= 0, outlineStage.outlineCount);
     const replaced = await page.evaluate(function () {
@@ -1061,6 +1088,7 @@ async function readSlides(page) {
           const item = list ? list.querySelector('.thumb-item.is-failed') : null;
           return item ? Array.prototype.indexOf.call(list.children, item) : -1;
         })(),
+        runningSteps: document.querySelectorAll('.pipe-page.error .pipe-step.running').length,
         segments: lastBar ? {
           total: lastBar.querySelectorAll('.pipe-seg').length,
           done: lastBar.querySelectorAll('.pipe-seg.is-done').length,
@@ -1096,6 +1124,7 @@ async function readSlides(page) {
     check('[N-8] 网格与左栏失败页位置一致',
       failResult.failedGridIndex >= 0 && failResult.failedGridIndex === failResult.railFailedIndex,
       { grid: failResult.failedGridIndex, rail: failResult.railFailedIndex });
+    check('[P3] 失败页不残留「进行中」步骤', failResult.runningSteps === 0, failResult.runningSteps);
     check('[P1-2] 失败卡不再撑高整行（与普通卡等高）',
       Math.abs(failResult.failedHeight - failResult.normalHeight) <= 2,
       { failed: failResult.failedHeight, normal: failResult.normalHeight });
@@ -1277,6 +1306,92 @@ async function readSlides(page) {
       sticky.position === 'sticky' && sticky.visible && sticky.howManyVisible === 1 &&
       sticky.text.indexOf('第 9/12 页') >= 0, sticky);
     check('[P1-3] 进度条按页数分段（12 段）', sticky.segments === 12, sticky);
+
+    // L. P2 数据可靠性：图片体积、自动保存失败、重复页 id
+    const imgGuard = await page.evaluate(async function () {
+      const els = await import('/js/render/elements.js');
+      const stateMod = await import('/js/core/state.js');
+      const before = stateMod.state.slides[0].elements.length;
+      const big = new File([new Uint8Array(2 * 1024 * 1024 + 16)], 'big.png', { type: 'image/png' });
+      els.insertImageFile(big);
+      await new Promise(function (resolve) { setTimeout(resolve, 120); });
+      const toastText = Array.prototype.map.call(document.querySelectorAll('.toast'), function (n) { return n.textContent; }).join('|');
+      return { before: before, after: stateMod.state.slides[0].elements.length, toastText: toastText };
+    });
+    check('[P2] 超限图片被拒绝并提示上限',
+      imgGuard.after === imgGuard.before && imgGuard.toastText.indexOf('上限') >= 0, imgGuard);
+
+    const saveGuard = await page.evaluate(async function () {
+      const io = await import('/js/storage/io.js');
+      const stateMod = await import('/js/core/state.js');
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function () { throw new Error('QuotaExceededError'); };
+      const ok = io.saveToStorage(true);
+      Storage.prototype.setItem = original;
+      const status = document.querySelector('#statusSave');
+      const notice = document.querySelector('.toast.is-persist');
+      const snapshot = {
+        ok: ok,
+        statusText: status ? status.textContent : '',
+        errorClass: status ? status.classList.contains('is-error') : false,
+        hasRetry: !!(notice && notice.querySelector('[data-save-act="retry"]')),
+        hasExport: !!(notice && notice.querySelector('[data-save-act="export"]')),
+        memoryKept: stateMod.state.slides.length > 0
+      };
+      if (notice) {
+        const retry = notice.querySelector('[data-save-act="retry"]');
+        if (retry) retry.click();
+      }
+      await new Promise(function (resolve) { setTimeout(resolve, 80); });
+      snapshot.retrySaved = !document.querySelector('.toast.is-persist') &&
+        !!(status && !status.classList.contains('is-error'));
+      return snapshot;
+    });
+    check('[P2] 自动保存失败可见且可重试、内存数据保留',
+      saveGuard.ok === false && saveGuard.statusText.indexOf('保存失败') >= 0 && saveGuard.errorClass &&
+      saveGuard.hasRetry && saveGuard.hasExport && saveGuard.memoryKept && saveGuard.retrySaved, saveGuard);
+
+    await page.evaluate(function () {
+      localStorage.setItem('ppter.deck.v1', JSON.stringify({
+        schemaVersion: 2, id: 'dup', title: '重复页', current: 0,
+        slides: [
+          { id: 'same', role: 'cover', title: null, notes: '', background: { type: 'color', value: '#ffffff' }, elements: [] },
+          { id: 'same', role: 'content', title: null, notes: '', background: { type: 'color', value: '#ffffff' }, elements: [] }
+        ]
+      }));
+      localStorage.removeItem('ppter.deck.v1.corrupt');
+    });
+    await page.reload({ waitUntil: 'networkidle2', timeout: 30000 });
+    const dupLoad = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const toastText = Array.prototype.map.call(document.querySelectorAll('.toast'), function (n) { return n.textContent; }).join('|');
+      return {
+        slides: stateMod.state.slides.length,
+        backup: !!localStorage.getItem('ppter.deck.v1.corrupt'),
+        toastText: toastText
+      };
+    });
+    check('[P2] 重复页 id 的本地存档被拦截并备份原文',
+      dupLoad.slides !== 2 && dupLoad.backup && dupLoad.toastText.indexOf('重复') >= 0, dupLoad);
+
+    const dupImport = await page.evaluate(async function () {
+      const io = await import('/js/storage/io.js');
+      const stateMod = await import('/js/core/state.js');
+      const before = stateMod.state.slides.length;
+      const payload = {
+        schemaVersion: 2, id: 'x', title: '重复导入', current: 0,
+        slides: [
+          { id: 'a', role: 'cover', title: null, notes: '', background: { type: 'color', value: '#ffffff' }, elements: [] },
+          { id: 'a', role: 'content', title: null, notes: '', background: { type: 'color', value: '#ffffff' }, elements: [] }
+        ]
+      };
+      io.importJson(new File([JSON.stringify(payload)], 'dup.json', { type: 'application/json' }));
+      await new Promise(function (resolve) { setTimeout(resolve, 240); });
+      const toastText = Array.prototype.map.call(document.querySelectorAll('.toast'), function (n) { return n.textContent; }).join('|');
+      return { before: before, after: stateMod.state.slides.length, toastText: toastText };
+    });
+    check('[P2] 重复页 id 的导入被拒并给出页号提示',
+      dupImport.after === dupImport.before && dupImport.toastText.indexOf('重复') >= 0, dupImport);
 
     check('[regression] 全流程无未捕获异常', pageErrors.length === 0, pageErrors.slice(0, 5));
 

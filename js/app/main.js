@@ -17,7 +17,7 @@ import { loadConfigFromUrl } from '../models/models.js';
 import { bindStageTabs } from '../models/providers.js';
 import { initOnboarding } from './onboarding.js';
 import { applyZoom, renderAll } from '../render/dom.js';
-import { loadFromStorage, normalizeElement } from '../storage/io.js';
+import { backupCorruptStorage, describeDeckError, loadFromStorage, normalizeElement } from '../storage/io.js';
 import { bindElMenu, bindThumbMenu } from '../ui/context-menu.js';
 import { bindDropdowns } from '../ui/dropdown.js';
 import { renderDeckView, restoreViewMode } from '../ui/deck-view.js';
@@ -29,7 +29,13 @@ import { setGenerateHandler } from '../ui/outline-panel.js';
 function init() {
   // 读取本地存档，没有则使用示例内容
   const saved = loadFromStorage();
-  if (saved) {
+  if (saved && saved.ok === false) {
+    // 存档结构异常（如重复页 id）：先备份原文，再提示可操作的处理方式
+    const backedUp = backupCorruptStorage(saved.raw);
+    toast(describeDeckError(saved.error, 'load') +
+      (backedUp ? '（原文已备份在浏览器本地存储）' : ''), 'warn');
+  }
+  if (saved && saved.ok) {
     state.deck = saved.deck;
     state.slides = saved.slides.map(function (slide) {
       // 保留迁移后的未知字段，只补渲染必需字段

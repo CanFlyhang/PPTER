@@ -410,13 +410,13 @@ function outlineToContent(item) {
 }
 
 /**
- * 预算：整稿模型调用数（含大纲 1 次）
+ * 预算：整稿模型调用数（意图识别 1 次 + 大纲 1 次 + 每页 2 次）
  * @param {number} pageCount 页数
  * @returns {number} 预计调用数
  */
 function estimateDeckCalls(pageCount) {
   const pages = Math.max(0, Math.trunc(Number(pageCount) || 0));
-  return Math.min(MAX_DECK_CALLS, pages * 2 + 1);
+  return Math.min(MAX_DECK_CALLS, pages * 2 + 2);
 }
 
 /**
@@ -520,6 +520,20 @@ function clampMargin(element) {
 }
 
 /**
+ * 判断两个矩形是否相交
+ * @param {object} a 矩形
+ * @param {object} b 矩形
+ * @returns {number} 相交面积
+ */
+function overlapArea(a, b) {
+  const left = Math.max(Number(a.x) || 0, Number(b.x) || 0);
+  const top = Math.max(Number(a.y) || 0, Number(b.y) || 0);
+  const right = Math.min((Number(a.x) || 0) + (Number(a.w) || 0), (Number(b.x) || 0) + (Number(b.w) || 0));
+  const bottom = Math.min((Number(a.y) || 0) + (Number(a.h) || 0), (Number(b.y) || 0) + (Number(b.h) || 0));
+  return Math.max(0, right - left) * Math.max(0, bottom - top);
+}
+
+/**
  * 生成页规范化：字号取自主题、颜色收敛到调色板、标题锚点对齐骨架
  * @param {object} compiled 编译结果（mode=full）
  * @param {object} skeleton 骨架
@@ -562,10 +576,28 @@ function normalizeDeckPage(compiled, skeleton, theme, options) {
   // 副标题锚点：字号第二大的文本
   const others = texts.filter(function (element) { return element !== titleEl; })
     .sort(function (a, b) { return Number(b.fontSize) - Number(a.fontSize); });
-  if (others[0] && skeleton && skeleton.subtitle) {
-    others[0].x = skeleton.subtitle.x;
-    others[0].y = skeleton.subtitle.y;
+  const subtitleEl = skeleton && skeleton.subtitle ? (others[0] || null) : null;
+  if (subtitleEl) {
+    subtitleEl.x = skeleton.subtitle.x;
+    subtitleEl.y = skeleton.subtitle.y;
   }
+
+  // 骨架约束扩展到正文与装饰：正文收进正文区，细装饰条限长，避免压标题或横贯页面
+  const bodyBox = skeleton && skeleton.body ? skeleton.body
+    : { x: MARGIN, y: MARGIN, w: CANVAS_W - MARGIN * 2, h: CANVAS_H - MARGIN * 2 };
+  elements.forEach(function (element) {
+    if (element === titleEl || element === subtitleEl) return;
+    if (element.type === 'image') {
+      clampMargin(element);
+      return;
+    }
+    const isRule = element.type === 'shape' &&
+      (element.shape === 'line' || (Number(element.h) <= 8 && Number(element.w) > Number(element.h)));
+    element.w = Math.min(Number(element.w) || 0, isRule ? Math.min(240, bodyBox.w) : bodyBox.w);
+    element.h = Math.min(Number(element.h) || 0, bodyBox.h);
+    element.x = Math.max(bodyBox.x, Math.min(Number(element.x) || 0, bodyBox.x + bodyBox.w - element.w));
+    element.y = Math.max(bodyBox.y, Math.min(Number(element.y) || 0, bodyBox.y + bodyBox.h - element.h));
+  });
 
   elements.forEach(clampMargin);
 
@@ -653,6 +685,64 @@ function normalizeDeckPage(compiled, skeleton, theme, options) {
 }
 
 /**
+ * 骨架合规检查：标题锚点、正文越界、正文压标题、装饰越界
+ * @param {object} page 规范化页面 {background, elements}
+ * @param {object} skeleton 骨架
+ * @returns {{ok:boolean, errors:string[]}} 检查结果
+ */
+function checkSkeletonFit(page, skeleton) {
+  const errors = [];
+  const elements = page && Array.isArray(page.elements) ? page.elements : [];
+  if (!skeleton || !elements.length) return { ok: true, errors: errors };
+  const texts = elements.filter(function (element) { return element && element.type === 'text'; });
+  if (!texts.length) return { ok: true, errors: errors };
+  let titleEl = null;
+  texts.forEach(function (element) {
+    if (!titleEl || Number(element.fontSize) > Number(titleEl.fontSize)) titleEl = element;
+  });
+  if (titleEl && skeleton.title) {
+    if (Math.abs(Number(titleEl.x) - skeleton.title.x) > 1 || Math.abs(Number(titleEl.y) - skeleton.title.y) > 1) {
+      errors.push('标题未对齐骨架锚点');
+    }
+  }
+  const subtitleY = skeleton.subtitle ? skeleton.subtitle.y : null;
+  const body = skeleton.body || { x: MARGIN, y: MARGIN, w: CANVAS_W - MARGIN * 2, h: CANVAS_H - MARGIN * 2 };
+  const isPageNumber = function (element) {
+    return String(element.id || '').indexOf('pagenum_') === 0;
+  };
+  texts.forEach(function (element) {
+    if (element === titleEl || isPageNumber(element)) return;
+    if (subtitleY != null && Math.abs(Number(element.y) - subtitleY) <= 1) return;
+    if (Number(element.x) < body.x - 2 || Number(element.y) < body.y - 2 ||
+      Number(element.x) + Number(element.w) > body.x + body.w + 2 ||
+      Number(element.y) + Number(element.h) > body.y + body.h + 2) {
+      errors.push('正文越出骨架正文区');
+    }
+  });
+  if (titleEl) {
+    const titleArea = Math.max(1, (Number(titleEl.w) || 0) * (Number(titleEl.h) || 0));
+    texts.forEach(function (element) {
+      if (element === titleEl || isPageNumber(element)) return;
+      const area = Math.max(1, (Number(element.w) || 0) * (Number(element.h) || 0));
+      const inter = overlapArea(titleEl, element);
+      if (inter > Math.min(titleArea, area) * 0.15 && inter > 400) errors.push('正文与标题重叠');
+    });
+  }
+  elements.forEach(function (element) {
+    if (!element || element.type !== 'shape') return;
+    const isRule = element.shape === 'line' || (Number(element.h) <= 8 && Number(element.w) > Number(element.h));
+    if (Number(element.x) < MARGIN - 1 || Number(element.y) < MARGIN - 1 ||
+      Number(element.x) + Number(element.w) > CANVAS_W - MARGIN + 1 ||
+      Number(element.y) + Number(element.h) > CANVAS_H - MARGIN + 1) {
+      errors.push('装饰越出安全边距');
+    }
+    if (isRule && Number(element.w) > Math.min(240, body.w) + 1) errors.push('装饰条长度超出骨架上限');
+  });
+  const unique = errors.filter(function (item, index) { return errors.indexOf(item) === index; });
+  return { ok: unique.length === 0, errors: unique };
+}
+
+/**
  * 整稿颜色收敛：同 deck 文本主色不超过 3 种
  * @param {Array} pages 页面数组（每项含 elements）
  * @param {object} theme 主题
@@ -693,6 +783,6 @@ function roleLabel(role) {
 export {
   MIN_DECK_PAGES, MAX_DECK_PAGES, MAX_DECK_CALLS, MAX_PAGE_RETRIES, OUTLINE_ROLES, ROLE_LABELS,
   extractDeckRequest, allocateRoles, defaultCopy, localOutline, normalizeOutline, planDeckOutline,
-  outlineToContent, estimateDeckCalls, buildPageTasks, normalizeDeckPage, capDeckTextColors,
+  outlineToContent, estimateDeckCalls, buildPageTasks, normalizeDeckPage, checkSkeletonFit, capDeckTextColors,
   snapFontSize, nearestPaletteColor, themePalette, themeScale, roleLabel
 };

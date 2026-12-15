@@ -19,6 +19,68 @@ import { uiPrefs } from '../settings/prefs.js';
 /** 首次迁移前的只读备份键：只在不存在时写入，永不覆盖 */
 const BACKUP_KEY = STORAGE_KEY + '.backup';
 
+/** 保存失败时驻留的提示节点 */
+let saveErrorNode = null;
+
+/**
+ * 显示 / 复用保存失败提示：说明数据仍在内存，并提供重试与导出
+ * @param {string} reason 失败原因
+ */
+function showSaveError(reason) {
+  if (el.statusSave) {
+    el.statusSave.textContent = '保存失败 · 点击重试';
+    el.statusSave.classList.add('is-error');
+    el.statusSave.title = reason || '本地存储空间不足';
+    if (!el.statusSave.dataset.retryBound) {
+      el.statusSave.dataset.retryBound = '1';
+      el.statusSave.addEventListener('click', function () {
+        if (saveToStorage(false)) {
+          clearSaveError();
+          toast('已重新保存到浏览器本地');
+        }
+      });
+    }
+  }
+  if (saveErrorNode || !el.toastWrap) return;
+  const node = document.createElement('div');
+  node.className = 'toast warn is-persist';
+  node.innerHTML =
+    '<svg class="icon"><use href="#i-info"/></svg>' +
+    '<span>自动保存失败：本地存储空间不足，数据仍在内存中，请导出 JSON 备份</span>' +
+    '<button type="button" class="toast-btn" data-save-act="retry">重试保存</button>' +
+    '<button type="button" class="toast-btn" data-save-act="export">导出 JSON</button>';
+  node.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-save-act]');
+    if (!btn) return;
+    if (btn.dataset.saveAct === 'export') {
+      exportJson();
+      return;
+    }
+    if (saveToStorage(false)) {
+      clearSaveError();
+      toast('已重新保存到浏览器本地');
+    } else {
+      toast('仍然保存失败：请先导出 JSON，再清理浏览器本地存储', 'warn');
+    }
+  });
+  el.toastWrap.appendChild(node);
+  saveErrorNode = node;
+}
+
+/**
+ * 清除保存失败提示
+ */
+function clearSaveError() {
+  if (el.statusSave) {
+    el.statusSave.classList.remove('is-error');
+    el.statusSave.removeAttribute('title');
+  }
+  if (saveErrorNode) {
+    saveErrorNode.remove();
+    saveErrorNode = null;
+  }
+}
+
 /**
  * 写入迁移前备份
  * @param {string} raw 迁移前的原始字符串
@@ -44,13 +106,16 @@ function saveToStorage(silent) {
       current: state.current
     }));
     localStorage.setItem(STORAGE_KEY, payload);
+    clearSaveError();
     const d = new Date();
     const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     el.statusSave.textContent = '已保存 ' + time;
     if (!silent) toast('已保存到浏览器本地');
     return true;
   } catch (err) {
-    if (!silent) toast('保存失败：存储空间可能不足', 'warn');
+    // 配额失败时保留内存中的文稿，提示导出并允许重试；静默自动保存也必须可见
+    showSaveError(err && err.message ? err.message : '本地存储空间不足');
+    if (!silent) toast('保存失败：本地存储空间不足，请导出 JSON 备份', 'warn');
     return false;
   }
 }
@@ -68,7 +133,8 @@ function scheduleAutoSave() {
 
 /**
  * 从 localStorage 恢复
- * @returns {object|null} {ok, deck, slides, current, migrated, warnings} 或 null
+ * @returns {object|null} 成功时返回 {ok:true, deck, slides, current, migrated, warnings}；
+ *   存档结构异常时返回 {ok:false, error, errors, raw}，由调用方提示并备份
  */
 function loadFromStorage() {
   let raw = null;
@@ -82,13 +148,57 @@ function loadFromStorage() {
   try {
     data = JSON.parse(raw);
   } catch (err) {
-    return null;
+    return {
+      ok: false,
+      raw: raw,
+      error: { code: 'E_DECK_SHAPE', message: '本地存档不是合法 JSON' },
+      errors: [{ code: 'E_DECK_SHAPE', message: '本地存档不是合法 JSON' }]
+    };
   }
   const result = hydrateDeck(data);
-  if (!result.ok) return null;
+  if (!result.ok) {
+    result.raw = raw;
+    return result;
+  }
   // 首次从 v1 升级时留一份原文备份，后续保存不再覆盖
   if (result.migrated) writeMigrationBackup(raw);
   return result;
+}
+
+/**
+ * 备份无法加载的存档，避免自动保存把问题数据覆盖掉
+ * @param {string} raw 原始存档字符串
+ * @returns {boolean} 是否写入成功
+ */
+function backupCorruptStorage(raw) {
+  if (!raw) return false;
+  try {
+    localStorage.setItem(STORAGE_KEY + '.corrupt', raw);
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * 把加载 / 导入错误转成可操作提示
+ * @param {object} error 错误对象
+ * @param {string} scene load | import
+ * @returns {string} 提示文案
+ */
+function describeDeckError(error, scene) {
+  const code = error && error.code ? error.code : '';
+  const path = error && error.path ? error.path : '';
+  const pageMatch = /slides\[(\d+)\]/.exec(path);
+  const pageNo = pageMatch ? Number(pageMatch[1]) + 1 : 0;
+  if (code === 'E_DUPLICATE_SLIDE_ID') {
+    return (scene === 'import' ? '文件' : '本地存档') + '第 ' + (pageNo || '?') +
+      ' 页的页 id 与前面重复，已停止' + (scene === 'import' ? '导入' : '加载') +
+      '；请修改该页 id 后重试';
+  }
+  if (code === 'E_SLIDE_ID') return '第 ' + (pageNo || '?') + ' 页缺少 id，已停止' + (scene === 'import' ? '导入' : '加载');
+  if (code === 'E_SLIDE_LIMIT') return '文件页数超过 30 页上限，本次未导入';
+  return scene === 'import' ? '文件格式不正确，导入失败' : '本地存档结构异常，已改用示例文稿';
 }
 
 /**
@@ -121,13 +231,8 @@ function importJson(file) {
       ? { ok: false, error: { code: 'E_DECK_SHAPE' } }
       : hydrateDeck(data);
     if (!result.ok) {
-      // 结构与页数分别提示，避免用户把超限当成文件损坏
-      const code = result.error ? result.error.code : '';
-      if (code === 'E_SLIDE_LIMIT') {
-        toast('文件页数超过 30 页上限，本次未导入', 'warn');
-      } else {
-        toast('文件格式不正确，导入失败', 'warn');
-      }
+      // 结构、页 id 与页数分别提示，避免用户把可修复问题当成文件损坏
+      toast(describeDeckError(result.error, 'import'), 'warn');
       return;
     }
     if (result.warnings.some(function (item) { return item.code === 'W_SLIDE_LIMIT'; })) {
@@ -480,4 +585,4 @@ async function exportPng() {
   }
 }
 
-export { saveToStorage, scheduleAutoSave, loadFromStorage, exportJson, importJson, normalizeElement, loadCanvasImage, drawCanvasImage, fillCanvasGradient, drawCanvasOverlay, drawBackgroundToCanvas, wrapCanvasText, drawElementToCanvas, exportPng };
+export { saveToStorage, scheduleAutoSave, loadFromStorage, backupCorruptStorage, describeDeckError, showSaveError, exportJson, importJson, normalizeElement, loadCanvasImage, drawCanvasImage, fillCanvasGradient, drawCanvasOverlay, drawBackgroundToCanvas, wrapCanvasText, drawElementToCanvas, exportPng };
