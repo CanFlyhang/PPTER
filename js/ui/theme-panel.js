@@ -11,13 +11,13 @@ import { $, $$ } from '../core/dom.js';
 import { commit } from '../core/history.js';
 import { state } from '../core/state.js';
 import { esc, toast } from '../core/utils.js';
-import { getTheme, listThemes, normalizeTheme } from '../deck/themes.js';
+import { getTheme, listThemes, normalizeTheme, typeScaleFor } from '../deck/themes.js';
 
-/** 字阶预设 */
+/** 字阶预设：统一为 8 档 token */
 const SCALE_PRESETS = {
-  compact: { display: 56, title: 36, subtitle: 21, body: 14, caption: 11 },
-  standard: { display: 64, title: 40, subtitle: 24, body: 16, caption: 12 },
-  loose: { display: 72, title: 44, subtitle: 26, body: 18, caption: 13 }
+  compact: typeScaleFor(56),
+  standard: typeScaleFor(96),
+  loose: typeScaleFor(112)
 };
 
 /** 是否已绑定 */

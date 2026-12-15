@@ -120,22 +120,23 @@ async function moduleChecks() {
     const theme = themes.getTheme(item.id);
     const report = schema.validateDeck({ schemaVersion: 2, slides: onePage, current: 0, theme: theme });
     if (!report.ok) { themeOk = false; themeDetail = item.id + ':' + JSON.stringify(report.errors); }
-    ['display', 'title', 'subtitle', 'body', 'caption'].forEach(function (key) {
+    ['numeral', 'display', 'section', 'title', 'subtitle', 'body', 'caption', 'micro'].forEach(function (key) {
       if (!(theme.typeScale[key] > 0)) { themeOk = false; themeDetail = item.id + ' 缺少字阶 ' + key; }
     });
   });
-  add('8 套主题全部通过 schema 校验且字阶完整', themeOk, themeDetail);
+  add('8 套主题全部通过 schema 校验且 8 档字阶完整', themeOk, themeDetail);
   const normalized = themes.normalizeTheme({ id: 'x', palette: { primary: 'not-a-color' }, typeScale: { body: 999 } });
   add('normalizeTheme 修复非法颜色与字阶',
     schema.isHexColor(normalized.palette.primary) && normalized.typeScale.body <= 200 &&
     Array.isArray(normalized.palette.neutrals) && normalized.palette.neutrals.length === 5, normalized);
 
   const roles = ['cover', 'agenda', 'section', 'content', 'data', 'end'];
+  const roleQuota = { cover: 2, agenda: 2, section: 2, content: 3, data: 2, end: 1 };
   let skeletonOk = true;
   let skeletonDetail = '';
   roles.forEach(function (role) {
     const list2 = skeletons.skeletonsForRole(role);
-    if (list2.length !== 2) { skeletonOk = false; skeletonDetail = role + ' 骨架数 ' + list2.length; }
+    if (list2.length !== roleQuota[role]) { skeletonOk = false; skeletonDetail = role + ' 版式数 ' + list2.length; }
     const a = skeletons.pickSkeleton(role, 3);
     const b = skeletons.pickSkeleton(role, 3);
     if (a.id !== b.id || a.title.x !== b.title.x || a.title.y !== b.title.y) {
@@ -143,17 +144,36 @@ async function moduleChecks() {
       skeletonDetail = role + ' 同种子锚点不一致';
     }
     list2.forEach(function (sk) {
-      const boxes = [sk.title, sk.body, sk.media, sk.pageNumber].filter(Boolean);
+      const boxes = [sk.title, sk.subtitle, sk.body].filter(Boolean);
       boxes.forEach(function (box) {
         if (box.x < sk.margin - 0.01 || box.y < sk.margin - 0.01 ||
           box.x + box.w > 1280 - sk.margin + 0.01 || box.y + box.h > 720 - sk.margin + 0.01) {
           skeletonOk = false;
-          skeletonDetail = sk.id + ' 越出安全边距 ' + JSON.stringify(box);
+          skeletonDetail = sk.id + ' 文字区越出安全边距 ' + JSON.stringify(box);
         }
       });
     });
   });
-  add('6 类角色 × 2 套骨架且锚点在安全边距内', skeletonOk, skeletonDetail);
+  const families = skeletons.listSkeletons();
+  add('12 种版式族 L01–L12 覆盖 6 类角色且锚点在安全边距内',
+    skeletonOk && families.length === 12 &&
+    families.map(function (sk) { return sk.layoutId; }).join(',') === 'L01,L02,L03,L04,L05,L06,L07,L08,L09,L10,L11,L12',
+    skeletonDetail || families.map(function (sk) { return sk.layoutId; }));
+
+  const layoutItems = planner.allocateRoles(12).map(function (role) {
+    return { role: role, points: ['判断句：至少二十六字的证据与口径', '判断句：至少二十六字的证据与口径', '判断句：至少二十六字的证据与口径'] };
+  });
+  const assigned = skeletons.assignLayouts(layoutItems).map(function (layout) { return layout.layoutId; });
+  const layoutCounts = {};
+  assigned.forEach(function (id) { layoutCounts[id] = (layoutCounts[id] || 0) + 1; });
+  const noAdjacent = assigned.every(function (id, index) { return index === 0 || id !== assigned[index - 1]; });
+  const contentLayouts = assigned.filter(function (id, index) {
+    return layoutItems[index].role === 'content';
+  });
+  add('D9 选族：同族 ≤2、不连续、内容页至少三种构图',
+    noAdjacent && Object.keys(layoutCounts).every(function (key) { return layoutCounts[key] <= 2; }) &&
+    new Set(contentLayouts).size >= 3,
+    { assigned: assigned, counts: layoutCounts, content: contentLayouts });
 
   const request = planner.extractDeckRequest('做一套 12 页的校园创赛路演，科技感');
   add('提取页数 / 场景 / 风格',
@@ -202,8 +222,9 @@ async function moduleChecks() {
     tasks.every(function (task, index) { return task.title === outline.items[index].title; }),
     { tasks: tasks.map(function (t) { return t.title; }), items: outline.items.map(function (i) { return i.title; }) });
 
-  // 骨架约束扩展到正文与装饰：模型给错坐标时也要被收进正文区/限长
-  const agendaSkeleton = skeletons.pickSkeleton('agenda', 0);
+  // 版式合成：模型给的坐标不再生效，按 L03 槽位重排
+  const neutral = themes.getTheme('neutral');
+  const agendaSkeleton = skeletons.getSkeleton('L03');
   const badLayout = planner.normalizeDeckPage({
     mode: 'full',
     background: { type: 'color', value: '#ffffff' },
@@ -212,21 +233,22 @@ async function moduleChecks() {
       { id: 't2', type: 'text', text: '正文要点', x: 100, y: 80, w: 900, h: 60, fontSize: 17, color: '#222222', fontFamily: 'Arial' },
       { id: 'r1', type: 'shape', shape: 'rect', x: 0, y: 400, w: 1280, h: 6, fill: '#333333', fillOpacity: 1, strokeWidth: 0 }
     ]
-  }, agendaSkeleton, themes.getTheme('neutral'), { pageNumber: 2, role: 'agenda', title: '目录', roleLabel: '目录' });
-  const bodyText = badLayout.elements.find(function (el) { return el.type === 'text' && el.text === '正文要点'; });
-  const ruleShape = badLayout.elements.find(function (el) { return el.type === 'shape' && Number(el.h) <= 8; });
-  add('正文与装饰被收进骨架正文区（不压标题、不横贯页面）',
-    !!bodyText && bodyText.y >= agendaSkeleton.body.y - 1 &&
-    !!ruleShape && ruleShape.w <= 241 && ruleShape.x >= agendaSkeleton.body.x - 1,
-    { body: bodyText, rule: ruleShape, box: agendaSkeleton.body });
+  }, agendaSkeleton, neutral, { pageNumber: 2, role: 'agenda', title: '目录', roleLabel: '目录', task: { title: '目录', keyMessage: '先看全局', points: ['背景与问题', '核心方案', '数据与验证', '下一步计划'] } });
+  const agendaTitle = badLayout.elements.find(function (el) { return el.id === 'title'; });
+  const agendaRows = badLayout.elements.filter(function (el) { return /^rowTitle/.test(String(el.id)); });
+  add('[M2-1] 规范化按 L03 槽位重排，模型坐标不生效',
+    !!agendaTitle && agendaTitle.x === 64 && agendaTitle.y === 92 &&
+    agendaRows.length >= 4 && agendaRows[0].y === 260,
+    { title: agendaTitle && { x: agendaTitle.x, y: agendaTitle.y }, rows: agendaRows.length });
 
   const fitBad = planner.checkSkeletonFit({
     elements: [
-      { type: 'text', text: '标题', x: 64, y: 72, w: 1100, h: 80, fontSize: 41 },
-      { type: 'text', text: '正文', x: 64, y: 72, w: 900, h: 60, fontSize: 17 }
+      { type: 'text', text: '标题', x: 64, y: 120, w: 1000, h: 80, fontSize: 52 },
+      { type: 'text', text: '正文', x: 80, y: 140, w: 900, h: 80, fontSize: 19 }
     ]
-  }, skeletons.getSkeleton('content-standard'));
-  add('正文压标题会被骨架校验拒稿', fitBad.ok === false && fitBad.errors.length > 0, fitBad);
+  }, skeletons.getSkeleton('L07'));
+  add('正文压标题会被骨架校验拒稿',
+    fitBad.ok === false && fitBad.errors.indexOf('正文文本互相重叠') >= 0, fitBad);
 
   // 文本颜色硬性收敛到 ≤3
   const colorPages = [{
@@ -243,126 +265,198 @@ async function moduleChecks() {
   const cappedColors = new Set(colorPages[0].elements.map(function (el) { return String(el.color).toLowerCase(); }));
   add('[P2] 文本颜色硬性收敛到 ≤3 种', cappedColors.size <= 3, Array.from(cappedColors));
 
-  // 数字 / 符号类短文本按实际行高保证不溢出
+  // 数字层：176px + 按实际行高抬框高
   const numPage = planner.normalizeDeckPage({
     mode: 'full',
     background: { type: 'color', value: '#ffffff' },
     elements: [
-      { id: 't1', type: 'text', text: '数据标题', x: 64, y: 64, w: 800, h: 72, fontSize: 41, color: '#111111', fontFamily: 'Arial' },
-      { id: 't2', type: 'text', text: '10', x: 64, y: 200, w: 200, h: 80, fontSize: 40, color: '#111111', fontFamily: 'Arial' }
+      { id: 't1', type: 'text', text: '关键数据', x: 64, y: 64, w: 800, h: 72, fontSize: 52, color: '#111111' },
+      { id: 't2', type: 'text', text: '10', x: 64, y: 200, w: 200, h: 80, fontSize: 40, color: '#111111' }
     ]
-  }, skeletons.getSkeleton('data-highlight'), themes.getTheme('tech-dark'), { pageNumber: 3, role: 'data', title: '数据', roleLabel: '数据' });
-  const numNeed = function (el) {
-    const lh = Number(el.lineHeight) > 0 ? Number(el.lineHeight) : 1.35;
-    return Math.ceil(Number(el.fontSize) * lh) + 2;
-  };
-  const numEl = numPage.elements.find(function (el) { return el.type === 'text' && el.text === '10'; });
-  add('[P2] 纯数字正文按实际行高抬框高（不溢出）', !!numEl && Number(numEl.h) >= numNeed(numEl), numEl);
+  }, skeletons.getSkeleton('L10'), neutral, {
+    pageNumber: 3, role: 'data', title: '关键数据',
+    task: { title: '关键数据', keyMessage: '用数字说明规模', points: ['覆盖高校：10 所'] }
+  });
+  const numEl = numPage.elements.find(function (el) { return el.type === 'text' && Number(el.fontSize) === 176; });
+  add('[M2-1] 数字层取 176px 且框高不低于实际行高',
+    !!numEl && numEl.h >= Math.ceil(176 * Number(numEl.lineHeight)),
+    numEl && { text: numEl.text, fontSize: numEl.fontSize, h: numEl.h });
 
-  // 数字当标题时不准挪锚点，改为降字号到放得下
-  const numTitlePage = planner.normalizeDeckPage({
+  // 封面：96px 双行标题，不溢出
+  const coverPage = planner.normalizeDeckPage({
     mode: 'full',
-    background: { type: 'color', value: '#ffffff' },
+    background: { type: 'color', value: '#000000' },
     elements: [
-      { id: 'n1', type: 'text', text: '10', x: 64, y: 64, w: 900, h: 76, fontSize: 64, color: '#111111', fontFamily: 'Arial' },
-      { id: 'n2', type: 'text', text: '覆盖高校与用户规模', x: 64, y: 160, w: 900, h: 40, fontSize: 24, color: '#333333', fontFamily: 'Arial' }
+      { id: 't1', type: 'text', text: '校园创赛路演全流程方案', x: 100, y: 100, w: 900, h: 80, fontSize: 52, color: '#ffffff' }
     ]
-  }, skeletons.getSkeleton('data-metrics'), themes.getTheme('tech-dark'), { pageNumber: 9, role: 'data', title: '数据', roleLabel: '数据' });
-  const numTitleEl = numTitlePage.elements.find(function (el) { return el.type === 'text' && el.text === '10'; });
-  const numTitleFit = planner.checkSkeletonFit(numTitlePage, skeletons.getSkeleton('data-metrics'));
-  add('[P2] 数字标题降字号后不溢出且标题锚点仍被识别',
-    !!numTitleEl && Number(numTitleEl.fontSize) < 64 && Number(numTitleEl.h) >= numNeed(numTitleEl) &&
-    Number(numTitleEl.y) === 64 && numTitleFit.ok === true,
-    { el: numTitleEl, fit: numTitleFit });
+  }, skeletons.getSkeleton('L01'), neutral, {
+    pageNumber: 1, role: 'cover', title: '校园创赛路演全流程方案',
+    task: { title: '校园创赛路演全流程方案', keyMessage: '从创意到路演的一体化方案', points: ['痛点与机会', '方案与差异', '数据与验证'] }
+  });
+  const coverTitles = coverPage.elements.filter(function (el) { return /^title[12]$/.test(String(el.id)); });
+  add('[M2-1] 封面 96px 双行标题且骨架校验通过',
+    coverTitles.length === 2 && coverTitles.every(function (el) { return Number(el.fontSize) === 96; }) &&
+    planner.checkSkeletonFit(coverPage, skeletons.getSkeleton('L01')).ok,
+    coverTitles.map(function (el) { return { id: el.id, y: el.y, text: el.text }; }));
 
   // 遮挡与底衬：形状后绘制且相交=遮挡；形状先绘制且完整包住=底衬
   const covering = planner.checkSkeletonFit({
     elements: [
-      { type: 'text', text: '页面标题', x: 64, y: 72, w: 1000, h: 90, fontSize: 41 },
-      { type: 'text', text: '正文被压住', x: 200, y: 300, w: 400, h: 120, fontSize: 24 },
+      { type: 'text', text: '页面标题', x: 64, y: 120, w: 1000, h: 90, fontSize: 52 },
+      { type: 'text', text: '正文被压住', x: 200, y: 300, w: 400, h: 120, fontSize: 19 },
       { type: 'shape', shape: 'rect', x: 150, y: 260, w: 600, h: 260, fill: '#222222', fillOpacity: 1 }
     ]
-  }, skeletons.getSkeleton('content-standard'));
+  }, skeletons.getSkeleton('L07'));
   const backing = planner.checkSkeletonFit({
     elements: [
-      { type: 'text', text: '页面标题', x: 64, y: 72, w: 1000, h: 90, fontSize: 41 },
+      { type: 'text', text: '页面标题', x: 64, y: 120, w: 1000, h: 90, fontSize: 52 },
       { type: 'shape', shape: 'rect', x: 150, y: 260, w: 600, h: 260, fill: '#222222', fillOpacity: 1 },
-      { type: 'text', text: '卡片上的正文', x: 200, y: 300, w: 400, h: 120, fontSize: 24 }
+      { type: 'text', text: '卡片上的正文', x: 200, y: 300, w: 400, h: 120, fontSize: 19 }
     ]
-  }, skeletons.getSkeleton('content-standard'));
+  }, skeletons.getSkeleton('L07'));
   add('[P2] 形状遮挡正文被拒稿、底衬不误判',
     covering.ok === false && covering.errors.indexOf('正文被形状遮挡') >= 0 &&
     backing.errors.indexOf('正文被形状遮挡') < 0, { covering: covering, backing: backing });
 
-  // 细装饰条压字：直接拒稿；规范化后应被挪开或删除
+  // 装饰系统：1px 发丝线 / 2px 强调条；4px 短条与压字发丝线拒稿
   const ruleHit = planner.checkSkeletonFit({
     elements: [
-      { type: 'text', text: '页面标题', x: 64, y: 72, w: 1000, h: 90, fontSize: 41 },
-      { type: 'text', text: '正文一行', x: 64, y: 300, w: 600, h: 40, fontSize: 24 },
-      { type: 'shape', shape: 'rect', x: 64, y: 320, w: 240, h: 8, fill: '#222222', fillOpacity: 1 }
+      { type: 'text', text: '页面标题', x: 64, y: 120, w: 1000, h: 90, fontSize: 52 },
+      { type: 'text', text: '正文一行', x: 64, y: 380, w: 600, h: 40, fontSize: 19 },
+      { type: 'shape', shape: 'rect', x: 64, y: 390, w: 240, h: 8, fill: '#222222', fillOpacity: 1 }
     ]
-  }, skeletons.getSkeleton('content-standard'));
-  const ruleMoved = planner.normalizeDeckPage({
-    mode: 'full',
-    background: { type: 'color', value: '#ffffff' },
+  }, skeletons.getSkeleton('L07'));
+  const shortBar = planner.checkSkeletonFit({
     elements: [
-      { id: 't1', type: 'text', text: '页面标题', x: 64, y: 72, w: 1000, h: 80, fontSize: 40, color: '#111111' },
-      { id: 't2', type: 'text', text: '正文一行', x: 64, y: 300, w: 600, h: 40, fontSize: 24, color: '#333333' },
-      { id: 'r1', type: 'shape', shape: 'rect', x: 64, y: 320, w: 240, h: 8, fill: '#222222', fillOpacity: 1 }
+      { type: 'text', text: '页面标题', x: 64, y: 120, w: 1000, h: 90, fontSize: 52 },
+      { type: 'shape', shape: 'rect', x: 64, y: 300, w: 40, h: 4, fill: '#222222', fillOpacity: 1 }
     ]
-  }, skeletons.getSkeleton('content-standard'), themes.getTheme('tech-dark'), { pageNumber: 4, role: 'content', title: '正文', roleLabel: '正文' });
-  const movedRule = ruleMoved.elements.find(function (el) { return el.type === 'shape' && Number(el.h) <= 8; });
-  const ruleFit = planner.checkSkeletonFit(ruleMoved, skeletons.getSkeleton('content-standard'));
-  add('[P2] 装饰条压正文被拒稿、规范化后自动让位',
-    ruleHit.ok === false && ruleHit.errors.indexOf('文字与装饰条重叠') >= 0 &&
-    (!movedRule || ruleFit.ok === true), { ruleHit: ruleHit, movedRule: movedRule, ruleFit: ruleFit });
+  }, skeletons.getSkeleton('L07'));
+  add('[M2-1] 发丝线压字与 4px 短装饰条均被拒稿',
+    ruleHit.errors.indexOf('文字与装饰条重叠') >= 0 && shortBar.errors.indexOf('禁止 4px 短装饰条') >= 0,
+    { rule: ruleHit.errors, short: shortBar.errors });
 
-  // 正文框互相叠字：直接拒稿；规范化后按行距错开
-  const csSkeleton = skeletons.getSkeleton('content-standard');
-  const overlapY = csSkeleton.body.y + 40;
-  const overlapFit = planner.checkSkeletonFit({
-    elements: [
-      { type: 'text', text: '页面标题', x: csSkeleton.title.x, y: csSkeleton.title.y, w: 900, h: 80, fontSize: 40 },
-      { type: 'text', text: '副标题', x: csSkeleton.subtitle.x, y: csSkeleton.subtitle.y, w: 700, h: 40, fontSize: 24 },
-      { type: 'text', text: '第一行正文', x: 96, y: overlapY, w: 520, h: 40, fontSize: 24 },
-      { type: 'text', text: '第二行正文压在同一位置', x: 120, y: overlapY, w: 520, h: 40, fontSize: 16 }
-    ]
-  }, csSkeleton);
+  // 版式合成后的正文框互不重叠
   const overlapPage = planner.normalizeDeckPage({
     mode: 'full',
     background: { type: 'color', value: '#ffffff' },
     elements: [
-      { id: 't1', type: 'text', text: '页面标题', x: csSkeleton.title.x, y: csSkeleton.title.y, w: 900, h: 80, fontSize: 40, color: '#111111' },
-      { id: 't0', type: 'text', text: '副标题', x: csSkeleton.subtitle.x, y: csSkeleton.subtitle.y, w: 700, h: 40, fontSize: 24, color: '#555555' },
-      { id: 't2', type: 'text', text: '第一行正文', x: 96, y: overlapY, w: 520, h: 40, fontSize: 24, color: '#333333' },
-      { id: 't3', type: 'text', text: '第二行正文压在同一位置', x: 120, y: overlapY, w: 520, h: 40, fontSize: 16, color: '#333333' }
+      { id: 't1', type: 'text', text: '页面标题', x: 100, y: 100, w: 900, h: 80, fontSize: 52, color: '#111111' },
+      { id: 't2', type: 'text', text: '第一行正文', x: 96, y: 300, w: 520, h: 40, fontSize: 24, color: '#333333' },
+      { id: 't3', type: 'text', text: '第二行正文压在同一位置', x: 120, y: 300, w: 520, h: 40, fontSize: 24, color: '#333333' }
     ]
-  }, csSkeleton, themes.getTheme('tech-dark'), { pageNumber: 5, role: 'content', title: '正文', roleLabel: '正文' });
-  const overlapFit2 = planner.checkSkeletonFit(overlapPage, csSkeleton);
-  add('[P2] 正文框互相叠字被拒稿且规范化后自动错行',
-    overlapFit.ok === false && overlapFit.errors.indexOf('正文文本互相重叠') >= 0 &&
-    overlapFit2.ok === true, { fit: overlapFit, after: overlapFit2 });
+  }, skeletons.getSkeleton('L07'), neutral, {
+    pageNumber: 5, role: 'content', title: '正文',
+    task: { title: '正文', keyMessage: '这一页只讲一个判断', points: ['第一处证据', '第二处证据', '第三处证据'] }
+  });
+  const overlapFit2 = planner.checkSkeletonFit(overlapPage, skeletons.getSkeleton('L07'));
+  add('[P2] 版式合成后正文框不重叠',
+    overlapFit2.ok === true && overlapFit2.errors.indexOf('正文文本互相重叠') < 0, overlapFit2);
 
-  // 模型自写页码（04 / 12、第 4 页、底部纯数字）应被剔除，只留生成的一个页码
+  // 模型自写页码应被忽略，只留生成的一个页码
   const dupPage = planner.normalizeDeckPage({
     mode: 'full',
     background: { type: 'color', value: '#ffffff' },
     elements: [
-      { id: 't1', type: 'text', text: '页面标题', x: csSkeleton.title.x, y: csSkeleton.title.y, w: 900, h: 80, fontSize: 40, color: '#111111' },
-      { id: 't2', type: 'text', text: '正文一行', x: 64, y: csSkeleton.body.y + 20, w: 600, h: 40, fontSize: 20, color: '#333333' },
+      { id: 't1', type: 'text', text: '页面标题', x: 64, y: 120, w: 900, h: 80, fontSize: 52, color: '#111111' },
+      { id: 't2', type: 'text', text: '正文一行', x: 64, y: 300, w: 600, h: 40, fontSize: 19, color: '#333333' },
       { id: 'pn1', type: 'text', text: '04 / 12', x: 660, y: 640, w: 80, h: 20, fontSize: 12, color: '#777777' },
       { id: 'pn2', type: 'text', text: '第 4 页', x: 64, y: 664, w: 80, h: 20, fontSize: 12, color: '#777777' }
     ]
-  }, csSkeleton, themes.getTheme('tech-dark'), { pageNumber: 4, role: 'content', title: '正文', roleLabel: '正文' });
+  }, skeletons.getSkeleton('L03'), neutral, {
+    pageNumber: 4, role: 'agenda', title: '目录',
+    task: { title: '目录', keyMessage: '先看全局', points: ['背景与问题', '核心方案', '数据与验证', '下一步计划'] }
+  });
   const pnKeep = dupPage.elements.filter(function (el) {
-    return el.type === 'text' && /^\d{1,3}(\s*\/\s*\d{1,3})?$/.test(String(el.text || '').trim());
+    return el.type === 'text' && /^pagenum_/.test(String(el.id || ''));
   });
   const dupLeft = dupPage.elements.filter(function (el) {
-    return el.type === 'text' && /\/|第\s*\d+\s*页/.test(String(el.text || ''));
+    return el.type === 'text' && (/^\d{1,3}\s*\/\s*\d{1,3}$/.test(String(el.text || '').trim()) ||
+      /^第\s*\d{1,3}\s*页$/.test(String(el.text || '').trim()));
   });
   add('[P2] 模型自写页码被剔除，每页只剩一个页码',
     dupLeft.length === 0 && pnKeep.length === 1 && pnKeep[0].id === 'pagenum_4',
-    { keep: pnKeep.map(function (el) { return el.id + ':' + el.text; }), dupLeft: dupLeft.length });
+    { keep: pnKeep.map(function (el) { return el.id + ':' + el.text; }), dupLeft: dupLeft.map(function (el) { return el.text; }) });
+
+  // 密度硬校验 D1 / D2 / D8 / D10
+  const emptyCardPage = {
+    elements: [
+      { type: 'text', text: '标题', x: 64, y: 92, w: 700, h: 62, fontSize: 52, color: '#fafafa' },
+      { type: 'shape', shape: 'rect', x: 64, y: 216, w: 564, h: 164, radius: 8, strokeWidth: 1, fill: '#121216', fillOpacity: 1 },
+      { type: 'text', text: '一个短标签', x: 96, y: 242, w: 300, h: 20, fontSize: 14, color: '#a1a1aa' }
+    ]
+  };
+  const emptyCheck = planner.validateDensity(emptyCardPage, {
+    role: 'agenda', layout: skeletons.getSkeleton('L04'), layoutId: 'L04', accent: '#2f6bff', bodySize: 19
+  });
+  const noLabelPage = {
+    elements: [
+      { type: 'text', text: '标题', x: 64, y: 92, w: 700, h: 62, fontSize: 52, color: '#fafafa' },
+      { type: 'text', text: '32%', x: 64, y: 420, w: 200, h: 40, fontSize: 26, color: '#fafafa' }
+    ]
+  };
+  const noLabelCheck = planner.validateDensity(noLabelPage, {
+    role: 'data', layout: skeletons.getSkeleton('L10'), layoutId: 'L10', accent: '#2f6bff', bodySize: 19
+  });
+  add('[M2-1] D1 空卡、D2 单行短标签卡、D10 无口径数字均被拒稿',
+    emptyCheck.errors.indexOf('D1 空卡：卡内文本面积不足卡片 25%') >= 0 &&
+    emptyCheck.errors.indexOf('D2 单行短标签卡') >= 0 &&
+    noLabelCheck.errors.indexOf('D10 无口径数字') >= 0,
+    { empty: emptyCheck.errors, noLabel: noLabelCheck.errors });
+
+  const contentTask = {
+    index: 0, role: 'content', layoutId: 'L07', title: '为什么现在必须改版',
+    keyMessage: '内容没问题，版式把信息压成了一列',
+    intent: '证明版式是主因',
+    points: [
+      '页眉复用：12 页里 9 页用同一条标题、副标题、正文节奏，读者每页都读成章节标题。',
+      '骨架单一：6 个内容页只用了 2 套骨架，所有元素被夹进同一个 1152×380 的正文区。',
+      '密度不足：每页只有 52–75 字，卡片里一行 16px 文本，留白超过 65%。'
+    ]
+  };
+  const contentPage = planner.normalizeDeckPage({ mode: 'full', elements: [] }, skeletons.getSkeleton('L07'), neutral, {
+    pageNumber: 3, role: 'content', title: contentTask.title, task: contentTask
+  });
+  const contentDensity = planner.validateDensity(contentPage, {
+    role: 'content', layout: skeletons.getSkeleton('L07'), layoutId: 'L07',
+    accent: neutral.palette.accent, bodySize: neutral.typeScale.body
+  });
+  add('[M2-1] 内容页密度达标：≥3 单元、≥120 字、≥3 档字号',
+    contentDensity.ok && contentDensity.metrics.units >= 3 && contentDensity.metrics.chars >= 120 &&
+    contentDensity.metrics.tiers >= 3 && contentDensity.metrics.emptyCards === 0,
+    contentDensity.metrics);
+  add('[M2-1] 强调色触点 ≤3、无 4px 短条',
+    contentDensity.metrics.accentTouches <= 3 &&
+    contentPage.elements.filter(function (el) {
+      return el.type === 'shape' && Number(el.h) >= 3 && Number(el.h) <= 8 && Number(el.w) > Number(el.h);
+    }).length === 0,
+    { accent: contentDensity.metrics.accentTouches });
+
+  const accentPage = {
+    elements: [
+      { type: 'text', text: '标题', x: 64, y: 92, w: 700, h: 62, fontSize: 52, color: '#fafafa' },
+      { type: 'shape', shape: 'rect', x: 64, y: 200, w: 24, h: 2, fill: '#2f6bff', fillOpacity: 1 },
+      { type: 'shape', shape: 'rect', x: 100, y: 200, w: 24, h: 2, fill: '#2f6bff', fillOpacity: 1 },
+      { type: 'shape', shape: 'rect', x: 140, y: 200, w: 24, h: 2, fill: '#2f6bff', fillOpacity: 1 },
+      { type: 'shape', shape: 'rect', x: 180, y: 200, w: 24, h: 2, fill: '#2f6bff', fillOpacity: 1 }
+    ]
+  };
+  const accentCheck = planner.validateDensity(accentPage, {
+    role: 'data', layout: skeletons.getSkeleton('L10'), layoutId: 'L10', accent: '#2f6bff', bodySize: 19
+  });
+  add('[M2-1] D8 强调色超过 3 个触点被拒稿',
+    accentCheck.errors.indexOf('D8 强调色触点超过 3 处') >= 0, accentCheck.errors);
+
+  // 删页 / 换序后，整稿 D9 仍然通过
+  add('[M2-1] 整稿 D9 在 12 页大纲上通过',
+    planner.validateDeckLayouts(planner.buildPageTasks(
+      planner.localOutline(planner.extractDeckRequest('做一套 12 页的校园创赛路演')),
+      neutral
+    )).ok === true,
+    planner.validateDeckLayouts(planner.buildPageTasks(
+      planner.localOutline(planner.extractDeckRequest('做一套 12 页的校园创赛路演')),
+      neutral
+    )).errors);
 
   const content = planner.outlineToContent({
     title: '增长数据', keyMessage: '用数字说明', points: ['转化率 32%', '留存 48%', '成本下降 21%']
@@ -381,6 +475,15 @@ async function moduleChecks() {
   add('snapFontSize 只返回主题字阶', [41, 17, 99].every(function (size) {
     return scale.indexOf(planner.snapFontSize(size, scale)) >= 0;
   }), scale);
+  const neutralScale = planner.themeScale(themes.getTheme('neutral'));
+  add('[M2-1] 字阶 8 档：176/96/72/52/26/19/14/11',
+    neutralScale.join(',') === '176,96,72,52,26,19,14,11', neutralScale);
+  add('[M2-1] snapFontSize 保留中间层（28→26、20→19、53→52）',
+    planner.snapFontSize(28, neutralScale) === 26 &&
+    planner.snapFontSize(20, neutralScale) === 19 &&
+    planner.snapFontSize(53, neutralScale) === 52 &&
+    planner.snapFontSize(60, neutralScale) === 52,
+    [28, 20, 53, 60].map(function (size) { return size + '→' + planner.snapFontSize(size, neutralScale); }));
 
   const fakeCompiled = {
     mode: 'full',
@@ -913,6 +1016,12 @@ async function readSlides(page) {
       const titleInput = document.querySelectorAll('.outline-card')[1].querySelector('.outline-card-title');
       titleInput.value = '改过的标题：路演亮点';
       titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+      // 第 2 页给足真实内容：D4 会拒稿只有「待补充」的占位页
+      const page2Points = document.querySelectorAll('.outline-card')[1].querySelector('.outline-points');
+      page2Points.value = '空转严重：试点校夜间设备空转率高达 87%，单间实验室日均浪费 11.3 小时。\n' +
+        '成本可控：自研采集终端单价 380 元，较进口方案下降约八成，安装无需断电改造。\n' +
+        '验证有效：两校试点电费下降 23.6%，设备在线率 99.2%，已签 3 份采购意向。';
+      page2Points.dispatchEvent(new Event('input', { bubbles: true }));
       const points = document.querySelectorAll('.outline-card')[2].querySelector('.outline-points');
       points.value = '改过的要点一\n改过的要点二\n改过的要点三';
       points.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1001,8 +1110,7 @@ async function readSlides(page) {
       document.querySelector('#btnDeckGenerate').click();
     });
     await waitCardDone(page);
-    const genResult = await page.evaluate(async function () {
-      const stateMod = await import('/js/core/state.js');
+    const genResult = await page.evaluate(async function () {      const stateMod = await import('/js/core/state.js');
       const planner = await import('/js/ai/deck-planner.js');
       const themes = await import('/js/deck/themes.js');
       const state = stateMod.state;
@@ -1017,6 +1125,7 @@ async function readSlides(page) {
         const title = texts.slice().sort(function (a, b) { return b.fontSize - a.fontSize; })[0];
         return {
           index: index,
+          id: slide.id,
           role: slide.role,
           text: texts.map(function (el) { return el.text; }).join('\n'),
           elements: slide.elements.length,
@@ -1072,8 +1181,9 @@ async function readSlides(page) {
       genResult.pages.map(function (p) { return { i: p.index, n: p.elements, img: p.fullImage }; }));
     check('[gen] 页面顺序与大纲一致',
       genResult.items.every(function (item, index) {
-        return genResult.pages[index] && genResult.pages[index].text.indexOf(item.title) >= 0;
-      }), genResult.items.map(function (i) { return i.title; }));
+        // 版式族按页序落位：大纲项回填的 slideId 必须与对应页 id 一致
+        return genResult.pages[index] && genResult.pages[index].id === item.slideId;
+      }), genResult.items.map(function (i) { return i.slideId; }));
     check('[gen] 修改后的要点进入对应页',
       genResult.items[2].points.every(function (point) { return genResult.pages[2].text.indexOf(point) >= 0; }),
       { points: genResult.items[2].points, text: genResult.pages[2].text });
@@ -1081,10 +1191,31 @@ async function readSlides(page) {
       genResult.items.every(function (item) { return item.title.indexOf('第 7 页') !== 0; }) &&
       genResult.pages.every(function (p) { return p.text.indexOf('第 7 页数据主题') < 0; }),
       genResult.pages.map(function (p) { return p.text.slice(0, 30); }));
-    check('[gen] 字号 100% 来自主题 5 级字阶',
+    check('[gen] 字号 100% 来自主题 8 档字阶',
       genResult.pages.every(function (p) {
         return p.fontSizes.every(function (size) { return genResult.scale.indexOf(size) >= 0; });
       }), genResult.pages.map(function (p) { return p.fontSizes; }));
+    check('[gen] 每页至少 3 档字号（跨度 ≥2.5）',
+      genResult.pages.every(function (p) {
+        const sizes = Array.from(new Set(p.fontSizes)).sort(function (a, b) { return b - a; });
+        return sizes.length >= 3 && sizes[0] / sizes[sizes.length - 1] >= 2.5;
+      }), genResult.pages.map(function (p) { return Array.from(new Set(p.fontSizes)); }));
+    check('[gen] 版式族同族 ≤2 且不连续',
+      (function () {
+        const list = genResult.pages.map(function (p) { return p.skeleton; });
+        const contentCount = genResult.pages.filter(function (p) { return p.role === 'content'; }).length;
+        const cap = Math.max(2, Math.ceil(contentCount / 3));
+        const counts = {};
+        list.forEach(function (id) { counts[id] = (counts[id] || 0) + 1; });
+        return list.every(function (id, index) { return index === 0 || id !== list[index - 1]; }) &&
+          Object.keys(counts).every(function (key) {
+            return counts[key] <= (['L07', 'L08', 'L09'].indexOf(key) >= 0 ? cap : 2);
+          });
+      })(), genResult.pages.map(function (p) { return p.skeleton; }));
+    check('[gen] 内容页至少三种构图',
+      new Set(genResult.pages.filter(function (p) { return p.role === 'content'; })
+        .map(function (p) { return p.skeleton; })).size >= 3,
+      genResult.pages.filter(function (p) { return p.role === 'content'; }).map(function (p) { return p.skeleton; }));
     check('[gen] 字体全部来自主题白名单',
       genResult.pages.every(function (p) {
         return p.fonts.every(function (font) { return font === genResult.themeFont; });
@@ -1343,7 +1474,14 @@ async function readSlides(page) {
       const cards = document.querySelectorAll('.pipe-card');
       const last = cards[cards.length - 1];
       const layouts = (window.__m1log || []).filter(function (entry) {
-        return entry.type === 'layout' && entry.user.indexOf('第 4 页') >= 0;
+        if (entry.type !== 'layout') return false;
+        try {
+          const at = entry.user.lastIndexOf('当前页（JSON）：');
+          const ctx = JSON.parse(entry.user.slice(at + '当前页（JSON）：'.length).trim());
+          return Number(ctx.page) === 4;
+        } catch (err) {
+          return false;
+        }
       }).length;
       return {
         status: item.status,

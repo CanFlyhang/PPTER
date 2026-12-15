@@ -133,14 +133,14 @@ function validatePipelineCompiled(compiled, plan, theme) {
   // 主题生效时按主题字阶与调色板判定；只增加提醒，不改变错误分级
   if (theme && typeof theme === 'object') {
     const scale = theme.typeScale || {};
-    const scaleValues = ['display', 'title', 'subtitle', 'body', 'caption'].map(function (key) {
+    const scaleValues = ['numeral', 'display', 'section', 'title', 'subtitle', 'body', 'caption', 'micro'].map(function (key) {
       return Number(scale[key]);
     }).filter(function (value) { return isFinite(value); });
     texts.forEach(function (text) {
       const size = Number(text.fontSize);
       if (!isFinite(size) || !scaleValues.length) return;
       const hit = scaleValues.some(function (value) { return Math.abs(value - size) <= 2; });
-      if (!hit) warnings.push('字号 ' + size + ' 不在主题 5 级字阶内');
+      if (!hit) warnings.push('字号 ' + size + ' 不在主题 8 档字阶内');
     });
     const palette = theme.palette && typeof theme.palette === 'object' ? theme.palette : {};
     const colors = [palette.primary, palette.secondary, palette.accent]

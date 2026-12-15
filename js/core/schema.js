@@ -79,18 +79,22 @@ function isHexColor(value) {
 function createDefaultTheme() {
   return {
     id: 'neutral',
-    name: '中性灰阶',
+    name: '深色编辑体',
     palette: {
-      primary: '#18181b',
-      secondary: '#3f3f46',
+      primary: '#fafafa',
+      secondary: '#a1a1aa',
       accent: '#2f6bff',
-      neutrals: ['#fafafa', '#e4e4e7', '#a1a1aa', '#52525b', '#18181b']
+      neutrals: ['#0a0a0d', '#121216', '#17171d', '#232329', '#7c7c89']
     },
-    typeScale: { display: 64, title: 40, subtitle: 24, body: 16, caption: 12 },
-    lineHeight: 1.35,
-    radius: 12,
-    decoration: { budget: 4, style: 'minimal' },
-    image: { radius: 0, saturation: 1, overlay: 'none' }
+    // 字阶 v2：7 档 + 数字层（96 / 72 / 52 / 26 / 19 / 14 / 11 + 176）
+    typeScale: {
+      numeral: 176, display: 96, section: 72, title: 52,
+      subtitle: 26, body: 19, caption: 14, micro: 11
+    },
+    lineHeight: 1.72,
+    radius: 8,
+    decoration: { budget: 3, style: 'dark-editorial' },
+    image: { radius: 0, saturation: 1, overlay: 'ink' }
   };
 }
 

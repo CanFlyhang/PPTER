@@ -13,7 +13,8 @@ import { createAgentCard } from './card.js';
 import {
   MAX_DECK_CALLS, MAX_PAGE_RETRIES, MIN_DECK_PAGES, MAX_DECK_PAGES,
   buildPageTasks, capDeckTextColors, checkSkeletonFit, extractDeckRequest,
-  normalizeDeckPage, outlineToContent, planDeckOutline, roleLabel
+  normalizeDeckPage, outlineToContent, planDeckOutline, roleLabel,
+  validateDensity, validateDeckLayouts
 } from './deck-planner.js';
 import { agentCompileStep, agentLayoutStep, agentReviewStep, agentValidateStep, createPageAgent } from './tools.js';
 import { applyPipelineCompiled } from './repair.js';
@@ -356,12 +357,21 @@ async function generateStage(agent, opts) {
       pageNumber: i + 1,
       role: task.role,
       title: task.title,
-      roleLabel: task.roleLabel
+      roleLabel: task.roleLabel,
+      task: task
     });
-    // 骨架校验：正文越界、压标题或装饰横贯页面时拒稿，不计入结果
+    // 骨架校验：标题锚点、越界、叠字、遮挡、装饰压字
     const fit = checkSkeletonFit(normalized, task.skeleton);
-    if (!fit.ok) {
-      const reason = '骨架校验未通过：' + fit.errors.join('；');
+    // 密度硬校验 D1–D8 / D10：空卡、短标签卡、字数、字阶、行宽、强调触点、无口径数字
+    const density = validateDensity(normalized, {
+      role: task.role,
+      layout: task.skeleton,
+      layoutId: task.layoutId,
+      accent: theme.palette && theme.palette.accent,
+      bodySize: theme.typeScale && theme.typeScale.body
+    });
+    if (!fit.ok || !density.ok) {
+      const reason = '版式校验未通过：' + fit.errors.concat(density.errors).join('；');
       failed += 1;
       outline.items[i].status = 'failed';
       outline.items[i].error = reason;
@@ -411,6 +421,8 @@ async function generateStage(agent, opts) {
     return { ok: false, deck: true, reason: reason };
   }
 
+  // 整稿 D9：同族 ≤2、不连续；内容页至少三种构图
+  const layoutReport = validateDeckLayouts(tasks);
   // 整稿颜色收敛：同 deck 文本主色不超过 3 种
   capDeckTextColors(results.map(function (page) { return { elements: page.elements }; }), theme);
 
@@ -486,6 +498,7 @@ async function generateStage(agent, opts) {
 
   const summary = '已生成 ' + results.length + ' 页' +
     (failed ? '，失败 ' + failed + ' 页（可在任务卡或 Deck 视图单页重试）' : '') +
+    (layoutReport.ok ? '' : '；版式提醒：' + layoutReport.errors.join('；')) +
     '；一次撤销可回到生成前';
   return {
     ok: true,
@@ -595,11 +608,19 @@ async function retryDeckPage(index) {
     pageNumber: index + 1,
     role: task.role,
     title: task.title,
-    roleLabel: task.roleLabel
+    roleLabel: task.roleLabel,
+    task: task
   });
   const fit = checkSkeletonFit(normalized, task.skeleton);
-  if (!fit.ok) {
-    const reason = '骨架校验未通过：' + fit.errors.join('；');
+  const density = validateDensity(normalized, {
+    role: task.role,
+    layout: task.skeleton,
+    layoutId: task.layoutId,
+    accent: theme.palette && theme.palette.accent,
+    bodySize: theme.typeScale && theme.typeScale.body
+  });
+  if (!fit.ok || !density.ok) {
+    const reason = '版式校验未通过：' + fit.errors.concat(density.errors).join('；');
     item.status = 'failed';
     item.error = reason;
     state.deckRun.statuses[index] = 'failed';

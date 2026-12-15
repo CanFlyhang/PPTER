@@ -14,9 +14,73 @@ import { createDefaultTheme, isHexColor, mergeTheme } from '../core/schema.js';
 /** 白名单字体查询：不引入任何新字体文件 */
 const FONT_VALUES = FONT_FAMILIES.map(function (item) { return item.value; });
 
+/** 字阶 token（从大到小），顺序即 themeScale 的返回顺序 */
+const TYPE_TOKENS = ['numeral', 'display', 'section', 'title', 'subtitle', 'body', 'caption', 'micro'];
+
+/** 每个 token 的行高（第 4 节字阶表） */
+const TYPE_LINE_HEIGHT = {
+  numeral: 1, display: 1.08, section: 1.14, title: 1.2,
+  subtitle: 1.5, body: 1.72, caption: 1.45, micro: 1.4
+};
+
+/** 每个 token 的字重 */
+const TYPE_WEIGHT = {
+  numeral: 700, display: 700, section: 700, title: 700,
+  subtitle: 400, body: 400, caption: 500, micro: 500
+};
+
+/** 每个 token 的字距（em，仅 ≥52px 用负值） */
+const TYPE_TRACKING = {
+  numeral: -0.045, display: -0.035, section: -0.028, title: -0.022,
+  subtitle: 0, body: 0.01, caption: 0.04, micro: 0.12
+};
+
+/**
+ * 由 display 推导 8 档字阶：neutral(96) 精确得到 96/72/52/26/19/14/11 + 176
+ * @param {number} display 展示字号
+ * @returns {object} 8 档字阶
+ */
+function typeScaleFor(display) {
+  const d = Math.max(48, Math.min(120, Math.round(Number(display) || 96)));
+  const body = Math.max(14, Math.round(d * 0.198));
+  const subtitle = Math.max(body + 4, Math.round(d * 0.27));
+  const title = Math.max(body + 8, Math.round(d * 0.54));
+  const section = Math.max(title + 8, Math.round(d * 0.75));
+  const caption = Math.max(11, Math.min(body - 2, Math.round(d * 0.146)));
+  const micro = Math.max(9, Math.min(caption - 1, Math.round(d * 0.115)));
+  return {
+    numeral: Math.round(d * 1.83),
+    display: d,
+    section: section,
+    title: title,
+    subtitle: subtitle,
+    body: body,
+    caption: caption,
+    micro: micro
+  };
+}
+
 /** 取白名单字体值，找不到时回退默认字体 */
 function pickFont(value) {
   return FONT_VALUES.indexOf(value) >= 0 ? value : FONT_FAMILIES[0].value;
+}
+
+/**
+ * 读取 token 规格（字号 / 行高 / 字重 / 字距）
+ * @param {object} theme 主题
+ * @param {string} token token 名
+ * @returns {{token:string,size:number,lineHeight:number,weight:number,tracking:number}}
+ */
+function typeSpec(theme, token) {
+  const t = normalizeTheme(theme);
+  const key = TYPE_TOKENS.indexOf(token) >= 0 ? token : 'body';
+  return {
+    token: key,
+    size: Number(t.typeScale[key]),
+    lineHeight: TYPE_LINE_HEIGHT[key],
+    weight: TYPE_WEIGHT[key],
+    tracking: TYPE_TRACKING[key]
+  };
 }
 
 /**
@@ -168,6 +232,11 @@ const THEME_INDEX = THEMES.reduce(function (map, theme) {
   return map;
 }, Object.create(null));
 
+// 统一扩到 8 档字阶：保留每个主题原有的 display 体量，其余按比例推导
+THEMES.forEach(function (theme) {
+  theme.typeScale = typeScaleFor(theme.typeScale.display);
+});
+
 /**
  * 按 id 取主题；未知 id 回退默认主题
  * @param {string} id 主题 id
@@ -213,29 +282,43 @@ function normalizeTheme(input) {
     out.palette.neutrals.push(createDefaultTheme().palette.neutrals[out.palette.neutrals.length]);
   }
 
-  ['display', 'title', 'subtitle', 'body', 'caption'].forEach(function (key) {
+  const scaleBase = typeScaleFor(out.typeScale && out.typeScale.display);
+  TYPE_TOKENS.forEach(function (key) {
     const value = Number(out.typeScale[key]);
-    out.typeScale[key] = isFinite(value) ? Math.min(200, Math.max(8, Math.round(value))) : createDefaultTheme().typeScale[key];
+    out.typeScale[key] = isFinite(value) ? Math.min(200, Math.max(8, Math.round(value))) : scaleBase[key];
   });
   const lineHeight = Number(out.lineHeight);
-  out.lineHeight = isFinite(lineHeight) ? Math.min(2.2, Math.max(1, lineHeight)) : 1.35;
+  out.lineHeight = isFinite(lineHeight) ? Math.min(2.2, Math.max(1, lineHeight)) : 1.72;
   const radius = Number(out.radius);
-  out.radius = isFinite(radius) ? Math.min(48, Math.max(0, Math.round(radius))) : 12;
+  out.radius = isFinite(radius) ? Math.min(48, Math.max(0, Math.round(radius))) : 8;
   const budget = Number(out.decoration.budget);
-  out.decoration.budget = isFinite(budget) ? Math.min(8, Math.max(0, Math.round(budget))) : 4;
+  out.decoration.budget = isFinite(budget) ? Math.min(8, Math.max(0, Math.round(budget))) : 3;
   return out;
 }
 
 /**
  * 主题字阶去重列表，供生成与校验共用
  * @param {object} theme 主题
- * @returns {number[]} 5 级字阶
+ * @returns {number[]} 8 档字阶（从大到小）
  */
 function themeScale(theme) {
   const t = normalizeTheme(theme);
-  return ['display', 'title', 'subtitle', 'body', 'caption'].map(function (key) {
-    return t.typeScale[key];
-  });
+  return TYPE_TOKENS.map(function (key) { return t.typeScale[key]; });
 }
 
-export { THEMES, getTheme, listThemes, normalizeTheme, themeScale };
+/**
+ * 主题 8 档字阶对象（具名 token）
+ * @param {object} theme 主题
+ * @returns {object} {numeral,display,section,title,subtitle,body,caption,micro}
+ */
+function themeTypeTokens(theme) {
+  const t = normalizeTheme(theme);
+  const out = {};
+  TYPE_TOKENS.forEach(function (key) { out[key] = t.typeScale[key]; });
+  return out;
+}
+
+export {
+  THEMES, TYPE_TOKENS, TYPE_LINE_HEIGHT, TYPE_WEIGHT, TYPE_TRACKING,
+  getTheme, listThemes, normalizeTheme, themeScale, themeTypeTokens, typeScaleFor, typeSpec
+};

@@ -10,11 +10,11 @@ import { SLIDE_W, SLIDE_H } from '../core/constants.js';
 const DESIGN_CONTRACT = {
   canvas: { width: SLIDE_W, height: SLIDE_H },
   grid: { columns: 12, margin: 64, gutter: 24 },
-  typeScale: { display: 64, title: 40, subtitle: 24, body: 16, caption: 12 },
-  maxElements: 18,
-  maxTextElements: 12,
-  decorationBudget: 4,
-  palette: ['#0a0a0a', '#fafafa', '#a1a1aa', '#3f3f46', '#e4e4e7']
+  typeScale: { numeral: 176, display: 96, section: 72, title: 52, subtitle: 26, body: 19, caption: 14, micro: 11 },
+  maxElements: 24,
+  maxTextElements: 18,
+  decorationBudget: 3,
+  palette: ['#0a0a0d', '#fafafa', '#a1a1aa', '#7c7c89', '#2f6bff']
 };
 
 /**
@@ -81,7 +81,7 @@ function validateDesignContract(compiled, theme) {
 
   // 主题生效时才检查字阶是否来自主题；无主题保持 M0 行为
   if (theme && contract.typeScale) {
-    const scale = ['display', 'title', 'subtitle', 'body', 'caption'].map(function (key) {
+    const scale = ['numeral', 'display', 'section', 'title', 'subtitle', 'body', 'caption', 'micro'].map(function (key) {
       return Number(contract.typeScale[key]);
     }).filter(function (value) { return isFinite(value); });
     texts.forEach(function (el) {

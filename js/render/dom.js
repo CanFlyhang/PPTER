@@ -127,6 +127,8 @@ function applyTextStyle(node, element) {
   s.lineHeight = String(element.lineHeight || 1.35);
   s.letterSpacing = (element.letterSpacing || 0) + 'px';
   s.textDecorationColor = element.color || '#1a1a1a';
+  // 数字等宽：多行数字 / 指标对齐，不改变拉丁文外观
+  s.fontVariantNumeric = 'tabular-nums';
 }
 
 /**

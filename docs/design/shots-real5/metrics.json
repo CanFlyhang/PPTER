@@ -1,0 +1,855 @@
+{
+  "prompt": "做一套 12 页的校园创赛路演，科技感",
+  "model": "deepseek-flash",
+  "confirm": {
+    "line": "将生成 12 页，追加到现有 3 页之后（共 15 页）",
+    "calls": "约 26 次模型调用（含意图与大纲各 1 次）"
+  },
+  "elapsedMs": 343084,
+  "milestones": [
+    {
+      "atMs": 45035,
+      "done": 1,
+      "failed": 0,
+      "calls": 5
+    },
+    {
+      "atMs": 60035,
+      "done": 2,
+      "failed": 0,
+      "calls": 7
+    },
+    {
+      "atMs": 90035,
+      "done": 3,
+      "failed": 0,
+      "calls": 9
+    },
+    {
+      "atMs": 120038,
+      "done": 4,
+      "failed": 0,
+      "calls": 11
+    },
+    {
+      "atMs": 135035,
+      "done": 5,
+      "failed": 0,
+      "calls": 13
+    },
+    {
+      "atMs": 165036,
+      "done": 6,
+      "failed": 0,
+      "calls": 15
+    },
+    {
+      "atMs": 195038,
+      "done": 7,
+      "failed": 0,
+      "calls": 17
+    },
+    {
+      "atMs": 225039,
+      "done": 8,
+      "failed": 0,
+      "calls": 19
+    },
+    {
+      "atMs": 255038,
+      "done": 9,
+      "failed": 0,
+      "calls": 21
+    },
+    {
+      "atMs": 285038,
+      "done": 10,
+      "failed": 0,
+      "calls": 23
+    },
+    {
+      "atMs": 330039,
+      "done": 11,
+      "failed": 0,
+      "calls": 25
+    }
+  ],
+  "result": {
+    "pages": [
+      {
+        "index": 1,
+        "role": "cover",
+        "layout": "L01",
+        "elements": 13,
+        "chars": 61,
+        "units": 0,
+        "tiers": 4,
+        "ratio": 8.7,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 3,
+        "colors": [
+          "#a1a1aa",
+          "#7c7c89",
+          "#fafafa"
+        ],
+        "fonts": [
+          96,
+          26,
+          14,
+          11
+        ],
+        "pageNumbers": 0,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 2,
+        "role": "agenda",
+        "layout": "L03",
+        "elements": 23,
+        "chars": 136,
+        "units": 0,
+        "tiers": 5,
+        "ratio": 16,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa"
+        ],
+        "fonts": [
+          176,
+          52,
+          26,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 3,
+        "role": "section",
+        "layout": "L05",
+        "elements": 9,
+        "chars": 69,
+        "units": 0,
+        "tiers": 5,
+        "ratio": 16,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          176,
+          72,
+          26,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 4,
+        "role": "content",
+        "layout": "L07",
+        "elements": 19,
+        "chars": 165,
+        "units": 3,
+        "tiers": 5,
+        "ratio": 4.7,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          52,
+          26,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 5,
+        "role": "data",
+        "layout": "L10",
+        "elements": 14,
+        "chars": 95,
+        "units": 0,
+        "tiers": 6,
+        "ratio": 16,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 2,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          176,
+          52,
+          26,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 6,
+        "role": "content",
+        "layout": "L08",
+        "elements": 14,
+        "chars": 151,
+        "units": 3,
+        "tiers": 5,
+        "ratio": 4.7,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          52,
+          26,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 7,
+        "role": "section",
+        "layout": "L06",
+        "elements": 15,
+        "chars": 145,
+        "units": 3,
+        "tiers": 5,
+        "ratio": 16,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          176,
+          52,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 8,
+        "role": "content",
+        "layout": "L09",
+        "elements": 21,
+        "chars": 159,
+        "units": 3,
+        "tiers": 5,
+        "ratio": 4.7,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 2,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          52,
+          26,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 9,
+        "role": "content",
+        "layout": "L07",
+        "elements": 19,
+        "chars": 158,
+        "units": 3,
+        "tiers": 5,
+        "ratio": 4.7,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          52,
+          26,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 10,
+        "role": "data",
+        "layout": "L11",
+        "elements": 27,
+        "chars": 172,
+        "units": 1,
+        "tiers": 5,
+        "ratio": 4.7,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          52,
+          26,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 11,
+        "role": "content",
+        "layout": "L08",
+        "elements": 14,
+        "chars": 153,
+        "units": 3,
+        "tiers": 5,
+        "ratio": 4.7,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          52,
+          26,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 1,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      },
+      {
+        "index": 12,
+        "role": "end",
+        "layout": "L12",
+        "elements": 16,
+        "chars": 144,
+        "units": 2,
+        "tiers": 5,
+        "ratio": 6.5,
+        "cards": 0,
+        "emptyCards": 0,
+        "accent": 1,
+        "colors": [
+          "#7c7c89",
+          "#fafafa",
+          "#a1a1aa"
+        ],
+        "fonts": [
+          72,
+          26,
+          19,
+          14,
+          11
+        ],
+        "pageNumbers": 0,
+        "fit": [],
+        "density": [],
+        "overflows": []
+      }
+    ],
+    "scale": [
+      176,
+      96,
+      72,
+      52,
+      26,
+      19,
+      14,
+      11
+    ],
+    "deckLayouts": {
+      "ok": true,
+      "errors": [],
+      "layouts": [
+        "L01",
+        "L03",
+        "L05",
+        "L07",
+        "L10",
+        "L08",
+        "L06",
+        "L09",
+        "L07",
+        "L11",
+        "L08",
+        "L12"
+      ]
+    },
+    "items": [
+      {
+        "role": "cover",
+        "layout": "L01",
+        "title": "声桥：让课堂不再静音",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b0",
+        "points": [
+          "赛道明确：专注无障碍教育硬件，切入1800万听障人群的课堂场景。",
+          "问题真实：全国在校听障大学生约2.1万人，课堂信息获取率不足40%。",
+          "方案硬核：自研低延迟语音模型，端到端延迟压到380毫秒。",
+          "已跑通验证：3所高校12间教室试点，累计服务1200名学生。"
+        ]
+      },
+      {
+        "role": "agenda",
+        "layout": "L03",
+        "title": "今天讲四件事",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b1",
+        "points": [
+          "问题在哪：一节课45分钟，听障学生平均只接收到40%的课堂信息。",
+          "方案是什么：低延迟字幕加结构化笔记，一套设备覆盖整间教室60个座位。",
+          "验证结果如何：12间教室实测识别准确率94.2%，校方复购意向78%。",
+          "接下来怎么做：本学期落地5所高校共60间教室，明年完成3省渠道铺设。"
+        ]
+      },
+      {
+        "role": "section",
+        "layout": "L05",
+        "title": "一、问题：被静音的45分钟",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b2",
+        "points": [
+          "信息流失率：课堂信息获取率仅40%，一节45分钟课漏掉近27分钟内容。",
+          "现有人力不足：全国持证手语翻译不足4万人，一所高校平均配不到0.3人。",
+          "替代方案无效：人工速记每组200元每课时，笔记要等2小时以上才拿到。"
+        ]
+      },
+      {
+        "role": "content",
+        "layout": "L07",
+        "title": "方案核心：把声音变成结构",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b3",
+        "points": [
+          "延迟够低：端到端延迟380毫秒，低于人类对话接话约500毫秒的间隔。",
+          "识别够准：自研模型在12间教室实测准确率94.2%，含专业术语。",
+          "部署够轻：单间教室硬件成本1800元，30分钟安装且不改动原有电路。"
+        ]
+      },
+      {
+        "role": "data",
+        "layout": "L10",
+        "title": "实测数据：94.2%与380毫秒",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b4",
+        "points": [
+          "识别准确率：94.2%，口径为12间教室860课时实测。",
+          "端到端延迟：380毫秒，口径为校内Wi-Fi环境的P50值。",
+          "服务规模：1200人，口径为3所高校已开通账号的学生数。",
+          "校方复购意向：78%，口径为12间教室院系问卷（n=36）。"
+        ]
+      },
+      {
+        "role": "content",
+        "layout": "L08",
+        "title": "怎么做到的：三层流水线",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b5",
+        "points": [
+          "第一层拾音：6麦环形阵列＋波束成形，10米内信噪比提升12dB。",
+          "无需联网：自研流式模型68M参数，在边缘盒子本地推理不用联网。",
+          "第三层结构化：自动抽取考点、时间轴与待办，输出可检索可分享的课堂笔记。",
+          "隐私合规：所有音频在本地24小时内自动删除，且不用于任何模型训练。"
+        ]
+      },
+      {
+        "role": "section",
+        "layout": "L06",
+        "title": "二、验证：不是Demo，是课堂",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b6",
+        "points": [
+          "试点范围：已进入3所高校12间教室，覆盖本科与研究生共42门课程。",
+          "使用强度：累计陪伴860课时，单间教室日均在线时长4.6小时。",
+          "付费验证：2所高校签署采购意向书，单校年度预算8万元已入流程。"
+        ]
+      },
+      {
+        "role": "content",
+        "layout": "L09",
+        "title": "一台盒子，接管整间教室",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b7",
+        "points": [
+          "产品形态：巴掌大小的边缘计算盒子，接上电源和网线即可开始工作。",
+          "学生端零安装：扫码进入网页即可，字幕与笔记课后自动同步到手机和平板。",
+          "教师端无负担：不改变任何讲课习惯，课后自动生成可导出的课堂纪要与词云。"
+        ]
+      },
+      {
+        "role": "content",
+        "layout": "L07",
+        "title": "市场：先从最刚需的场景切入",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b8",
+        "points": [
+          "切口够小：全国3000余所高校，无障碍改造预算逐年刚性增长。",
+          "天花板够高：同一套硬件可复用于普通课堂录音与会议纪要。",
+          "收费模式：按教室年费6000元订阅收费，硬件成本首年含在服务包内。"
+        ]
+      },
+      {
+        "role": "data",
+        "layout": "L11",
+        "title": "单位经济模型：单教室回本7个月",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_b9",
+        "points": [
+          "单教室年收入：6,000元，口径为首年订阅价（含硬件）。",
+          "单教室成本：1,320元每年，口径为硬件折旧加云与运维分摊。",
+          "毛利率：78%，口径为12间试点教室的实际支出（n=12）。",
+          "回本周期：7个月，口径为单教室获客成本2400元测算。"
+        ]
+      },
+      {
+        "role": "content",
+        "layout": "L08",
+        "title": "团队与节奏：先跑通，再铺开",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_ba",
+        "points": [
+          "团队构成：3名核心成员，覆盖语音算法、嵌入式与校园渠道。",
+          "技术背书：依托校内语音实验室4篇论文与2项已受理发明专利。",
+          "本学期目标：落地5所高校共60间教室，本学期累计跑满3000课时。",
+          "下一阶段：明年完成3省渠道铺设，累计签约30所高校并实现盈亏平衡。"
+        ]
+      },
+      {
+        "role": "end",
+        "layout": "L12",
+        "title": "让每一节课都被听见",
+        "status": "generated",
+        "error": null,
+        "slideId": "slide_mxp0lpsi_bb",
+        "points": [
+          "现在就需要：5所试点高校的对接资源与30万元种子资金。",
+          "资金用途：60%投入硬件小批量量产，30%用于模型迭代与语料采购。",
+          "联系与演示：现场可体验380毫秒实时字幕，扫码即可查看完整课堂纪要。"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "kind": "intent",
+        "start": 1797357722798,
+        "end": 1797357723009,
+        "reqChars": 4016,
+        "status": 200
+      },
+      {
+        "kind": "outline",
+        "start": 1797357724477,
+        "end": 1797357724561,
+        "reqChars": 1162,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357751851,
+        "end": 1797357752008,
+        "reqChars": 8719,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357779144,
+        "end": 1797357779311,
+        "reqChars": 5981,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357782408,
+        "end": 1797357782502,
+        "reqChars": 7896,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357801951,
+        "end": 1797357802136,
+        "reqChars": 8647,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357805246,
+        "end": 1797357805340,
+        "reqChars": 8512,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357837368,
+        "end": 1797357837532,
+        "reqChars": 5747,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357841048,
+        "end": 1797357841149,
+        "reqChars": 8684,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357854521,
+        "end": 1797357854696,
+        "reqChars": 7543,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357857817,
+        "end": 1797357857908,
+        "reqChars": 9485,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357880215,
+        "end": 1797357880391,
+        "reqChars": 7616,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357883529,
+        "end": 1797357883626,
+        "reqChars": 8901,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357903607,
+        "end": 1797357903774,
+        "reqChars": 6752,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357906622,
+        "end": 1797357906762,
+        "reqChars": 8676,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357935990,
+        "end": 1797357936151,
+        "reqChars": 6652,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357939461,
+        "end": 1797357939554,
+        "reqChars": 7918,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357969868,
+        "end": 1797357970093,
+        "reqChars": 6400,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357973083,
+        "end": 1797357973194,
+        "reqChars": 8577,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797357991072,
+        "end": 1797357991234,
+        "reqChars": 7455,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797357994195,
+        "end": 1797357994285,
+        "reqChars": 8841,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797358030748,
+        "end": 1797358030894,
+        "reqChars": 9023,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797358033874,
+        "end": 1797358033958,
+        "reqChars": 8889,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797358064217,
+        "end": 1797358064380,
+        "reqChars": 6565,
+        "status": 200
+      },
+      {
+        "kind": "layout",
+        "start": 1797358067515,
+        "end": 1797358067606,
+        "reqChars": 8650,
+        "status": 200
+      },
+      {
+        "kind": "review",
+        "start": 1797358091466,
+        "end": 1797358091621,
+        "reqChars": 5670,
+        "status": 200
+      }
+    ],
+    "summary": "已完成 12 / 12 · 失败 0 · 进行中 0",
+    "statuses": [
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      },
+      {
+        "done": true,
+        "error": false
+      }
+    ]
+  }
+}

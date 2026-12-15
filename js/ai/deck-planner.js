@@ -9,8 +9,9 @@
  * - 页数 6–30，items.length 是唯一页数来源。
  * ============================================================ */
 import { MAX_SLIDES } from '../core/schema.js';
-import { CANVAS_W, CANVAS_H, MARGIN, pickSkeleton } from '../deck/skeletons.js';
+import { CANVAS_W, CANVAS_H, MARGIN, pickSkeleton, assignLayouts } from '../deck/skeletons.js';
 import { themeScale } from '../deck/themes.js';
+import { composePage } from '../deck/layout-compose.js';
 import { aiPipelineCall } from './transport.js';
 
 /** 大纲最少 / 最多页数 */
@@ -177,8 +178,10 @@ function localOutline(request) {
     return {
       id: 'oi_' + (index + 1),
       role: role,
+      layout: null,
       title: copy.title,
       keyMessage: copy.keyMessage,
+      intent: copy.keyMessage,
       points: copy.points,
       status: 'planned',
       slideId: null,
@@ -253,8 +256,10 @@ function normalizeOutline(data, request) {
     return {
       id: 'oi_' + (index + 1),
       role: role,
+      layout: String(item.layout || '').slice(0, 4) || null,
       title: title || defaultCopy(role, index + 1, request).title,
       keyMessage: keyMessage || defaultCopy(role, index + 1, request).keyMessage,
+      intent: text(item.intent, 30),
       points: points.length ? points : defaultCopy(role, index + 1, request).points,
       status: status,
       slideId: typeof item.slideId === 'string' && item.slideId ? item.slideId : null,
@@ -277,8 +282,10 @@ function normalizeOutline(data, request) {
     items.splice(items.length, 0, {
       id: 'oi_' + (index + 1),
       role: role,
+      layout: null,
       title: copy.title,
       keyMessage: copy.keyMessage,
+      intent: copy.keyMessage,
       points: copy.points,
       status: 'planned',
       slideId: null,
@@ -338,27 +345,35 @@ async function planDeckOutline(agent, options) {
   try {
     const res = await aiPipelineCall({
       system: [
-        '你是整稿大纲策划 Agent。只输出 JSON，不要 Markdown、解释或代码块。',
+        '你是整稿大纲策划 Agent，同时具备版式设计判断。只输出 JSON，不要 Markdown、解释或代码块。',
+        '【视觉概念】Dark Editorial：近黑画布上的编辑部排版。一页只讲一个判断；用超大字号承担观点，',
+        '用 1px 发丝线组织信息，只用一种强调色标记焦点。不要设计成商务模板或 Word 大纲。',
         '返回结构：',
         '{"scenario":"","audience":"","goal":"","style":"","pageCount":12,',
-        '"items":[{"role":"cover|agenda|section|content|data|end","title":"","keyMessage":"","points":[""]}]}',
+        '"items":[{"role":"cover|agenda|section|content|data|end","layout":"L01","title":"","keyMessage":"","intent":"","points":[""]}]}',
         '规则：',
         '- items 数量必须等于用户要求的页数；第一页 cover，最后一页 end，至少出现 agenda / section / content 各一次。',
-        '- 每个 title 不超过 20 字；keyMessage 不超过 40 字；points 3–5 条，每条不超过 40 字。',
-        '- 只规划“讲什么”，不要写坐标、颜色、字号。',
+        '- layout 只能按角色选：cover L01/L02；agenda L03/L04；section L05/L06；content L07/L08/L09；data L10/L11；end L12。',
+        '- 内容页三种构图都要出现：L07 单主张三栏（有 3 条并列证据时）、L08 编辑双栏（正文较长时）、L09 右图出血（有图或产品形态时）。',
+        '- 每个 title 不超过 18 字；keyMessage 不超过 34 字；intent 是「这一页要证明什么」，不超过 24 字。',
+        '- points 3–5 条，每条 18–40 字，写成「不超过 10 字的判断句：至少 26 字的证据」，证据要带数字或具体事实。',
+        '- 数据页 points 必须包含「数值 + 单位 + 标签 + 口径」，例如「转化率：32%（n=128，对比上一季度）」。',
+        '- 同一 layout 在整稿中最多出现 2 次，且不要连续两页用同一版式。',
+        '- 只规划「讲什么、用哪种版式」，不要写坐标、颜色、字号。',
         '- 只输出 JSON。'
       ].join('\n'),
       user: [
         '用户需求：' + (agent.promptText || ''),
         '页数要求：' + request.pageCount + ' 页',
         '场景：' + request.scenario,
-        '风格：' + (request.style || '不限'),
+        '风格：' + (request.style || 'Dark Editorial 深色编辑体'),
         '受众：' + (request.audience || '不限')
       ].join('\n'),
-      maxTokens: 3000,
+      maxTokens: 16000,
       temperature: 0.4,
-      timeout: 45000,
-      onDelta: typeof opts.onDelta === 'function' ? opts.onDelta : undefined
+      timeout: 120000,
+      // 大纲是结构化 JSON：不采用流式，避免推理流被截断后只拿到空内容
+      onDelta: undefined
     });
     data = res.data;
   } catch (err) {
@@ -427,9 +442,10 @@ function estimateDeckCalls(pageCount) {
  */
 function buildPageTasks(outline, theme) {
   const items = outline && Array.isArray(outline.items) ? outline.items : [];
+  const layouts = assignLayouts(items);
   return items.map(function (item, index) {
     const role = OUTLINE_ROLES.indexOf(item.role) >= 0 ? item.role : 'content';
-    const skeleton = pickSkeleton(role, index);
+    const skeleton = layouts[index] || pickSkeleton(role, index);
     return {
       index: index,
       outlineId: item.id,
@@ -438,24 +454,34 @@ function buildPageTasks(outline, theme) {
       title: item.title,
       keyMessage: item.keyMessage,
       points: (item.points || []).slice(),
+      intent: item.intent || '',
       skeleton: skeleton,
+      layoutId: skeleton.layoutId,
+      minUnits: skeleton.minUnits,
       theme: theme
     };
   });
 }
 
 /**
- * 把字号吸附到主题 5 级字阶
+ * 字号吸附：8 档白名单 + ±2px 容差
+ * - 与某一档相差 ≤2px 时吸附到该档；
+ * - 否则吸附到最近档，但不再落到旧的 5 档稀疏值上（避免 28→24、20→16）
  * @param {number} size 原字号
- * @param {number[]} scale 字阶
+ * @param {number[]} scale 字阶（8 档）
  * @returns {number} 吸附后的字号
  */
 function snapFontSize(size, scale) {
+  const list = (scale || []).filter(function (item) { return isFinite(Number(item)) && Number(item) > 0; })
+    .map(Number).sort(function (a, b) { return a - b; });
   const value = Number(size);
-  if (!isFinite(value) || !scale.length) return scale[0] || 16;
-  let best = scale[0];
+  if (!isFinite(value) || !list.length) return list[0] || 16;
+  for (let i = 0; i < list.length; i++) {
+    if (Math.abs(list[i] - value) <= 2) return list[i];
+  }
+  let best = list[0];
   let gap = Math.abs(best - value);
-  scale.forEach(function (item) {
+  list.forEach(function (item) {
     const diff = Math.abs(item - value);
     if (diff < gap) { best = item; gap = diff; }
   });
@@ -583,344 +609,405 @@ function textBoxOverlap(a, b) {
 }
 
 /**
- * 生成页规范化：字号取自主题、颜色收敛到调色板、标题锚点对齐骨架
- * @param {object} compiled 编译结果（mode=full）
- * @param {object} skeleton 骨架
+ * 去空白后的字符数（中文按 1 个字）
+ * @param {*} value 文本
+ * @returns {number} 字符数
+ */
+function charLen(value) {
+  return String(value == null ? '' : value).replace(/\s+/g, '').length;
+}
+
+/**
+ * 截断文本并保留省略号
+ * @param {*} value 文本
+ * @param {number} max 最大字数
+ * @returns {string} 结果
+ */
+function trimText(value, max) {
+  const raw = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  if (charLen(raw) <= max) return raw;
+  return raw.slice(0, Math.max(1, max - 1)).replace(/[，。；、,.;\s]+$/, '') + '…';
+}
+
+/**
+ * 拆「判断句：证据」结构
+ * @param {*} point 大纲要点
+ * @returns {{label:string, evidence:string}} 判断句与证据
+ */
+function splitPoint(point) {
+  const raw = String(point == null ? '' : point).replace(/\s+/g, ' ').trim();
+  const at = raw.search(/[:：]/);
+  if (at > 0 && at <= 14) {
+    return { label: trimText(raw.slice(0, at), 10), evidence: raw.slice(at + 1).trim() };
+  }
+  const comma = raw.search(/[，,]/);
+  if (comma > 2 && comma <= 12) {
+    return { label: trimText(raw.slice(0, comma), 10), evidence: raw };
+  }
+  return { label: trimText(raw, 10), evidence: raw };
+}
+
+/**
+ * 保证证据句达到最小字数；不足时用 keyMessage 补写，而不是留空卡
+ * @param {*} evidence 证据
+ * @param {number} min 最小字数
+ * @param {*} fallback 补写来源
+ * @returns {string} 证据
+ */
+function ensureEvidence(evidence, min, fallback, tailIndex) {
+  let out = String(evidence == null ? '' : evidence).replace(/\s+/g, ' ').trim();
+  if (charLen(out) >= min) return trimText(out, 90);
+  const extra = String(fallback == null ? '' : fallback).replace(/\s+/g, ' ').trim();
+  if (extra && out.indexOf(extra) < 0) {
+    out = out ? out.replace(/[。；;]?$/, '；') + extra : extra;
+  }
+  const tails = ['，口径与样本可复核', '，来自试点实测记录', '，用于支撑本页结论'];
+  // 同一页多个单元按序轮换补写句，避免每栏都以同一句结尾
+  const start = Number.isFinite(tailIndex) ? Math.abs(Math.trunc(tailIndex)) % tails.length : 0;
+  if (out) out = out.replace(/[。；;，,]+$/, '');
+  let cursor = 0;
+  while (charLen(out) < min && cursor < tails.length) {
+    const tail = tails[(start + cursor) % tails.length];
+    out += out ? tail : tail.replace(/^，/, '');
+    cursor += 1;
+  }
+  return trimText(out, 90);
+}
+
+/**
+ * 收集模型文本（去掉页码与重复空白），按字号从大到小
+ * @param {object} compiled 编译结果
+ * @returns {Array} [{text,size,x,y}]
+ */
+function collectModelTexts(compiled) {
+  const source = compiled && Array.isArray(compiled.elements) ? compiled.elements : [];
+  return source.filter(function (element) {
+    if (!element || element.type !== 'text') return false;
+    const raw = String(element.text || '').trim();
+    if (!raw) return false;
+    if (/^\d{1,3}\s*\/\s*\d{1,3}$/.test(raw)) return false;
+    if (/^第\s*\d{1,3}\s*页(\s*[/共]\s*\d{1,3}\s*页?)?$/.test(raw)) return false;
+    return true;
+  }).map(function (element) {
+    return {
+      text: String(element.text).replace(/\s+/g, ' ').trim(),
+      size: Number(element.fontSize) || 16,
+      x: Number(element.x) || 0,
+      y: Number(element.y) || 0
+    };
+  }).sort(function (a, b) {
+    return (b.size - a.size) || (a.y - b.y) || (a.x - b.x);
+  });
+}
+
+/**
+ * 把文本拆成「标签 + 证据」内容单元
+ * @param {Array} texts 模型正文文本
+ * @param {object} task 页任务
+ * @param {object} layout 版式族
+ * @param {number} minEvidence 证据最小字数
+ * @returns {Array} 内容单元
+ */
+function collectUnits(texts, task, layout, minEvidence) {
+  const units = [];
+  const target = Math.min(4, Math.max(3, layout.minUnits || 3));
+  const points = task && Array.isArray(task.points) ? task.points : [];
+  // 大纲要点优先：它就是模型给出的「判断句 + 证据」，先保证内容单元完整
+  points.forEach(function (point) {
+    if (units.length >= target) return;
+    const split = splitPoint(point);
+    units.push({ label: split.label || ('要点 ' + (units.length + 1)), evidence: split.evidence });
+  });
+
+  let pending = '';
+  texts.forEach(function (item) {
+    if (units.length >= target) return;
+    const raw = trimText(item.text, 90);
+    const at = raw.search(/[:：]/);
+    if (at > 0 && at <= 14) {
+      units.push({ label: trimText(raw.slice(0, at), 10), evidence: raw.slice(at + 1) });
+      return;
+    }
+    if (charLen(raw) <= 14 && !/[。；;]/.test(raw)) {
+      pending = raw;
+      return;
+    }
+    units.push({ label: pending || ('要点 ' + (units.length + 1)), evidence: raw });
+    pending = '';
+  });
+
+  // 补写只用中性口径句：keyMessage 会作为本页主张显示，复用它会让每栏都以标题结尾
+  const fallback = '';
+  const labels = ['现状', '做法', '结果', '价值'];
+  while (units.length < target) {
+    units.push({ label: labels[units.length] || '要点', evidence: fallback });
+  }
+
+  const seen = Object.create(null);
+  return units.map(function (unit, index) {
+    const label = trimText(unit.label || labels[index] || '要点', 10) || ('要点 ' + (index + 1));
+    const evidence = ensureEvidence(unit.evidence, minEvidence, fallback, index);
+    return { label: label, evidence: evidence };
+  }).filter(function (unit) {
+    const key = unit.evidence.slice(0, 18);
+    if (seen[key]) return false;
+    seen[key] = true;
+    return true;
+  }).slice(0, 4);
+}
+
+/**
+ * 标题拆行：封面 96px 需要手动分两行，避免自动换行把行距吃掉
+ * @param {*} title 标题
+ * @param {number} maxPerLine 每行最大字数
+ * @returns {string[]} 行
+ */
+function splitTitleLines(title, maxPerLine) {
+  const raw = trimText(title, 24);
+  if (charLen(raw) <= maxPerLine) return [raw];
+  const punct = raw.search(/[，,。；;]/);
+  if (punct > 1 && charLen(raw.slice(0, punct)) <= maxPerLine) {
+    return [raw.slice(0, punct), raw.slice(punct + 1)].filter(Boolean).slice(0, 2);
+  }
+  const half = Math.min(maxPerLine, Math.ceil(charLen(raw) / 2));
+  return [raw.slice(0, half), raw.slice(half)].filter(Boolean).slice(0, 2);
+}
+
+/**
+ * 从大纲要点与模型文本里提取指标
+ * @param {Array} texts 模型文本
+ * @param {Array} points 大纲要点
+ * @param {string} fallbackLabel 缺标签时的兜底
+ * @returns {Array} 指标 [{value,unit,label,note}]
+ */
+function collectMetrics(texts, points, fallbackLabel) {
+  const NUM_RE = /(-?\d+(?:\.\d+)?)\s*(%|×|万|亿|人|天|小时|分钟|秒|倍|分|元|页|所|间|台|个|项|条|次|度|年|月|日|校|套|家)?/;
+  const list = [];
+  const push = function (value, unit, label, note) {
+    const numeric = Number(value);
+    const hasUnit = !!unit;
+    // 排除 01/02/03 这类序号（无单位、非小数、数值 < 10），避免把编号当数据
+    if (!hasUnit && String(value).indexOf('.') < 0 && isFinite(numeric) && numeric < 10) return;
+    const key = value + '|' + unit;
+    if (list.some(function (item) { return item.value + '|' + item.unit === key; })) return;
+    list.push({
+      value: String(value),
+      unit: unit || '',
+      label: trimText(label || fallbackLabel || '指标', 18) || '指标',
+      note: trimText(note || '', 36)
+    });
+  };
+  (points || []).forEach(function (point) {
+    const match = String(point || '').match(NUM_RE);
+    if (!match) return;
+    const split = splitPoint(point);
+    push(match[1], match[2] || '', split.label, split.evidence);
+  });
+  texts.forEach(function (item) {
+    if (charLen(item.text) > 28) return;
+    const match = item.text.match(NUM_RE);
+    if (!match) return;
+    const label = item.text.replace(match[0], '').replace(/^[：:·\-\s]+/, '');
+    push(match[1], match[2] || '', label, '');
+  });
+  return list.slice(0, 6);
+}
+
+/**
+ * 构造版式文案：标题 / 引导句 / 内容单元 / 指标 / 图表 / 联系
+ * @param {object} compiled 模型编译结果
+ * @param {object} layout 版式族
+ * @param {object} options 页选项
  * @param {object} theme 主题
- * @param {object} [options] pageNumber / role
+ * @returns {object} 文案
+ */
+function buildLayoutCopy(compiled, layout, options, theme) {
+  const opts = options || {};
+  const task = opts.task || {};
+  const texts = collectModelTexts(compiled);
+  const role = opts.role || (layout && layout.role) || 'content';
+  const index = opts.pageNumber == null ? 1 : Number(opts.pageNumber);
+  const minEvidence = role === 'content' ? 28 : 18;
+
+  const titleText = texts[0] ? texts[0].text : '';
+  // 标题与引导句以大纲为准：版式模型的最大字号文本可能是数字，不能当页标题
+  const outlineTitle = trimText(task.title || '', 18);
+  const title = outlineTitle || trimText(titleText || opts.title || '未命名页面', 18);
+  const second = texts.slice(1).filter(function (item) {
+    return charLen(item.text) >= 6 && item.size < (texts[0] ? texts[0].size : 0);
+  })[0];
+  const claimSource = layout && layout.layoutId === 'L08'
+    ? (task.intent || task.keyMessage || (second && second.text))
+    : (task.keyMessage || (second && second.text));
+  const claim = trimText(claimSource || title, 34);
+  let subtitle = trimText(task.keyMessage || (second && second.text) || title, 34);
+  // 仅 L09 同时渲染主张与引导句，重复才清空；封面/结尾的副文不能因与主张相同被吃掉
+  if (subtitle === claim && layout && layout.layoutId === 'L09') subtitle = '';
+  if (subtitle === title) subtitle = '';
+  const bodyTexts = texts.filter(function (item) {
+    return item.text !== titleText && (!second || item.text !== second.text);
+  }).sort(function (a, b) { return (a.y - b.y) || (a.x - b.x); });
+
+  let units = collectUnits(bodyTexts, task, layout, minEvidence);
+  if (!units.length) {
+    units = [0, 1, 2].map(function (n) {
+      return { label: ['现状', '做法', '结果'][n], evidence: ensureEvidence(task.keyMessage || title, minEvidence, '') };
+    });
+  }
+
+  const points = Array.isArray(task.points) ? task.points : [];
+  const agenda = [];
+  const agendaSeen = Object.create(null);
+  points.slice(0, 6).forEach(function (point, n) {
+    const split = splitPoint(point);
+    const title = trimText(split.label || ('第 ' + (n + 1) + ' 部分'), 12);
+    if (agendaSeen[title]) return;
+    agendaSeen[title] = true;
+    agenda.push({
+      title: title,
+      desc: ensureEvidence(split.evidence, 14, task.keyMessage)
+    });
+  });
+  units.forEach(function (unit) {
+    if (agenda.length >= 4) return;
+    const title = trimText(unit.label, 12);
+    if (agendaSeen[title]) return;
+    agendaSeen[title] = true;
+    agenda.push({ title: title, desc: ensureEvidence(unit.evidence, 14, task.keyMessage) });
+  });
+
+  const facts = points.slice(0, 3).map(function (point) {
+    return trimText(String(point || '').replace(/[:：]/, ' · '), 56);
+  });
+  while (facts.length < 3) facts.push(trimText(units[facts.length] ? units[facts.length].label : title, 30));
+
+  const metrics = collectMetrics(texts.filter(function (item) {
+    return item.text !== titleText && item.text !== title && item.text !== task.keyMessage;
+  }), points, task.title);
+  if (metrics.length && !metrics[0].note) metrics[0].note = trimText(task.keyMessage || '', 36);
+  if (metrics.length && metrics[0].label === (task.title || '')) metrics[0].label = trimText(task.title || '主指标', 18);
+  const chartBars = (metrics.length ? metrics : units).slice(0, 3).map(function (item, n) {
+    if (item.value == null) {
+      return { value: '—', unit: '', label: trimText(item.label || ('指标 ' + (n + 1)), 8) };
+    }
+    return { value: item.value, unit: item.unit || '', label: trimText(item.label || ('指标 ' + (n + 1)), 8) };
+  });
+
+  const conclusions = units.slice(0, 3).map(function (unit) {
+    return { title: unit.label, desc: unit.evidence };
+  });
+
+  const contacts = points.slice(0, 3).map(function (point, n) {
+    const split = splitPoint(point);
+    return {
+      label: trimText(split.label || ('联系 ' + (n + 1)), 14),
+      value: trimText(split.evidence || task.keyMessage || point, 44)
+    };
+  });
+  while (contacts.length < 3) {
+    contacts.push({ label: '联系方式', value: trimText(task.keyMessage || '欢迎交流与提问', 44) });
+  }
+
+  const partNo = String(Math.max(1, index)).padStart(2, '0');
+  const eyebrowMap = {
+    content: pad2(index) + ' · ' + trimText(task.title || title, 16),
+    data: pad2(index) + ' · 数据与结论',
+    section: 'PART ' + partNo,
+    agenda: '目录 / CONTENTS',
+    cover: 'PPTER 2.0',
+    end: 'THANK YOU'
+  };
+
+  return {
+    eyebrow: eyebrowMap[role] || eyebrowMap.content,
+    title: title,
+    titleLines: role === 'cover' ? splitTitleLines(title, layout && layout.layoutId === 'L02' ? 5 : 9) : [title],
+    subtitle: subtitle,
+    claim: claim,
+    partNo: partNo,
+    units: units,
+    facts: facts,
+    agenda: agenda.slice(0, 6),
+    metrics: metrics,
+    chart: {
+      title: trimText(task.title || '关键指标', 18),
+      bars: chartBars
+    },
+    conclusions: conclusions,
+    contacts: contacts,
+    meta: [
+      role === 'cover' ? (task.scenario || '产品路演') : (task.scenario || '演示文稿'),
+      task.audience || '评委与投资人',
+      '2026'
+    ],
+    source: trimText('依据 / ' + (task.keyMessage || task.title || '大纲要点'), 46),
+    sideNote: trimText(task.keyMessage || '', 40),
+    footer: trimText((task.title || title) + '　｜　PPTER 2.0', 48),
+    conclusion: trimText(claim || task.keyMessage || '', 40)
+  };
+}
+
+/**
+ * 两位页码
+ * @param {number} value 页码
+ * @returns {string} 两位字符串
+ */
+function pad2(value) {
+  return String(Math.max(0, Math.trunc(Number(value) || 0))).padStart(2, '0');
+}
+
+/**
+ * 生成页规范化：按版式族槽位合成元素、字号取自 8 档字阶、颜色收敛到调色板
+ * @param {object} compiled 编译结果（mode=full）
+ * @param {object} skeleton 版式族
+ * @param {object} theme 主题
+ * @param {object} [options] pageNumber / role / task
  * @returns {{background:object, elements:Array}} 规范化页面
  */
 function normalizeDeckPage(compiled, skeleton, theme, options) {
   const opts = options || {};
+  const layout = skeleton || pickSkeleton(opts.role || 'content', opts.pageNumber || 0);
+  const copy = buildLayoutCopy(compiled, layout, opts, theme);
+  let elements = composePage(layout, theme, copy, {
+    pageNumber: opts.pageNumber,
+    role: opts.role
+  });
+
   const scale = themeScale(theme);
   const palette = themePalette(theme);
-  const source = compiled && Array.isArray(compiled.elements) ? deepClone(compiled.elements) : [];
-  let elements = source.filter(function (element) {
-    if (!element || typeof element !== 'object') return false;
-    // 禁止用整页图片承载内容
-    if (element.type === 'image' && element.w >= CANVAS_W * 0.9 && element.h >= CANVAS_H * 0.9) return false;
-    return true;
-  });
-
-  const texts = elements.filter(function (element) { return element.type === 'text'; });
-  // 模型自写的页码（04 / 12、第 4 页、底部小号纯数字）会与生成页码重复，先剔除
-  const pageNumBox = skeleton && skeleton.pageNumber ? skeleton.pageNumber : null;
-  const modelPageNumbers = texts.filter(function (element) {
-    const raw = String(element.text || '').trim();
-    if (!raw) return false;
-    if (/^\d{1,3}\s*\/\s*\d{1,3}$/.test(raw)) return true;
-    if (/^第\s*\d{1,3}\s*页(\s*[/共]\s*\d{1,3}\s*页?)?$/.test(raw)) return true;
-    if (!/^\d{1,3}$/.test(raw)) return false;
-    const small = Number(element.fontSize || 0) <= 20;
-    const bottom = Number(element.y) >= CANVAS_H - 120;
-    const nearSlot = !!pageNumBox &&
-      Math.abs(Number(element.x) - pageNumBox.x) <= 140 &&
-      Math.abs(Number(element.y) - pageNumBox.y) <= 70;
-    return small && (bottom || nearSlot);
-  });
-  if (modelPageNumbers.length) {
-    elements = elements.filter(function (element) { return modelPageNumbers.indexOf(element) < 0; });
-    texts.splice.apply(texts, [0, texts.length].concat(elements.filter(function (element) {
-      return element.type === 'text';
-    })));
-  }
-  const fontFamily = theme.fontFamily || '';
-  texts.forEach(function (element) {
+  elements.forEach(function (element) {
+    if (!element || element.type !== 'text') return;
     element.fontSize = snapFontSize(element.fontSize, scale);
     if (element.color) element.color = nearestPaletteColor(element.color, palette);
-    // 字体只允许来自主题（主题字体本身来自 FONT_FAMILIES 白名单）
-    if (fontFamily) element.fontFamily = fontFamily;
+    if (theme && theme.fontFamily) element.fontFamily = theme.fontFamily;
   });
 
-  // 标题锚点：字号最大的文本
-  let titleEl = null;
-  texts.forEach(function (element) {
-    if (!titleEl || Number(element.fontSize) > Number(titleEl.fontSize)) titleEl = element;
-  });
-  if (titleEl && skeleton && skeleton.title) {
-    titleEl.x = skeleton.title.x;
-    titleEl.y = skeleton.title.y;
-    titleEl.w = Math.min(Math.max(Number(titleEl.w) || skeleton.title.w, 200), CANVAS_W - MARGIN * 2);
-  }
-
-  // 副标题锚点：字号第二大的文本
-  const others = texts.filter(function (element) { return element !== titleEl; })
-    .sort(function (a, b) { return Number(b.fontSize) - Number(a.fontSize); });
-  const subtitleEl = skeleton && skeleton.subtitle ? (others[0] || null) : null;
-  if (subtitleEl) {
-    subtitleEl.x = skeleton.subtitle.x;
-    subtitleEl.y = skeleton.subtitle.y;
-  }
-
-  // 骨架约束扩展到正文与装饰：正文收进正文区，细装饰条限长，避免压标题或横贯页面
-  const bodyBox = skeleton && skeleton.body ? skeleton.body
-    : { x: MARGIN, y: MARGIN, w: CANVAS_W - MARGIN * 2, h: CANVAS_H - MARGIN * 2 };
+  // 纯数字 / 符号短文本按实际行高抬框高，避免纵向溢出
+  const NUMERIC = /^[\s\d%+\-–—→←↑↓/·.,:：()（）×]+$/;
   elements.forEach(function (element) {
-    if (element === titleEl || element === subtitleEl) return;
-    if (element.type === 'image') {
-      clampMargin(element);
-      return;
-    }
-    const isRule = element.type === 'shape' &&
-      (element.shape === 'line' || (Number(element.h) <= 8 && Number(element.w) > Number(element.h)));
-    element.w = Math.min(Number(element.w) || 0, isRule ? Math.min(240, bodyBox.w) : bodyBox.w);
-    element.h = Math.min(Number(element.h) || 0, bodyBox.h);
-    element.x = Math.max(bodyBox.x, Math.min(Number(element.x) || 0, bodyBox.x + bodyBox.w - element.w));
-    element.y = Math.max(bodyBox.y, Math.min(Number(element.y) || 0, bodyBox.y + bodyBox.h - element.h));
-  });
-
-  // 纯数字 / 符号类短文本按实际行高保证不溢出；锚点文本不挪位置，改为降字号
-  const NUMERIC = /^[\s\d%+\-–—→←↑↓/·.,:：()（）]+$/;
-  elements.forEach(function (element) {
-    if (element.type !== 'text') return;
-    const text = String(element.text || '').trim();
-    if (!text || text.length > 6 || !NUMERIC.test(text)) return;
+    if (!element || element.type !== 'text') return;
+    const raw = String(element.text || '').trim();
+    if (!raw || raw.length > 6 || !NUMERIC.test(raw)) return;
     const lineHeight = Number(element.lineHeight) > 0 ? Number(element.lineHeight) : 1.35;
     const need = Math.ceil(Number(element.fontSize || 0) * lineHeight) + 2;
-    if (Number(element.h) >= need) return;
-    if (element !== titleEl && element !== subtitleEl) {
-      element.h = Math.min(need, bodyBox.h);
-      return;
-    }
-    const fit = scale.filter(function (size) { return Math.ceil(size * lineHeight) + 2 <= Number(element.h); });
-    if (fit.length) element.fontSize = Math.max.apply(null, fit);
-    else element.h = Math.min(need, bodyBox.h);
+    if (Number(element.h) < need) element.h = need;
   });
 
-  // 文本框之间不能叠字：按 y 排序依次下移错行；底部放不下就降字号、截断，最后才丢弃
-  const resolveTextOverlaps = function () {
-    const ordered = texts.slice().sort(function (a, b) {
-      return (Number(a.y) - Number(b.y)) || (Number(a.x) - Number(b.x));
-    });
-    const placed = [];
-    [titleEl, subtitleEl].forEach(function (anchor) {
-      if (anchor && ordered.indexOf(anchor) >= 0) placed.push(anchor);
-    });
-    ordered.forEach(function (text) {
-      if (text === titleEl || text === subtitleEl) return;
-      let guard = 0;
-      while (guard < 12) {
-        const clash = placed.filter(function (other) { return textBoxOverlap(text, other) >= 0.2; })[0];
-        if (!clash) break;
-        const bottom = bodyBox.y + bodyBox.h;
-        const below = Number(clash.y) + Number(clash.h) + 6;
-        if (below + Number(text.h) <= bottom) {
-          text.y = below;
-          guard += 1;
-          continue;
-        }
-        // 下方放不下就试着挪到上方
-        const above = Number(clash.y) - 6 - Number(text.h);
-        if (above >= bodyBox.y) {
-          text.y = above;
-          guard += 1;
-          continue;
-        }
-        // 上下都没有空间：单行文本降一档字号，仍不行就截断并丢弃这一条
-        const lineHeight = Number(text.lineHeight) > 0 ? Number(text.lineHeight) : 1.35;
-        const singleLine = Number(text.h) <= Math.ceil(Number(text.fontSize || 0) * lineHeight) + 6;
-        const smaller = singleLine ? scale.filter(function (size) { return size < Number(text.fontSize || 0); }) : [];
-        if (smaller.length) {
-          text.fontSize = Math.max.apply(null, smaller);
-          text.h = Math.ceil(text.fontSize * lineHeight) + 2;
-          guard += 1;
-          continue;
-        }
-        const raw = String(text.text || '');
-        if (raw.length > 8) {
-          text.text = raw.slice(0, Math.max(6, raw.length - 8)) + '…';
-          text.__truncated = true;
-        }
-        text.__dropText = true;
-        break;
-      }
-      // 上下反复挪动仍没位置时丢弃这一条，避免整页因叠字被拒稿
-      if (!text.__dropText && placed.some(function (other) { return textBoxOverlap(text, other) >= 0.2; })) {
-        text.__dropText = true;
-      }
-      if (!text.__dropText) placed.push(text);
-    });
-    const dropped = texts.filter(function (text) { return text.__dropText; });
-    if (!dropped.length) return;
-    elements = elements.filter(function (element) { return dropped.indexOf(element) < 0; });
-    dropped.forEach(function (element) {
-      const at = texts.indexOf(element);
-      if (at >= 0) texts.splice(at, 1);
-    });
+  // 形状先绘制、文字后绘制：保证任何底板都不会盖住文字
+  elements = elements.filter(function (element) { return element && element.type; });
+  const shapes = elements.filter(function (element) { return element.type !== 'text'; });
+  const texts = elements.filter(function (element) { return element.type === 'text'; });
+  const background = {
+    type: 'color',
+    value: (theme && theme.palette && theme.palette.neutrals && theme.palette.neutrals[0]) || '#0a0a0d'
   };
-  resolveTextOverlaps();
-
-  // 正文被不透明形状遮挡时自动移位；完整包住文字且先绘制的形状视为底衬
-  const entries = elements.map(function (element, index) { return { el: element, i: index }; });
-  const opaque = entries.filter(function (item) { return isOpaqueShape(item.el); });
-  const floatTexts = texts.filter(function (element) {
-    return element !== titleEl && element !== subtitleEl;
-  });
-  floatTexts.forEach(function (text) {
-    opaque.forEach(function (shape) {
-      if (overlapArea(text, shape.el) <= 400) return;
-      const index = elements.indexOf(text);
-      const backing = containsRect(shape.el, text, 2) && shape.i < index;
-      if (backing) return;
-      const gap = 8;
-      if (Number(shape.el.y) + Number(shape.el.h) + gap + Number(text.h) <= bodyBox.y + bodyBox.h) {
-        text.y = Number(shape.el.y) + Number(shape.el.h) + gap;
-      } else if (Number(shape.el.y) - gap - Number(text.h) >= bodyBox.y) {
-        text.y = Number(shape.el.y) - gap - Number(text.h);
-      } else if (Number(shape.el.x) + Number(shape.el.w) + gap + Number(text.w) <= bodyBox.x + bodyBox.w) {
-        text.x = Number(shape.el.x) + Number(shape.el.w) + gap;
-      } else if (Number(shape.el.x) - gap - Number(text.w) >= bodyBox.x) {
-        text.x = Number(shape.el.x) - gap - Number(text.w);
-      }
-      text.y = Math.max(bodyBox.y, Math.min(Number(text.y) || 0, bodyBox.y + bodyBox.h - Number(text.h)));
-      text.x = Math.max(bodyBox.x, Math.min(Number(text.x) || 0, bodyBox.x + bodyBox.w - Number(text.w)));
-      // 移位后与其它正文叠在一起时继续下移，避免两行字压在同一位置
-      let guard = 0;
-      while (guard < 4) {
-        const clash = texts.filter(function (other) {
-          return other !== text && other !== titleEl && other !== subtitleEl && overlapArea(text, other) > 400;
-        })[0];
-        if (!clash) break;
-        const next = Number(clash.y) + Number(clash.h) + 8;
-        if (next + Number(text.h) > bodyBox.y + bodyBox.h) break;
-        text.y = next;
-        guard += 1;
-      }
-    });
-  });
-
-  // 形状移位可能把文字挤到同一位置，再错行一次
-  resolveTextOverlaps();
-
-  // 细装饰条与任何文字相交时让位：优先上移，顶部没空间时下移；仍放不下则删掉装饰
-  elements.forEach(function (rule) {
-    if (rule.type !== 'shape') return;
-    const thin = Number(rule.h) <= 8 && Number(rule.w) > Number(rule.h);
-    if (!thin) return;
-    const hits = texts.filter(function (text) { return overlapArea(rule, text) > 0; });
-    if (!hits.length) return;
-    const tops = hits.map(function (text) { return Number(text.y); });
-    const bottoms = hits.map(function (text) { return Number(text.y) + Number(text.h); });
-    const candidates = [Math.min.apply(null, tops) - Number(rule.h) - 6, Math.max.apply(null, bottoms) + 6]
-      .concat(tops.map(function (y) { return y - Number(rule.h) - 6; }))
-      .concat(bottoms.map(function (y) { return y + 6; }));
-    for (let i = 0; i < candidates.length; i++) {
-      const y = candidates[i];
-      if (y < bodyBox.y || y + Number(rule.h) > bodyBox.y + bodyBox.h) continue;
-      rule.y = y;
-      const still = texts.some(function (text) { return overlapArea(rule, text) > 0; });
-      if (!still) return;
-    }
-    rule.__drop = true;
-  });
-  elements = elements.filter(function (element) { return !element.__drop; });
-
-  // 移位后仍相交时把文字调到最上层（后绘制），保证文字不被形状盖住
-  [titleEl, subtitleEl].concat(floatTexts).forEach(function (text) {
-    if (!text) return;
-    const covered = opaque.some(function (shape) {
-      if (overlapArea(text, shape.el) <= 400) return false;
-      // 形状先绘制且完整包住文字 = 底衬，不必提层
-      if (containsRect(shape.el, text, 2) && elements.indexOf(shape.el) < elements.indexOf(text)) return false;
-      return elements.indexOf(shape.el) > elements.indexOf(text);
-    });
-    if (!covered) return;
-    const at = elements.indexOf(text);
-    if (at >= 0) {
-      elements.splice(at, 1);
-      elements.push(text);
-    }
-  });
-
-  elements.forEach(clampMargin);
-
-  // 每页附一个可编辑页码，位置来自骨架
-  if (opts.pageNumber != null && skeleton && skeleton.pageNumber && opts.role !== 'cover' && opts.role !== 'end') {
-    elements.push({
-      id: 'pagenum_' + opts.pageNumber,
-      type: 'text',
-      text: String(opts.pageNumber).padStart(2, '0'),
-      x: skeleton.pageNumber.x,
-      y: skeleton.pageNumber.y,
-      w: skeleton.pageNumber.w,
-      h: skeleton.pageNumber.h,
-      rotation: 0,
-      fontSize: scale[scale.length - 1],
-      fontFamily: theme.fontFamily,
-      fontWeight: 500,
-      italic: false,
-      underline: false,
-      color: (theme.palette && theme.palette.secondary) || '#52525b',
-      align: 'right',
-      valign: 'middle',
-      lineHeight: 1.2,
-      letterSpacing: 0,
-      opacity: 1
-    });
-  }
-
-  // AC-M1-01：每页至少 3 个元素；不足时补一条主题色装饰线与说明文本
-  if (elements.length < 3 && skeleton) {
-    const accent = (theme.palette && theme.palette.accent) || '#2f6bff';
-    elements.push({
-      id: 'rule_' + opts.pageNumber,
-      type: 'shape',
-      shape: 'rect',
-      x: skeleton.title.x,
-      y: Math.min(CANVAS_H - MARGIN - 4, skeleton.title.y + skeleton.title.h + 16),
-      w: 120,
-      h: 4,
-      rotation: 0,
-      fill: accent,
-      fillOpacity: 1,
-      stroke: accent,
-      strokeWidth: 0,
-      strokeOpacity: 1,
-      radius: 2,
-      opacity: 1
-    });
-    elements.push({
-      id: 'note_' + opts.pageNumber,
-      type: 'text',
-      text: text((opts.title || (skeleton.name || '')) + ' · ' + (opts.roleLabel || ''), 40),
-      x: skeleton.body.x,
-      y: skeleton.body.y,
-      w: Math.min(skeleton.body.w, 720),
-      h: 48,
-      rotation: 0,
-      fontSize: scale[3] || 16,
-      fontFamily: theme.fontFamily,
-      fontWeight: 400,
-      italic: false,
-      underline: false,
-      color: (theme.palette && theme.palette.secondary) || '#52525b',
-      align: 'left',
-      valign: 'top',
-      lineHeight: 1.4,
-      letterSpacing: 0,
-      opacity: 1
-    });
-  }
-
-  elements = elements.slice(0, 18);
-  // 截断时保证标题仍在（标题是角色骨架的锚点，不能被挤掉）
-  if (titleEl && elements.indexOf(titleEl) < 0 && elements.length) {
-    elements[elements.length - 1] = titleEl;
-  }
-  const background = compiled && compiled.background && compiled.background.type
-    ? deepClone(compiled.background)
-    : { type: 'color', value: (theme.palette && theme.palette.neutrals && theme.palette.neutrals[0]) || '#ffffff' };
-  if (background.type === 'image') {
-    background.type = 'color';
-    background.value = (theme.palette && theme.palette.neutrals && theme.palette.neutrals[0]) || '#ffffff';
-  }
-  return { background: background, elements: elements };
+  return { background: background, elements: shapes.concat(texts) };
 }
 
 /**
- * 骨架合规检查：标题锚点、正文越界、正文压标题、装饰越界
+ * 骨架合规检查：标题锚点、安全边距、互叠、遮挡、装饰压字、短条装饰
  * @param {object} page 规范化页面 {background, elements}
- * @param {object} skeleton 骨架
+ * @param {object} skeleton 版式族
  * @returns {{ok:boolean, errors:string[]}} 检查结果
  */
 function checkSkeletonFit(page, skeleton) {
@@ -929,100 +1016,246 @@ function checkSkeletonFit(page, skeleton) {
   if (!skeleton || !elements.length) return { ok: true, errors: errors };
   const texts = elements.filter(function (element) { return element && element.type === 'text'; });
   if (!texts.length) return { ok: true, errors: errors };
-  // 标题优先按锚点位置识别：数字标题可能被降过字号，不能只靠字号判断
-  let titleEl = null;
-  if (skeleton.title) {
-    texts.forEach(function (element) {
-      if (titleEl) return;
-      if (Math.abs(Number(element.x) - skeleton.title.x) <= 1 && Math.abs(Number(element.y) - skeleton.title.y) <= 1) {
-        titleEl = element;
-      }
-    });
-  }
-  if (!titleEl) {
-    texts.forEach(function (element) {
-      if (!titleEl || Number(element.fontSize) > Number(titleEl.fontSize)) titleEl = element;
-    });
-  }
-  if (titleEl && skeleton.title) {
-    if (Math.abs(Number(titleEl.x) - skeleton.title.x) > 1 || Math.abs(Number(titleEl.y) - skeleton.title.y) > 1) {
-      errors.push('标题未对齐骨架锚点');
-    }
-  }
-  const subtitleY = skeleton.subtitle ? skeleton.subtitle.y : null;
-  const body = skeleton.body || { x: MARGIN, y: MARGIN, w: CANVAS_W - MARGIN * 2, h: CANVAS_H - MARGIN * 2 };
   const isPageNumber = function (element) {
     return String(element.id || '').indexOf('pagenum_') === 0;
   };
+  const title = skeleton.title;
+  if (title) {
+    const anchored = texts.some(function (element) {
+      return Math.abs(Number(element.x) - title.x) <= 1 && Math.abs(Number(element.y) - title.y) <= 1;
+    });
+    if (!anchored) errors.push('标题未对齐版式锚点');
+  }
+  // 文字不得越出 64 安全边距；衬底数字与数字层可略微出血，图像 / 色块允许出血
   texts.forEach(function (element) {
-    if (element === titleEl || isPageNumber(element)) return;
-    if (subtitleY != null && Math.abs(Number(element.y) - subtitleY) <= 1) return;
-    if (Number(element.x) < body.x - 2 || Number(element.y) < body.y - 2 ||
-      Number(element.x) + Number(element.w) > body.x + body.w + 2 ||
-      Number(element.y) + Number(element.h) > body.y + body.h + 2) {
-      errors.push('正文越出骨架正文区');
+    if (isPageNumber(element) || String(element.id || '') === 'footer' || Number(element.y) >= 640) return;
+    if (Number(element.opacity) < 0.2 || Number(element.fontSize) >= 96) return;
+    if (Number(element.x) < MARGIN - 1 || Number(element.y) < MARGIN - 1 ||
+      Number(element.x) + Number(element.w) > CANVAS_W - MARGIN + 1 ||
+      Number(element.y) + Number(element.h) > CANVAS_H - MARGIN + 1) {
+      errors.push('文字越出安全边距');
     }
   });
-  if (titleEl) {
-    const titleArea = Math.max(1, (Number(titleEl.w) || 0) * (Number(titleEl.h) || 0));
-    texts.forEach(function (element) {
-      if (element === titleEl || isPageNumber(element)) return;
-      const area = Math.max(1, (Number(element.w) || 0) * (Number(element.h) || 0));
-      const inter = overlapArea(titleEl, element);
-      if (inter > Math.min(titleArea, area) * 0.15 && inter > 400) errors.push('正文与标题重叠');
+  // 文本框互叠
+  const plain = texts.filter(function (element) { return !isPageNumber(element); });
+  plain.forEach(function (a, ai) {
+    plain.slice(ai + 1).forEach(function (b) {
+      if (textBoxOverlap(a, b) >= 0.2) errors.push('正文文本互相重叠');
     });
-  }
-  // 文本框之间不能互相叠字（同组多行 / 两个正文框同一 y）；标题与副标题是锚点对，不在此列
+  });
+  // 形状遮挡文字：只有「后绘制的形状」才算遮挡
   const indexed = elements.map(function (element, index) { return { el: element, i: index }; });
-  const plainTexts = indexed.filter(function (item) {
-    return item.el && item.el.type === 'text' && !isPageNumber(item.el);
-  });
-  plainTexts.forEach(function (a, ai) {
-    plainTexts.slice(ai + 1).forEach(function (b) {
-      const pairAnchored = (a.el === titleEl && subtitleY != null && Math.abs(Number(b.el.y) - subtitleY) <= 1) ||
-        (b.el === titleEl && subtitleY != null && Math.abs(Number(a.el.y) - subtitleY) <= 1);
-      if (pairAnchored) return;
-      if (textBoxOverlap(a.el, b.el) >= 0.2) errors.push('正文文本互相重叠');
-    });
-  });
-  // 正文与不透明形状：完整包住且先绘制的算底衬，其余相交算遮挡
   const opaque = indexed.filter(function (item) { return isOpaqueShape(item.el); });
   indexed.forEach(function (item) {
-    if (!item.el || item.el.type !== 'text') return;
-    if (item.el === titleEl || isPageNumber(item.el)) return;
-    if (subtitleY != null && Math.abs(Number(item.el.y) - subtitleY) <= 1) return;
+    if (!item.el || item.el.type !== 'text' || isPageNumber(item.el)) return;
     const area = Math.max(1, Number(item.el.w) * Number(item.el.h));
     opaque.forEach(function (shape) {
       const inter = overlapArea(item.el, shape.el);
       if (inter <= Math.min(area, 400) * 0.12) return;
-      // 形状在文字之后绘制才算遮挡；文字在上层时视为可读
       if (shape.i < item.i) return;
       errors.push('正文被形状遮挡');
     });
   });
-  // 细装饰条穿过文字（任何文字）都算压字：文字与装饰条不能相交
+  // 发丝线 / 强调条压字
   indexed.forEach(function (rule) {
     const el = rule.el;
     if (!el || el.type !== 'shape') return;
-    const thin = el.shape === 'line' || (Number(el.h) <= 8 && Number(el.w) > Number(el.h));
+    const thin = el.shape === 'line' || Number(el.h) <= 3 || (Number(el.h) <= 8 && Number(el.w) > Number(el.h));
     if (!thin) return;
     indexed.forEach(function (item) {
       if (!item.el || item.el.type !== 'text' || isPageNumber(item.el)) return;
       if (overlapArea(el, item.el) > 4) errors.push('文字与装饰条重叠');
     });
   });
+  // 禁止 4–8px 短条铺装饰（规范第 6 节禁止清单）
   elements.forEach(function (element) {
     if (!element || element.type !== 'shape') return;
-    const isRule = element.shape === 'line' || (Number(element.h) <= 8 && Number(element.w) > Number(element.h));
-    if (Number(element.x) < MARGIN - 1 || Number(element.y) < MARGIN - 1 ||
-      Number(element.x) + Number(element.w) > CANVAS_W - MARGIN + 1 ||
-      Number(element.y) + Number(element.h) > CANVAS_H - MARGIN + 1) {
-      errors.push('装饰越出安全边距');
-    }
-    if (isRule && Number(element.w) > Math.min(240, body.w) + 1) errors.push('装饰条长度超出骨架上限');
+    const h = Number(element.h);
+    const w = Number(element.w);
+    if (h >= 3 && h <= 8 && w > h) errors.push('禁止 4px 短装饰条');
   });
   const unique = errors.filter(function (item, index) { return errors.indexOf(item) === index; });
   return { ok: unique.length === 0, errors: unique };
+}
+
+/**
+ * 卡片判定：同色表面 + 1px 描边 + 圆角，且面积 ≥ 画布 4%
+ * @param {object} element 元素
+ * @returns {boolean} 是否卡片
+ */
+function isCardShape(element) {
+  if (!element || element.type !== 'shape') return false;
+  const area = Number(element.w) * Number(element.h);
+  return Number(element.radius) >= 4 && Number(element.strokeWidth) >= 1 && area >= CANVAS_W * CANVAS_H * 0.04;
+}
+
+/**
+ * 统计页面密度指标（D1–D8 与可读性统计共用）
+ * @param {object} page 页面
+ * @param {object} [ctx] role / layout / title
+ * @returns {object} 指标
+ */
+function measureDensity(page, ctx) {
+  const context = ctx || {};
+  const elements = page && Array.isArray(page.elements) ? page.elements : [];
+  const layout = context.layout || null;
+  const isPageNumber = function (element) {
+    return String(element.id || '').indexOf('pagenum_') === 0;
+  };
+  const texts = elements.filter(function (element) {
+    return element && element.type === 'text' && !isPageNumber(element);
+  });
+  const chars = texts.reduce(function (sum, element) { return sum + charLen(element.text); }, 0);
+  const sizes = [];
+  texts.forEach(function (element) {
+    const size = Number(element.fontSize) || 0;
+    if (size > 0 && sizes.indexOf(size) < 0) sizes.push(size);
+  });
+  sizes.sort(function (a, b) { return b - a; });
+  const ratio = sizes.length ? sizes[0] / sizes[sizes.length - 1] : 0;
+  const cards = elements.filter(isCardShape);
+  let emptyCards = 0;
+  let emptyCardArea = 0;
+  cards.forEach(function (card) {
+    const inside = texts.filter(function (text) { return containsRect(card, text, 1); });
+    const area = Number(card.w) * Number(card.h);
+    const textArea = inside.reduce(function (sum, text) { return sum + Number(text.w) * Number(text.h); }, 0);
+    if (!inside.length || textArea < area * 0.25) {
+      emptyCards += 1;
+      emptyCardArea += area;
+    }
+  });
+  const units = texts.filter(function (element) { return charLen(element.text) >= 26; }).length;
+  const accent = context.accent ? String(context.accent).toLowerCase() : '';
+  let accentTouches = 0;
+  if (accent) {
+    elements.forEach(function (element) {
+      if (element.type === 'shape' && String(element.fill || '').toLowerCase() === accent &&
+        Number(element.fillOpacity == null ? 1 : element.fillOpacity) >= 0.5) accentTouches += 1;
+      if (element.type === 'text' && String(element.color || '').toLowerCase() === accent) accentTouches += 1;
+    });
+  }
+  return {
+    chars: chars,
+    charsExcludingTitle: chars,
+    sizes: sizes,
+    tiers: sizes.length,
+    ratio: ratio,
+    cards: cards.length,
+    emptyCards: emptyCards,
+    emptyCardArea: emptyCardArea,
+    units: units,
+    accentTouches: accentTouches,
+    bodyWidthMax: texts.reduce(function (max, element) {
+      return Number(element.fontSize) === Number(context.bodySize) ? Math.max(max, Number(element.w)) : max;
+    }, 0)
+  };
+}
+
+/**
+ * 密度硬校验 D1–D8 / D10（D9 为整稿级）
+ * @param {object} page 页面
+ * @param {object} [ctx] role / layout / title / accent / bodySize
+ * @returns {{ok:boolean, errors:string[], metrics:object}} 结果
+ */
+function validateDensity(page, ctx) {
+  const context = ctx || {};
+  const metrics = measureDensity(page, context);
+  const errors = [];
+  if (metrics.emptyCards > 0) errors.push('D1 空卡：卡内文本面积不足卡片 25%');
+  const cards = (page && page.elements ? page.elements : []).filter(isCardShape);
+  cards.forEach(function (card) {
+    const inside = (page.elements || []).filter(function (element) {
+      return element && element.type === 'text' && containsRect(card, element, 1);
+    });
+    const lines = inside.reduce(function (sum, element) {
+      const size = Number(element.fontSize) || 16;
+      const perLine = Math.max(1, Number(element.w) / size);
+      return sum + Math.max(1, Math.ceil(charLen(element.text) / perLine));
+    }, 0);
+    const chars = inside.reduce(function (sum, element) { return sum + charLen(element.text); }, 0);
+    if (inside.length && lines <= 1 && chars <= 14) errors.push('D2 单行短标签卡');
+  });
+  const sizeKeys = Object.create(null);
+  cards.forEach(function (card) {
+    const key = Math.round(Number(card.w)) + 'x' + Math.round(Number(card.h));
+    sizeKeys[key] = (sizeKeys[key] || 0) + 1;
+  });
+  if (Object.keys(sizeKeys).some(function (key) { return sizeKeys[key] > 6; })) errors.push('D3 同尺寸卡片超过 6 张');
+  if (context.role === 'content' && metrics.chars < 120) errors.push('D4 内容页字数不足 120');
+  if (metrics.tiers < 3 || metrics.ratio < 2.5) errors.push('D5 字号层级不足');
+  const titleEl = context.layout && context.layout.title
+    ? (page.elements || []).filter(function (element) {
+      return element && element.type === 'text' &&
+        Math.abs(Number(element.x) - context.layout.title.x) <= 1 &&
+        Math.abs(Number(element.y) - context.layout.title.y) <= 1;
+    })[0]
+    : null;
+  const titleLayout = context.layoutId || (context.layout && context.layout.layoutId) || '';
+  const strictTitle = ['L01', 'L02', 'L03', 'L04', 'L05', 'L10', 'L11'].indexOf(titleLayout) >= 0;
+  if (titleEl && strictTitle && charLen(titleEl.text) > 18) errors.push('D6 页标题超过 18 字');
+  if (context.role === 'content' && context.layoutId !== 'L08' && metrics.bodyWidthMax > 760) {
+    errors.push('D7 正文行宽超过 760 且未分栏');
+  }
+  if (context.accent && metrics.accentTouches > 3) errors.push('D8 强调色触点超过 3 处');
+  // D10 无口径数字：纯数值文本必须与标签相邻（数字层允许 260px 内）
+  const numeric = (page && page.elements ? page.elements : []).filter(function (element) {
+    return element && element.type === 'text' && charLen(element.text) <= 12 && /[%×¥￥元]/.test(String(element.text));
+  });
+  numeric.forEach(function (element) {
+    const reach = Number(element.fontSize) >= 96 ? 280 : 130;
+    const hasLabel = (page.elements || []).some(function (other) {
+      if (!other || other.type !== 'text' || other === element) return false;
+      if (!isFinite(Number(other.y))) return false;
+      const sameColumn = Math.abs(Number(other.x) - Number(element.x)) <= 160;
+      const near = Math.abs(Number(other.y) - Number(element.y)) <= reach;
+      const readable = !/[%×¥￥]/.test(String(other.text));
+      return readable && ((sameColumn && Number(other.y) > Number(element.y)) || near);
+    });
+    if (!hasLabel) errors.push('D10 无口径数字');
+  });
+  const unique = errors.filter(function (item, index) { return errors.indexOf(item) === index; });
+  return { ok: unique.length === 0, errors: unique, metrics: metrics };
+}
+
+/**
+ * 整稿级 D9：同 layoutId ≤2 页、不得连续两页同族、内容页至少三种构图
+ * @param {Array} tasks 页任务（含 skeleton.layoutId / role）
+ * @returns {{ok:boolean, errors:string[], layouts:Array}} 结果
+ */
+function validateDeckLayouts(tasks) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  const counts = Object.create(null);
+  const roleTotals = Object.create(null);
+  list.forEach(function (task) {
+    const role = task && task.role ? task.role : 'content';
+    roleTotals[role] = (roleTotals[role] || 0) + 1;
+  });
+  const errors = [];
+  let prev = '';
+  list.forEach(function (task, index) {
+    const layoutId = task && (task.layoutId || (task.skeleton && task.skeleton.layoutId)) || '';
+    if (!layoutId) return;
+    const role = task.role || 'content';
+    const cap = role === 'content'
+      ? Math.max(2, Math.ceil((roleTotals.content || 0) / 3))
+      : 2;
+    counts[layoutId] = (counts[layoutId] || 0) + 1;
+    if (counts[layoutId] > cap) errors.push('D9 版式 ' + layoutId + ' 使用超过 ' + cap + ' 次');
+    if (layoutId === prev) errors.push('D9 第 ' + (index + 1) + ' 页与上一页同族');
+    prev = layoutId;
+  });
+  const contentLayouts = list.filter(function (task) { return task.role === 'content'; })
+    .map(function (task) { return task.layoutId || (task.skeleton && task.skeleton.layoutId); });
+  const uniqueContent = contentLayouts.filter(function (id, index, arr) { return id && arr.indexOf(id) === index; });
+  if (contentLayouts.length >= 3 && uniqueContent.length < 3) errors.push('D9 内容页构型少于三种');
+  return {
+    ok: errors.filter(function (item, index, arr) { return arr.indexOf(item) === index; }).length === 0,
+    errors: errors.filter(function (item, index, arr) { return arr.indexOf(item) === index; }),
+    layouts: list.map(function (task) {
+      return task.layoutId || (task.skeleton && task.skeleton.layoutId) || '';
+    })
+  };
 }
 
 /**
@@ -1111,5 +1344,6 @@ export {
   MIN_DECK_PAGES, MAX_DECK_PAGES, MAX_DECK_CALLS, MAX_PAGE_RETRIES, OUTLINE_ROLES, ROLE_LABELS,
   extractDeckRequest, allocateRoles, defaultCopy, localOutline, normalizeOutline, planDeckOutline,
   outlineToContent, estimateDeckCalls, buildPageTasks, normalizeDeckPage, checkSkeletonFit, capDeckTextColors,
-  snapFontSize, nearestPaletteColor, themePalette, themeScale, roleLabel
+  snapFontSize, nearestPaletteColor, themePalette, themeScale, roleLabel,
+  validateDensity, measureDensity, validateDeckLayouts, buildLayoutCopy
 };

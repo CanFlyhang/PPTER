@@ -92,7 +92,7 @@ async function schemaChecks(fixtures) {
   add('SCHEMA_VERSION 为 2', schema.SCHEMA_VERSION === 2, schema.SCHEMA_VERSION);
   add('页角色枚举完整', schema.SLIDE_ROLES.join(',') === 'cover,agenda,section,content,data,end,blank', schema.SLIDE_ROLES);
   add('页数上限为 30', schema.MAX_SLIDES === 30, schema.MAX_SLIDES);
-  add('默认主题字阶 body=16', schema.createDefaultTheme().typeScale.body === 16, schema.createDefaultTheme().typeScale);
+  add('默认主题字阶 body=19（v2 字阶）', schema.createDefaultTheme().typeScale.body === 19, schema.createDefaultTheme().typeScale);
 
   fixtures.forEach(function (fixture) {
     const raw = JSON.parse(JSON.stringify(fixture.data));
@@ -637,7 +637,7 @@ async function sendPrompt(page, text) {
         roles: stateMod.state.slides.map(function (s) { return s.role; })
       };
     });
-    check('[storage] 刷新后主题字阶可用', afterReload.body === 16, afterReload.body);
+    check('[storage] 刷新后主题字阶可用', afterReload.body === 19, afterReload.body);
     check('[storage] 刷新后页数不变', afterReload.pages === typical.slides.length, afterReload.pages);
     check('[storage] 刷新后撤销栈为空', afterReload.undoPast === 0, afterReload.undoPast);
     check('[storage] 刷新后保留页级未知字段', afterReload.slideLayout === 'two-column', afterReload.slideLayout);

@@ -166,6 +166,7 @@ async function agentIntentStep(agent, step) {
       '- beautify 表示保留原设计做视觉精修，不是整页重做；不要把“更高级感”判断成 design + full_page。',
       '- 纯提问、解释、建议，不要求改页面 → qa + none。',
       '- 用户明确要做“一套 / 整套 / 多页 deck / 一份完整的演示 / 帮我做个汇报” → gen_deck + deck；这类需求进入整稿大纲，不要判成单页 design。',
+      '- 判为 gen_deck 时，视觉方向固定为 Dark Editorial（近黑画布、超大字号、1px 发丝线、单一强调色），不要商务模板风。',
       '- 用户要求“整稿统一风格 / 整套美化 / 整稿体检” → restyle_deck 或 audit_deck，不要判成单页 beautify。',
       '- 只要提到“这一页 / 本页 / 当前页 / 这个元素 / 这段文字” → 必须优先判为单页任务（design / modify / beautify），不得判成 gen_deck。',
       '- gen_deck 与单页触发词互斥：同时出现时以“这一页 / 本页 / 当前页”为准。',
@@ -606,6 +607,40 @@ async function agentPlanStep(agent, step) {
 }
 
 /**
+ * 页级版式意图提示词：把 deck 美术方向与 L01–L12 槽位写进排版调用
+ * @param {object} agent 页级 Agent
+ * @returns {string} 提示词片段
+ */
+function buildPageIntentPrompt(agent) {
+  const layout = agent && agent.skeleton ? agent.skeleton : null;
+  if (!layout || !layout.layoutId) return '';
+  const scale = agent.theme && agent.theme.typeScale ? agent.theme.typeScale : {};
+  const textSlots = (layout.slots || []).filter(function (slot) {
+    return slot.kind === 'text';
+  }).map(function (slot) {
+    return slot.id + '(' + [slot.box.x, slot.box.y, slot.box.w, slot.box.h].join(',') + ')';
+  });
+  const titleSize = Number(scale.title) || 52;
+  const subtitleSize = Number(scale.subtitle) || 26;
+  const intent = agent.context && agent.context.intent ? agent.context.intent : '';
+  const keyMessage = agent.context && agent.context.keyMessage ? agent.context.keyMessage : '';
+  const pageNoSide = layout.pageNumberSide === 'left' ? '左下'
+    : (layout.pageNumberSide === 'none' ? '本页无页码' : '右下');
+  return [
+    '【整稿美术方向】Dark Editorial：近黑画布上的编辑部排版。一页只讲一个判断；用超大字号承担观点，',
+    '用 1px 发丝线组织信息，只用一种强调色标记焦点。不要商务模板，不要卡片堆叠。',
+    '【本页版式意图】' + layout.layoutId + ' ' + layout.name + '｜' + layout.composition,
+    '这一页只讲一件事：' + (intent || keyMessage || '说明本页判断'),
+    '必须出现的单元 ≥' + (layout.minUnits || 3) + ' 个；每个单元 = 序号 + 不超过 10 字的判断句 + 至少 26 字的证据。',
+    '落位（px）：标题 ' + [layout.title.x, layout.title.y, layout.title.w, layout.title.h].join(',') +
+      '，用 ' + titleSize + 'px；引导句用 ' + subtitleSize + 'px；内容区从 y=' + (layout.body ? layout.body.y : layout.title.y + layout.title.h) + ' 起。',
+    '文字槽位：' + (textSlots.join('；') || '按版式锚点'),
+    '页码：' + pageNoSide + '。标题不超过 14 字；引导句不超过 24 字；不得出现无标签数字。',
+    '只决定「写什么」，坐标由版式定义给出；不要把正文放到标题区或出血区。'
+  ].join('\n');
+}
+
+/**
  * 排版 Agent：使用内容块和素材生成整页布局
  * @param {object} agent Agent 运行状态
  * @param {object} step 任务卡步骤
@@ -629,16 +664,18 @@ async function agentLayoutStep(agent, step, options) {
       '- 如果 content 为空，才根据需求分析生成最小内容。',
       '- 必须优先使用 assets.images 中的 src；没有素材就用颜色/渐变/形状，不要编造图片 URL。',
       '- assets.images 为空时禁止添加图片元素；用形状、线条或文字符号表达图标含义。',
-      '- 遵守设计规范：画布 1280×720、安全边距 64、12 列网格、typeScale、maxElements 18、decorationBudget 4。',
+      '- 遵守设计规范：画布 1280×720、安全边距 64、12 列网格、typeScale（96/72/52/26/19/14/11，数字 176）、maxElements 24。',
+      '- 字号只能取 96 / 72 / 52 / 26 / 19 / 14 / 11（数字可用 176）；不要引入 4px 装饰短条、阴影或渐变卡片。',
+      '- 每页至少 3 个内容单元；每个单元 = 序号 + 不超过 10 字的判断句 + 至少 26 字的证据。',
       '- 文字、形状、图片必须是编辑器原生元素，文字不要转成图片。',
       '- 只输出 JSON，不要 Markdown、解释或代码块。'
     ].concat(agent.theme ? [
       '',
-      '当前主题（JSON）：字号只能取 typeScale 中的 5 个值，颜色取自 palette；不要引入新字体。',
+      '当前主题（JSON）：字号只能取 8 档字阶，颜色取自 palette；不要引入新字体。',
       JSON.stringify(agent.theme),
-      agent.skeleton ? '本页骨架（JSON）：标题锚点、正文区、图区、页码区均已固定，元素不要越出安全边距。\n' + JSON.stringify(agent.skeleton) : '',
+      agent.skeleton ? '本页骨架（JSON）：标题锚点、槽位、页码区均已固定，元素不要越出安全边距。\n' + JSON.stringify(agent.skeleton) : '',
       agent.deckMemoryPrompt ? 'deck 记忆：\n' + agent.deckMemoryPrompt : ''
-    ] : []).filter(Boolean).join('\n'),
+    ] : []).concat(buildPageIntentPrompt(agent) ? ['', buildPageIntentPrompt(agent)] : []).filter(Boolean).join('\n'),
     user: [
       '用户需求：' + agent.promptText,
       '需求分析（JSON）：\n' + JSON.stringify(agent.intent, null, 2),
@@ -648,7 +685,7 @@ async function agentLayoutStep(agent, step, options) {
       '上游交接（最近）：\n' + JSON.stringify(recentHandoffs(agent, 8), null, 2),
       '当前页（JSON）：\n' + agent.contextText
     ].join('\n\n'),
-    maxTokens: opt.maxTokens || aiMaxOutput(),
+    maxTokens: opt.maxTokens || Math.max(aiMaxOutput(), 16000),
     temperature: 0.3,
     timeout: 90000,
     webSearch: true,
@@ -1127,6 +1164,9 @@ function createPageAgent(task, options) {
     role: source.role || 'content',
     title: source.title || '',
     keyMessage: source.keyMessage || '',
+    intent: source.intent || '',
+    layoutId: source.layoutId || (source.skeleton && source.skeleton.layoutId) || '',
+    minUnits: source.minUnits || 3,
     skeleton: source.skeleton || null,
     theme: theme
   };
