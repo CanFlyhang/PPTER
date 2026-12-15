@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PPTER 2.0 差异清单（送审稿）</title>
+<style>
+  :root {
+    --ink: #18181b;
+    --ink-2: #3f3f46;
+    --muted: #71717a;
+    --line: #e4e4e7;
+    --line-soft: #f1f1f3;
+    --bg: #fafafa;
+    --card: #ffffff;
+    --dark: #18181b;
+    --blue: #2f6bff;
+    --green: #0f766e;
+    --amber: #b45309;
+    --red: #b91c1c;
+    --violet: #6d28d9;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.75 "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 48px 28px 96px; }
+  .cover { padding: 40px 0 28px; border-bottom: 1px solid var(--line); }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700;
+  }
+  .kicker .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+  h1 { font-size: 38px; line-height: 1.25; margin: 14px 0 10px; letter-spacing: -.5px; }
+  .sub { font-size: 17px; color: var(--ink-2); margin: 0 0 22px; max-width: 820px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px 28px; font-size: 13px; color: var(--muted); }
+  .meta b { color: var(--ink-2); font-weight: 600; }
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; line-height: 1.7; white-space: nowrap;
+  }
+  .badge.p0 { background: #fee2e2; color: var(--red); }
+  .badge.p1 { background: #fef3c7; color: var(--amber); }
+  .badge.p2 { background: #ede9fe; color: var(--violet); }
+  .badge.new { background: #dcfce7; color: #15803d; }
+  .badge.chg { background: #dbeafe; color: #1d4ed8; }
+  .badge.keep { background: #f4f4f5; color: #52525b; }
+  .badge.no { background: #f4f4f5; color: #a1a1aa; }
+  .badge.w { background: #fff; color: var(--ink-2); border: 1px solid var(--line); }
+
+  h2 {
+    font-size: 25px; margin: 58px 0 6px; padding-top: 22px;
+    border-top: 1px solid var(--line); letter-spacing: -.3px;
+  }
+  h2 .num { color: var(--muted); font-weight: 500; margin-right: 10px; font-size: 20px; }
+  h3 { font-size: 18px; margin: 32px 0 10px; }
+  h4 { font-size: 15px; margin: 22px 0 8px; color: var(--ink-2); }
+  p { margin: 10px 0; }
+  .lead { color: var(--muted); margin: 4px 0 18px; }
+
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 20px;
+  }
+  .card h4 { margin-top: 0; }
+  .card .big { font-size: 24px; font-weight: 800; letter-spacing: -.5px; }
+  .card .small { font-size: 12.5px; color: var(--muted); }
+  .callout {
+    border: 1px solid #dbeafe; background: #f5f9ff;
+    border-radius: 12px; padding: 16px 18px; margin: 18px 0;
+  }
+  .callout.warn { border-color: #fde68a; background: #fffbeb; }
+  .callout.risk { border-color: #fecaca; background: #fef2f2; }
+  .callout strong { display: block; margin-bottom: 4px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0 8px; font-size: 13.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th {
+    background: #f4f4f5; font-size: 12.5px; color: var(--ink-2);
+    font-weight: 700; white-space: nowrap; position: sticky; top: 0; z-index: 2;
+  }
+  tbody tr:hover { background: #fcfcfd; }
+  td.id { font-family: Consolas, "Courier New", monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  td.now { color: var(--muted); }
+  td.val { color: var(--ink-2); }
+  .t-compact th, .t-compact td { padding: 8px 10px; }
+  .tag { display: inline-block; font-size: 12px; color: var(--muted); }
+  .w-S { color: var(--green); font-weight: 700; }
+  .w-M { color: var(--blue); font-weight: 700; }
+  .w-L { color: var(--amber); font-weight: 700; }
+  .w-XL { color: var(--red); font-weight: 700; }
+
+  ol, ul { margin: 10px 0; padding-left: 22px; }
+  li { margin: 6px 0; }
+  .toc {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 24px; margin: 18px 0 0; padding: 0; list-style: none;
+    font-size: 14px;
+  }
+  .toc li { margin: 0; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .toc a { color: var(--ink-2); text-decoration: none; }
+  .toc a:hover { color: var(--blue); }
+  code {
+    font-family: Consolas, "Courier New", monospace; font-size: 12.5px;
+    background: #f4f4f5; padding: 1px 5px; border-radius: 4px; color: #27272a;
+  }
+  .quote {
+    border-left: 3px solid var(--ink); padding: 4px 0 4px 16px;
+    margin: 18px 0; font-size: 17px; color: var(--ink-2); font-weight: 600;
+  }
+  .ft { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+  .statusbar {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
+    padding: 10px 0 10px; background: rgba(250,250,250,.94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted);
+  }
+  .statusbar b { color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+  @media (max-width: 900px) {
+    .g2, .g3, .g4, .toc { grid-template-columns: 1fr; }
+    h1 { font-size: 30px; }
+    .page { padding: 24px 16px 64px; }
+  }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #fff; font-size: 10.5px; }
+    .page { max-width: none; padding: 0; }
+    .statusbar { display: none; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 19px; margin-top: 26px; padding-top: 12px; }
+    h3 { font-size: 14px; margin: 16px 0 6px; }
+    .cover { padding: 0 0 12px; }
+    .sub { font-size: 12px; }
+    table { font-size: 10px; }
+    th, td { padding: 6px 8px; }
+    th { position: static; }
+    .lead { margin-bottom: 10px; }
+    h2 { break-after: avoid; }
+    h3 { break-after: avoid; }
+    table { break-inside: auto; }
+    tr { break-inside: avoid; }
+    .callout, .card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="statusbar">
+    <b>PPTER 2.0 差异清单</b>
+    <span>·</span><span>状态：待审批（未进入研发，未修改任何既有代码）</span>
+    <span style="margin-left:auto">v0.1 · 2026-12-15</span>
+  </div>
+
+  <header class="cover">
+    <span class="kicker"><span class="dot"></span>PRODUCT PROPOSAL · FOR APPROVAL</span>
+    <h1>PPTER 2.0 差异清单</h1>
+    <p class="sub">从「一句话生成一页」到「一句话交付一整套可继续编辑的演示文稿」。本文件只做范围与差异定义，不含实现，供审批后进入研发。</p>
+    <div class="meta">
+      <span><b>基准版本</b> PPTER 1.0.0（Public Beta）</span>
+      <span><b>目标版本</b> PPTER 2.0（范围待批）</span>
+      <span><b>文档性质</b> 送审稿 · 不含工期承诺</span>
+      <span><b>适用仓库</b> CanFlyhang/PPTER</span>
+    </div>
+  </header>
+
+  <div class="callout">
+    <strong>审批要看的三件事</strong>
+    <ol>
+      <li><b>2.0 的主题是否成立</b>：把「整套 deck」作为主目标，一致性（主题令牌）与可控性（变更预演、粒度回滚）作为两根支柱。</li>
+      <li><b>范围是否克制</b>：本版只做 <span class="badge p0">P0</span> 与部分 <span class="badge p1">P1</span>；CLI、协作、云端、动画等明确列为「不做」，其中 CLI 建议只做架构预埋。</li>
+      <li><b>十个开放问题</b>：第 10 节列出需要你拍板的决策，每条都给了建议选项与影响，未拍板项不进入研发。</li>
+    </ol>
+  </div>
+
+  <ul class="toc">
+    <li><a href="#s1">1. 1.0 现状盘点（能力与短板）</a></li>
+    <li><a href="#s2">2. 2.0 版本目标与目标用户</a></li>
+    <li><a href="#s3">3. 范围策略与关键取舍（含 CLI 判断）</a></li>
+    <li><a href="#s4">4. 差异对照表 · 功能</a></li>
+    <li><a href="#s5">5. 差异对照表 · 交互体验</a></li>
+    <li><a href="#s6">6. 差异对照表 · 视觉设计</a></li>
+    <li><a href="#s7">7. 差异对照表 · 技术架构与工程化</a></li>
+    <li><a href="#s8">8. 验收标准草案</a></li>
+    <li><a href="#s9">9. 版本切分与工作量汇总</a></li>
+    <li><a href="#s10">10. 需要拍板的开放问题</a></li>
+    <li><a href="#s11">11. 风险与依赖</a></li>
+    <li><a href="#s12">12. 附录：证据索引与术语</a></li>
+  </ul>
+
+<section id="s1">
+  <h2><span class="num">01</span>1.0 现状盘点：事实、能力与短板</h2>
+  <p class="lead">以下结论来自对本仓库的代码与文档通读，不是印象判断。每条都标了证据位置，便于研发核对。</p>
+
+  <h3>1.1 已具备的能力（可采信）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:16%">维度</th><th>1.0 事实</th><th style="width:26%">证据</th></tr></thead>
+    <tbody>
+      <tr><td>产品形态</td><td>纯前端、local-first：HTML + CSS + 原生 ES Module，无框架、无构建步骤、无后端；文档与配置全部在浏览器本地</td><td class="now">README、<code>docs/ARCHITECTURE.md</code></td></tr>
+      <tr><td>画布与元素</td><td>固定 1280×720（16:9）；元素只有 text / shape / image 三类，均为可编辑 DOM，不是整页截图</td><td class="now"><code>js/core/constants.js:9-11</code></td></tr>
+      <tr><td>编辑手感</td><td>拖拽、八向缩放、旋转、框选、Shift 多选、吸附与辅助线、方向键微调、双击就地改字、图片滤镜</td><td class="now"><code>js/render/interaction.js</code>、<code>text-edit.js</code>、<code>elements.js</code></td></tr>
+      <tr><td>样式资产</td><td>8 种字体、6 套渐变、12 个背景色、8 种形状；文本 12 项属性、形状 11 项、图片 8 项可调</td><td class="now"><code>constants.js:24-62</code>、<code>legacy-actions.js:25-32</code></td></tr>
+      <tr><td>页面管理</td><td>新建、复制、删除、上移/下移、切换；单页结构仅 <code>{id, background, elements}</code>，没有母版/版式/角色层</td><td class="now"><code>js/slides/slides.js</code></td></tr>
+      <tr><td>AI 编排</td><td>总控 Agent 动态调度，14 个工具、4 条工作流（整页设计 / 局部修改 / 美化 / 纯问答），单任务最多 22 个动作，按工具独立限次</td><td class="now"><code>docs/AGENT-CHAIN.md</code> §2、§6</td></tr>
+      <tr><td>质量门禁</td><td>编译前有语义评审、编译后代码校验、失败回方案修复；删除守卫按用户原文授权，无授权不覆盖已有页面</td><td class="now"><code>js/ai/tools.js</code>、<code>validate.js</code>、<code>repair.js</code></td></tr>
+      <tr><td>AI 作用域</td><td><b>仅当前页</b>：上下文由 <code>currentSlide()</code> 构建；意图枚举为 <code>full_page / local / restyle / none</code></td><td class="now"><code>legacy-actions.js:38</code>、<code>tools.js:158</code></td></tr>
+      <tr><td>动作协议</td><td>10 个编辑器操作：设背景/遮罩、加文本/形状/图片、改/移/缩放/删除/层级</td><td class="now"><code>legacy-actions.js:19-22</code></td></tr>
+      <tr><td>共享设计规范</td><td>单页硬编码契约：12 列、边距 64、字阶 64/40/24/16/12、≤18 元素、≤12 文本、装饰 ≤4、中性灰阶</td><td class="now"><code>js/ai/design.js:10-18</code></td></tr>
+      <tr><td>模型接入</td><td>OpenAI 兼容接口；内置 5 个预设（含本地指令模式）；仅 DeepSeek 官方 flash 支持联网工具；<b>不读图片像素</b></td><td class="now"><code>js/ai/chat.js:31-37</code>、README 已知限制</td></tr>
+      <tr><td>存储与历史</td><td>单一存档键 <code>ppter.deck.v1</code>；900ms 防抖自动保存；撤销为内存快照，上限 60 步，刷新即失效</td><td class="now"><code>constants.js:13,15,21</code>、<code>js/storage/io.js</code></td></tr>
+      <tr><td>导入导出</td><td>JSON 导入导出、当前页 PNG、全页 8K(7680×4320) 图片版 PPTX；PPTX 导入支持文本/形状/图片/连接线/简单组合</td><td class="now"><code>js/storage/pptx.js:1185-1214</code>、README</td></tr>
+      <tr><td>演示与设置</td><td>F5 全屏演示、点击/方向键翻页、Esc 退出；设置含吸附、自动保存、PNG 倍率、AI 应用前确认</td><td class="now"><code>js/present/present.js</code>、<code>work.html</code></td></tr>
+      <tr><td>工程现状</td><td>39 个模块 / 212 条依赖边 / 11 条历史循环依赖；有模块图校验、启动诊断、Puppeteer + Mock 的 Agent E2E</td><td class="now"><code>ARCHITECTURE.md</code> §6-7</td></tr>
+      <tr><td>不存在的部分</td><td>没有 CLI、没有账号与云同步、没有多人协作、没有动画/转场、没有图表表格、没有图层树、没有多文档库</td><td class="now">仓库结构与 README 核实</td></tr>
+    </tbody>
+  </table>
+
+  <h3>1.2 真实短板：从能力缺口推到用户代价</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:5%">#</th><th style="width:25%">短板</th><th>用户实际付出什么代价</th><th style="width:22%">2.0 是否处理</th></tr></thead>
+    <tbody>
+      <tr><td class="id">S1</td><td>AI 只能作用于当前页</td><td>做一套 15 页汇报要重复 15 次指令，每次都要重新描述风格；AI 的价值被锁在「单页美化」</td><td><span class="badge p0">P0 核心</span></td></tr>
+      <tr><td class="id">S2</td><td>没有全局设计系统</td><td>逐页生成导致字号、色彩、边距漂移，最后要手工统一；「像不像一套」全靠用户审美兜底</td><td><span class="badge p0">P0 核心</span></td></tr>
+      <tr><td class="id">S3</td><td>AI 改动一次性落地，缺少细粒度预览</td><td>用户不敢让 AI 碰已有内容；一次不满就整页重来，评审门禁只在系统内部，用户看不见</td><td><span class="badge p0">P0 核心</span></td></tr>
+      <tr><td class="id">S4</td><td>单存档槽 + localStorage 存 data URL 图片</td><td>一个浏览器只能存一份文稿；图片稍多就触发配额失败（只弹「可能空间不足」）；清站点数据等于全丢</td><td><span class="badge p0">P0</span></td></tr>
+      <tr><td class="id">S5</td><td>历史只在内存、最多 60 步、无命名</td><td>刷新后无法回滚；AI 大改与手工微调混在同一条撤销栈里，找不到「AI 改之前」那个点</td><td><span class="badge p0">P0/P1</span></td></tr>
+      <tr><td class="id">S6</td><td>PPTX 导出是 8K 图片版</td><td>交付后同事/评委无法二次编辑；进入真实工作流（模板复用、评审修改）时被打回</td><td><span class="badge p1">P1</span></td></tr>
+      <tr><td class="id">S7</td><td>没有图层树、没有大纲视图</td><td>页数一多就找不到元素；批量操作只能靠框选，复杂页面维护成本陡增</td><td><span class="badge p1">P1</span></td></tr>
+      <tr><td class="id">S8</td><td>没有一致性体检</td><td>字号越界、文本溢出、标题位置跳动只能靠肉眼发现，交付前返工</td><td><span class="badge p1">P1</span></td></tr>
+      <tr><td class="id">S9</td><td>11 条循环依赖、无 CI、无类型检查</td><td>改 AI 链容易连带回归；新贡献者上手靠口口相传</td><td><span class="badge p1">P1</span></td></tr>
+      <tr><td class="id">S10</td><td>没有 CLI / 无自动化入口</td><td>批量生成、脚本化流水线、CI 出稿等场景完全缺失</td><td><span class="badge p2">2.x 预埋</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>一句话结论</strong>
+    1.0 已经把「单页生成 + 可编辑 + 本地优先 + 质量门禁」这条链路做扎实了，缺的不是「更好看的单页」，而是<b>把单页能力组织成一套 deck 的中间层</b>——大纲、主题、页级任务、整稿级回滚与体检。2.0 应当补这一层，而不是重做画布。
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="num">02</span>2.0 版本目标与目标用户</h2>
+
+  <div class="quote">把一句话，变成一整套可继续编辑、且看起来像同一个人的作品。</div>
+
+  <h3>2.1 一句话定位与延续性</h3>
+  <p>1.0 的主张是「把一句话变成一整页可继续编辑的 PPT」。2.0 不改这个价值观，只把交付单位从<b>页</b>升级为<b>套</b>：</p>
+  <table class="t-compact">
+    <thead><tr><th style="width:14%">维度</th><th style="width:43%">1.0</th><th>2.0</th></tr></thead>
+    <tbody>
+      <tr><td>交付单位</td><td>一页</td><td>一套 deck（大纲 + 多页 + 主题 + 备注）</td></tr>
+      <tr><td>AI 角色</td><td>单页设计师</td><td>先做「演示策划」，再做「逐页设计」</td></tr>
+      <tr><td>一致性来源</td><td>每页提示词里重复描述</td><td>deck 级主题令牌，所有页共用同一份契约</td></tr>
+      <tr><td>用户控制点</td><td>生成前写指令、生成后改元素</td><td>增加「大纲确认」与「变更预演」两个前置控制点</td></tr>
+      <tr><td>可交付物</td><td>PNG / 图片版 PPTX / JSON</td><td>追加可编辑 PPTX，图片版保留为兼容导出</td></tr>
+      <tr><td>数据边界</td><td>浏览器本地，无后端</td><td>保持本地优先，明确「什么会发给模型」</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.2 三个版本目标（按优先级）</h3>
+  <div class="grid g3">
+    <div class="card">
+      <span class="badge p0">O1 · 必达</span>
+      <h4>整套能力</h4>
+      <p class="small">一句主题即可进入「大纲 → 逐页生成 → 整稿完成」，页数、角色、顺序可控，生成结果 100% 是原生可编辑元素。</p>
+      <p class="small"><b>判定</b>：不写第二句指令也能产出 ≥8 页成套页面。</p>
+    </div>
+    <div class="card">
+      <span class="badge p0">O2 · 必达</span>
+      <h4>一致性</h4>
+      <p class="small">主题令牌（色彩/字阶/间距/圆角/装饰风格）贯穿生成、美化、体检与导出，跨页不漂移。</p>
+      <p class="small"><b>判定</b>：同 deck 内生成页字号 100% 取自主题字阶，主色不超过 3 个。</p>
+    </div>
+    <div class="card">
+      <span class="badge p0">O3 · 必达</span>
+      <h4>可控与可交付</h4>
+      <p class="small">应用前看得见改了什么，应用后能按任务粒度回滚；导出的 PPTX 至少标题/正文/形状可继续编辑。</p>
+      <p class="small"><b>判定</b>：任何 AI 整稿操作都能一键回到生成前，且不丢手工修改。</p>
+    </div>
+  </div>
+
+  <h3>2.3 目标用户（沿用 1.0 场景，收窄而不是扩张）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:16%">层级</th><th style="width:26%">用户</th><th>真实场景与关键诉求</th><th style="width:24%">2.0 对应能力</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>核心</b></td>
+        <td>大学生 / 创赛与课程汇报<br><span class="tag">1.0 的主要来源场景</span></td>
+        <td>手里只有题目和零散资料，需要 10–20 页、结构完整、风格统一、能当场讲；预算为零，不愿注册账号</td>
+        <td>一句话出整套、大纲可改、内置主题、备注、图片版与可编辑版双导出</td>
+      </tr>
+      <tr>
+        <td><b>核心</b></td>
+        <td>独立开发者 / 小团队产品与运营</td>
+        <td>临时路演、周报、方案提报；没有设计资源，要求「不丢人」且能交给同事继续改</td>
+        <td>主题一致性、变更预演、可编辑 PPTX、多文档库</td>
+      </tr>
+      <tr>
+        <td><b>次要</b></td>
+        <td>教师 / 培训讲师</td>
+        <td>课件成体系、需要反复复用与微调；跨学期维护同一套模板</td>
+        <td>主题复用、大纲复用、deck 体检、版本快照</td>
+      </tr>
+      <tr>
+        <td><b>非目标</b></td>
+        <td>需要多人实时协作的企业团队；追求动画炫技的发布会团队</td>
+        <td>需要账号体系、权限、云同步、动画时间轴——与 local-first 和本期范围冲突</td>
+        <td>明确不做，见第 4–7 节「不做」分组</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>2.4 成功指标（草案，且必须承认测不到的部分）</h3>
+  <div class="callout risk">
+    <strong>诚实的约束：local-first 没有后端，就没有远程埋点。</strong>
+    1.0 不上报任何数据，2.0 默认也不应改变这一点。因此下列指标只能通过「本地统计面板 + 用户主动导出 + 访谈」验证；若要远程统计，必须先在第 10 节 Q4 拍板。
+  </div>
+  <table class="t-compact">
+    <thead><tr><th style="width:26%">指标</th><th style="width:20%">目标值（待验证）</th><th>口径与验证方式</th></tr></thead>
+    <tbody>
+      <tr><td>整套生成完成率</td><td>≥ 60%</td><td>发起「整套生成」并成功落地的会话 / 全部发起会话；本地统计面板计数</td></tr>
+      <tr><td>AI 改动采纳率</td><td>≥ 75%</td><td>Diff 被接受的应用次数 / 展示 Diff 的次数；本地计数</td></tr>
+      <tr><td>整稿回滚率</td><td>≤ 20%</td><td>生成后 10 分钟内触发整稿回滚的比例；过高说明大纲阶段没拦住问题</td></tr>
+      <tr><td>首次可用时长</td><td>≤ 10 分钟</td><td>从打开工作台到首次演示/导出的时长（本地时间戳差值）</td></tr>
+      <tr><td>一致性体检通过率</td><td>≥ 80% 页面无 P0 问题</td><td>体检引擎输出的页级问题分布</td></tr>
+    </tbody>
+  </table>
+  <p class="small">以上目标值为<b>假设</b>，需在灰度期用真实数据校准；本文不把任何数字当作已承诺的 KPI。</p>
+</section>
+
+<section id="s3">
+  <h2><span class="num">03</span>范围策略与关键取舍</h2>
+
+  <h3>3.1 三条主线，其余都让路</h3>
+  <div class="grid g3">
+    <div class="card">
+      <h4>Deck · 整套</h4>
+      <p class="small">把「页」升级为「套」：大纲、页角色、页级任务队列、整稿预算。<br><b>本版若不成立，2.0 不成立。</b></p>
+    </div>
+    <div class="card">
+      <h4>Consistency · 一致性</h4>
+      <p class="small">主题令牌 + 一致性体检。解决「逐页生成不像一套」这个最直观的失败体验。</p>
+    </div>
+    <div class="card">
+      <h4>Control · 可控</h4>
+      <p class="small">大纲确认、变更预演、粒度回滚。把 1.0 已有的内部评审门禁，第一次暴露给用户。</p>
+    </div>
+  </div>
+
+  <h3>3.2 优先级口径（本次统一）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:12%">级别</th><th style="width:30%">含义</th><th>处理方式</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge p0">P0</span></td><td>2.0 不交付就不能发版</td><td>进入 2.0 必做清单；任何削减需重新审批</td></tr>
+      <tr><td><span class="badge p1">P1</span></td><td>决定 2.0 是否「好用」</td><td>2.0 窗口内争取完成；资源冲突时可顺延到 2.1，但需在发版说明中明示</td></tr>
+      <tr><td><span class="badge p2">P2</span></td><td>锦上添花或为后续铺路</td><td>不进 2.0 主线，只做不阻塞的预埋</td></tr>
+    </tbody>
+  </table>
+  <p class="small">工作量级：<span class="w-S">S</span> 单模块小改（≤1 个文件族）、<span class="w-M">M</span> 跨 2–3 个模块、<span class="w-L">L</span> 新增子链路/数据层改造、<span class="w-XL">XL</span> 需要新架构层。工作量级用于比较规模与排序，<b>不是工期承诺</b>。</p>
+
+  <h3>3.3 CLI：本版不做，只做架构预埋（需你确认）</h3>
+  <div class="callout warn">
+    <strong>我的判断：2.0 不纳入 CLI，但为 CLI 留出接缝。</strong>
+  </div>
+  <table class="t-compact">
+    <thead><tr><th style="width:26%">判断依据</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>目标不正交</td><td>2.0 的核心矛盾是「单页 → 整套」与「可信可控」。CLI 解决的是「无人值守批量出稿」，它对 deck 核心层的依赖正好是 2.0 要新建的那一层；先做 CLI 会把未定型的数据结构冻结成对外接口。</td></tr>
+      <tr><td>形态冲突</td><td>1.0 的渲染与交互深度依赖 DOM（<code>render/dom.js</code>、<code>interaction.js</code>）；CLI 需要无浏览器的渲染与导出，等于第二套渲染链路。同期做会显著抬高回归面。</td></tr>
+      <tr><td>成本与风险</td><td>CLI 还要额外解决 Node 运行时分发、密钥管理、无头渲染依赖（如 node-canvas），与「零依赖、无构建」的现有约束正面冲突。</td></tr>
+      <tr><td>本版如何处理</td><td>把 deck schema、编译/校验、导出映射做成<b>不依赖 DOM 的纯函数模块</b>（见 A-11，P2）。这样 2.x 做 CLI 时可以复用同一套契约，而不是另起炉灶。</td></tr>
+    </tbody>
+  </table>
+  <p><b>需要你拍板</b>：是否接受「2.0 不做 CLI、只预埋」，见第 10 节 Q1。若要求 2.0 必须交付 CLI，则需要从本清单中砍掉 P1 中的可编辑导出或多文档库，并重新评估范围。</p>
+
+  <h3>3.4 范围红线（不因创意而突破）</h3>
+  <ol>
+    <li><b>不引入后端</b>：不新增服务端、不代管密钥、不做云端存储；所有数据仍只存在用户浏览器。</li>
+    <li><b>不引入构建步骤</b>：继续保持「clone 后 <code>node tools/serve.js</code> 即可跑」，不引入打包器作为运行前置。</li>
+    <li><b>不破坏既有数据</b>：1.0 的 JSON 与本地存档必须可自动迁移打开，迁移前留备份。</li>
+    <li><b>不牺牲可编辑性</b>：任何「更好看」的方案都不得把页面降级为整页图片。</li>
+    <li><b>不做无验收标准的功能</b>：禁止「更美观」「更智能」这类无法判定的描述进入验收。</li>
+  </ol>
+</section>
+
+<section id="s4">
+  <h2><span class="num">04</span>差异对照表 · 功能</h2>
+  <p class="lead">每条按「1.0 现状 → 2.0 变化 → 对用户的价值」书写。ID 供评审时逐条批注与后续需求单引用。</p>
+  <p class="small">阅读约定：<b>保留</b>类的「保留理由」即对用户的价值（稳定性、零迁移成本、手感资产）；<b>不做</b>类的「为什么不做」对应的用户价值是「预期管理、不交付半成品、不让范围膨胀稀释主线」。下文第 5–7 节同此约定。</p>
+
+  <h3>4.1 新增（1.0 完全没有的能力）</h3>
+  <table>
+    <thead><tr><th style="width:6%">ID</th><th style="width:15%">能力</th><th style="width:22%">1.0 现状</th><th style="width:27%">2.0 变化</th><th>对用户的价值</th><th style="width:7%">优先级</th><th style="width:6%">工作量</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">F-01</td><td><b>整套 Deck 生成</b></td>
+        <td class="now">只能对当前页说「做一页」，做第 2 页要重新描述一次，页与页之间互不知情</td>
+        <td>新增 deck 级任务：一句主题 → 生成页面清单（角色/标题/核心论点）→ 逐页调用现有专家链 → 汇总为一套。支持 6–30 页，生成中可中断、可逐页查看</td>
+        <td class="val">从「做一页」变成「交一套」，把最容易放弃的重复劳动一次性省掉</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-XL">XL</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-02</td><td><b>大纲编辑器</b></td>
+        <td class="now">无大纲概念，AI 直接产出单页元素；用户只能看到最终结果</td>
+        <td>生成前先出卡片式大纲（封面/目录/章节/内容/数据/结尾），可改标题、改要点、调顺序、增删页、切换页角色；确认后才逐页生成</td>
+        <td class="val">在花掉 token 和时间之前就能纠偏；结构由用户掌控，AI 负责填充</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-03</td><td><b>页角色与版式骨架</b></td>
+        <td class="now">每页都是空白画布自由排版，第 1 页和第 9 页的标题位置毫无关系</td>
+        <td>定义 6 类页角色，每类内置 2–3 套骨架（标题锚点、网格区域、留白规则），生成时先选骨架再填内容</td>
+        <td class="val">多页之间天然对齐，减少「每页都要重新摆一遍」的返工</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-04</td><td><b>主题令牌</b></td>
+        <td class="now">设计规范是代码里的常量（中性灰阶、5 级字阶），所有 deck 共用一份，改不了</td>
+        <td>每套 deck 持有 <code>theme</code>：主/辅色、背景策略、5 级字阶、行高、圆角、装饰风格、图片处理偏好；生成/美化/体检/导出全部读取它</td>
+        <td class="val">一套 deck 有自己的视觉身份；换主题一次生效，而不是逐页手改</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-05</td><td><b>变更预演 Diff</b></td>
+        <td class="now">评审与校验在系统内部完成，用户只看到「已应用」；撤回要靠全局撤销</td>
+        <td>应用前展示结构化差异：哪些页新增/删除、哪些元素改了哪些字段，配页级前后缩略图；可整稿接受、按页接受或拒绝</td>
+        <td class="val">AI 从「黑盒执行」变成「可审阅的改动」，用户敢让它碰已有内容</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-06</td><td><b>整稿一致性体检</b></td>
+        <td class="now">只有生成时的设计提醒（元素数、边距），且是 warning，不跨页、不给修</td>
+        <td>纯本地规则引擎扫描全 deck：字号越界、颜色过多、标题位置漂移、文本溢出、图片比例失真、留白失衡；输出问题清单并支持一键修复（可撤销）</td>
+        <td class="val">交付前不再靠肉眼逐页找毛病，把「像不像一套」变成可检查项</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-07</td><td><b>多文档库</b></td>
+        <td class="now">只有 <code>ppter.deck.v1</code> 一个槽位，新建即覆盖上一份；没有列表、没有缩略图</td>
+        <td>本地库：多份 deck、缩略图、重命名、复制、删除、按标题搜索、最近打开；存储迁到 IndexedDB，容量与图片上限显著提升</td>
+        <td class="val">终于能同时维护「课程汇报」和「路演」两套稿，不再互相覆盖</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-08</td><td><b>可编辑 PPTX 导出</b></td>
+        <td class="now">全部页渲染成 8K JPEG 再嵌入 PPTX，文字不可编辑，只适合放映与归档</td>
+        <td>文本 → 原生文本框（字体/字号/颜色/对齐/行距映射），形状 → 原生 autoShape，图片 → 原生图片；无法映射的（渐变遮罩、滤镜、复杂旋转）回退为图片并在报告中列出数量</td>
+        <td class="val">交付物能进真实协作流程，同事和评委可以直接改字，而不是拿着图片发愁</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-09</td><td><b>命名版本快照</b></td>
+        <td class="now">撤销栈只有 60 步且只在内存，刷新即清零；分不清哪一步是 AI 做的</td>
+        <td>把每次 AI 任务/手动保存记为带名称与时间的本地快照（如「生成初稿」「改完配色」），可预览、可对比、可恢复到任意快照</td>
+        <td class="val">敢做大改；出问题能精确退回「改坏之前」，而不是一路 Ctrl+Z 回滚</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-10</td><td><b>图层面板</b></td>
+        <td class="now">只能画布点选或右键调层级；元素一重叠就选不中</td>
+        <td>左侧新增图层树：按 z 序列出元素、可命名、锁定、隐藏、拖拽调序、多选联动</td>
+        <td class="val">复杂页面可维护；改第 12 页的某个角标不用再「点半天点不中」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-11</td><td><b>选区快捷 AI 动作</b></td>
+        <td class="now">所有 AI 操作都要在右侧输入框手写指令</td>
+        <td>选中元素后浮出 2–3 个上下文建议（如「放大标题」「统一这页配色」「与左图对齐」），点一下即执行，仍走评审与 Diff</td>
+        <td class="val">降低表达成本，新手不必先学会「怎么描述设计」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-12</td><td><b>演讲备注</b></td>
+        <td class="now">演示只有画面翻页，没有备注、没有计时、不预览下一页</td>
+        <td>每页可写备注（随 deck 保存），演示态提供备注区、计时器与下一页预览</td>
+        <td class="val">从「能放」到「能讲」，覆盖真实汇报场景</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-13</td><td><b>本地素材库</b></td>
+        <td class="now">上传的图片只进入当前 deck，重复图片重复占空间，无法跨页复用</td>
+        <td>本地素材池：最近使用、按内容哈希去重、跨 deck 引用；素材仍只存本地</td>
+        <td class="val">省空间、省重复上传，图片配额风险下降</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-14</td><td><b>命令面板</b></td>
+        <td class="now">操作散落在工具栏、右键菜单与快捷键里，新用户靠摸索</td>
+        <td><code>Ctrl/Cmd + K</code> 唤出统一面板：跳页、执行操作、触发 AI 指令，支持拼音首字母搜索</td>
+        <td class="val">高频用户提速，新用户有唯一入口</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-S">S</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-15</td><td><b>本地使用统计</b></td>
+        <td class="now">设置页只有幻灯片数/元素数/图片数等静态用量</td>
+        <td>本地统计面板：生成成功率、Diff 采纳率、回滚率、平均页数；可导出 JSON 供用户主动反馈</td>
+        <td class="val">在没有后端的前提下，让团队仍能基于真实数据迭代</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-S">S</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>4.2 改变（能力仍在，但语义或边界变了）</h3>
+  <table>
+    <thead><tr><th style="width:6%">ID</th><th style="width:15%">能力</th><th style="width:22%">1.0 现状</th><th style="width:27%">2.0 变化</th><th>对用户的价值</th><th style="width:7%">优先级</th><th style="width:6%">工作量</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">F-16</td><td><b>AI 作用域</b></td>
+        <td class="now">隐式固定为「当前页」，用户无从选择，也无法对多页做同一件事</td>
+        <td>三级作用域：本页 / 选中 N 页 / 整稿；作用域进入意图分析与评审，越界动作被拦截</td>
+        <td class="val">同一句指令的适用范围可预期，误伤面积可控</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-17</td><td>意图枚举</td>
+        <td class="now"><code>task=design|modify|qa|beautify</code>，<code>scope=full_page|local|restyle|none</code></td>
+        <td>增加 deck 级任务（<code>plan_deck</code>、<code>gen_deck</code>、<code>restyle_deck</code>、<code>audit_deck</code>）与页集合作用域；保留原枚举的语义</td>
+        <td class="val">用户说「做一套」「统一全稿」不再被强行理解成单页操作</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-18</td><td>生成预算</td>
+        <td class="now">单页上限：18 元素 / 12 文本 / 4 装饰 / 单次 22 动作</td>
+        <td>增加 deck 级预算：页数上限、每页元素与文本上限、整稿总动作与 token 预算、单页失败重试次数；超预算时降级而不是中途崩</td>
+        <td class="val">长任务不会因为某一页超限而整体失败</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-19</td><td>记忆</td>
+        <td class="now">对话记忆 40 条 + 当前页修改记忆 30 条</td>
+        <td>增加 deck 级记忆：主题决策、大纲结论、术语表、已否决的方案；整稿任务共享，单页任务仍只用页级记忆</td>
+        <td class="val">第 9 页不会突然换一种称呼或风格</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-20</td><td>校验范围</td>
+        <td class="now">只校验单页设计规范（元素数、边距、装饰），且仅 warning</td>
+        <td>增加跨页校验：页角色是否符合骨架、标题锚点是否一致、页码与章节是否连贯；P0 级问题阻断应用</td>
+        <td class="val">「一套」在系统层面被检查，而不只是肉眼感觉</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-21</td><td>存储</td>
+        <td class="now">单一 <code>localStorage</code> 键 + 同步写入；失败仅 toast「可能空间不足」</td>
+        <td>IndexedDB 多文档仓储 + 旧数据自动迁移 + 可用空间预检 + 失败可恢复；localStorage 仅作降级</td>
+        <td class="val">作品能长期留存，敢往稿里放图</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-22</td><td>历史与撤销</td>
+        <td class="now">内存快照 ≤60 步，整页粒度，刷新清零</td>
+        <td>持久化快照 + 任务分组 + 页级定位；整稿任务作为单个可回滚单元</td>
+        <td class="val">改坏了能精准退，而不是整稿重来</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-23</td><td>导出默认</td>
+        <td class="now">PPTX = 全页 8K 图片，不可编辑；PNG 仅当前页</td>
+        <td>默认「可编辑优先」，图片版保留为「高清归档」选项；导出前提示保真边界与回退数量</td>
+        <td class="val">交付物与用户真实用途对齐，减少导出后再返工</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-24</td><td>演示</td>
+        <td class="now">全屏翻页 + 页码，无备注、无计时、无下一页</td>
+        <td>备注、计时、下一页预览、按范围放映（P2 完整交付）</td>
+        <td class="val">从「放得出来」到「讲得下来」</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">F-25</td><td>新手引导</td>
+        <td class="now">一次性高亮式教程，只教「按钮在哪」</td>
+        <td>改为任务式引导：第一次生成时引导走完「场景 → 大纲 → 生成 → 导出」，可随时跳过</td>
+        <td class="val">新用户第一次就能拿到一套成品，而不是先学编辑器</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-S">S</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>4.3 保留（明确不动的资产）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:20%">能力</th><th style="width:30%">1.0 现状 = 2.0 状态</th><th>保留理由</th></tr></thead>
+    <tbody>
+      <tr><td class="id">F-26</td><td>四条工作流</td><td class="now">整页设计 / 局部修改 / 美化 / 纯问答，由总控动态调度</td><td>这套调度已经验证可用；2.0 在其上增加 deck 任务，而不是替换</td></tr>
+      <tr><td class="id">F-27</td><td>评审门禁与修复</td><td class="now">语义评审 + 代码校验 + 方案修复 + 删除守卫</td><td>是 1.0 最可信的部分；2.0 只是把结果通过 Diff 暴露给用户</td></tr>
+      <tr><td class="id">F-28</td><td>原生可编辑元素</td><td class="now">text / shape / image 全部可拖拽、改字、调样式</td><td>产品立身之本，任何新能力不得降级为整页图片</td></tr>
+      <tr><td class="id">F-29</td><td>JSON 作为源数据</td><td class="now">导入导出为纯 JSON，可读可 diff</td><td>local-first 与可迁移性的基础，也方便测试与排障</td></tr>
+      <tr><td class="id">F-30</td><td>内置指令模式</td><td class="now">不配置 Key 也能执行结构化编辑指令</td><td>降低首次体验门槛，保留离线/无 Key 场景</td></tr>
+      <tr><td class="id">F-31</td><td>PPTX 基础导入</td><td class="now">文本 / 自动形状 / 图片 / 连接线 / 简单组合</td><td>承接存量 PPT 是高频入口；2.0 不扩大导入范围以免拖慢主线</td></tr>
+      <tr><td class="id">F-32</td><td>记忆与任务卡</td><td class="now">对话记忆、修改记忆、实时思考流、决策/产物展开</td><td>可解释性是 AI 产品的信任来源，继续保留并扩展到 deck 任务</td></tr>
+      <tr><td class="id">F-33</td><td>8K 图片版 PPTX</td><td class="now">全页 7680×4320 渲染后打包</td><td>作为高清归档通道保留，与可编辑导出并存</td></tr>
+      <tr><td class="id">F-34</td><td>演示与编辑基础设施</td><td class="now">全屏演示、快捷键、右键菜单、设置页、自动保存</td><td>已形成使用习惯，改动只做增量</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.4 不做（本版明确排除，避免范围膨胀）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:20%">不做项</th><th style="width:22%">1.0 现状</th><th>为什么 2.0 不做 / 去向</th></tr></thead>
+    <tbody>
+      <tr><td class="id">F-35</td><td><b>CLI</b></td><td class="now">不存在</td><td>与 2.0 主线正交，且会冻结未定型的数据结构；本版只做 A-11 架构预埋，2.x 单独规划（见 §3.3、Q1）</td></tr>
+      <tr><td class="id">F-36</td><td>实时多人协作</td><td class="now">不存在</td><td>需后端、身份与冲突合并，违反零后端红线；不在 2.x 近期范围</td></tr>
+      <tr><td class="id">F-37</td><td>账号 / 云同步 / 服务端密钥</td><td class="now">不存在，密钥只在本地</td><td>local-first 是产品承诺；引入账号会改变隐私叙事与合规成本</td></tr>
+      <tr><td class="id">F-38</td><td>动画与转场</td><td class="now">不存在</td><td>PPTX 动画模型复杂，纯前端实现成本高；本期用页节奏解决讲述问题</td></tr>
+      <tr><td class="id">F-39</td><td>图表 / 表格 / SmartArt 编辑</td><td class="now">不存在，导入时跳过</td><td>需要独立的数据模型与编辑器，属于 3.0 级别能力</td></tr>
+      <tr><td class="id">F-40</td><td>生成式改图 / 抠图 / 文生图</td><td class="now">不支持，AI 不读图片像素</td><td>需图像模型与成本模型；与「可编辑」主线关系弱</td></tr>
+      <tr><td class="id">F-41</td><td>复杂 PPTX 对象级还原</td><td class="now">基础还原，跳过复杂对象并提示数量</td><td>收益集中在少数复杂稿；本期优先保证「我们自己产出的 PPTX」可编辑</td></tr>
+      <tr><td class="id">F-42</td><td>移动端完整编辑器</td><td class="now">桌面端为主，窄屏体验未优化</td><td>触屏精确操作需重做交互层；仅保证演示自适应</td></tr>
+      <tr><td class="id">F-43</td><td>插件市场 / 脚本 API</td><td class="now">不存在</td><td>需要稳定的对外契约与安全模型；等 deck schema 稳定后再谈</td></tr>
+      <tr><td class="id">F-44</td><td>多语言界面（i18n）</td><td class="now">中文界面</td><td>当前用户与评审场景均为中文；翻译会牵动所有提示词与验收文案</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s5">
+  <h2><span class="num">05</span>差异对照表 · 交互体验</h2>
+  <p class="lead">2.0 不重做工作台布局。改动集中在「进入 AI 之前的三个控制点」和「多页之后的导航方式」，尽量复用现有交互语言。</p>
+
+  <h3>5.1 新增</h3>
+  <table>
+    <thead><tr><th style="width:6%">ID</th><th style="width:15%">交互</th><th style="width:22%">1.0 现状</th><th style="width:27%">2.0 变化</th><th>对用户的价值</th><th style="width:7%">优先级</th><th style="width:6%">工作量</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">X-01</td><td><b>Deck / Page 双视图</b></td>
+        <td class="now">只有单页画布 + 左侧缩略图竖列；没有整套视角</td>
+        <td>顶部切换「整套 / 单页」：整套视图为缩略图网格，显示页角色、标题、体检状态，可框选多页批量操作；单页视图保持现有工作台</td>
+        <td class="val">先看整体节奏，再进单页打磨；页数多时不再来回滚缩略图</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-02</td><td><b>大纲卡片流</b></td>
+        <td class="now">没有任何中间态，指令发出去就是最终页面</td>
+        <td>右侧面板切为大纲模式：卡片可拖拽排序、内联编辑标题与要点、切换页角色、标注「重点页/可删页」；底部一键「开始生成」</td>
+        <td class="val">像改文档一样改结构，比反复写提示词更直觉</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-03</td><td><b>逐页生成进度</b></td>
+        <td class="now">任务卡按 Agent 步骤滚动（需求分析→文本→素材→排版→评审…），用户不知道「还剩几页」</td>
+        <td>整稿任务改为「页级进度」：第 N/M 页、当前页阶段、已完成页可立即点开预览；支持暂停与继续</td>
+        <td class="val">长任务可预期、可中断，不必盯着思考流猜进度</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-04</td><td><b>审阅条（Diff 操作）</b></td>
+        <td class="now">AI 结果直接落地，只能整页撤销</td>
+        <td>画布下方浮出审阅条：「新增 4 页 · 修改 2 页 · 删除 0 页」，可左右翻看前后对比，支持整稿/按页接受或拒绝</td>
+        <td class="val">把「敢不敢用」变成「看一眼再决定」，显著降低心理门槛</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-05</td><td><b>按任务撤销</b></td>
+        <td class="now">Ctrl+Z 与按钮撤销混在一条 60 步栈里，刷新即失效</td>
+        <td>历史面板按「任务」分组：生成初稿 / 统一配色 / 手改标题；可一键回到某次任务之前，也可单步撤销</td>
+        <td class="val">从「盲目回退」变成「精确回退」，减少重复劳动</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-06</td><td><b>图层面板</b></td>
+        <td class="now">无图层概念，层级只能右键逐个调整</td>
+        <td>左侧抽屉式图层树，与画布选中双向联动；锁/隐/命名/拖拽排序</td>
+        <td class="val">复杂页面编辑从「碰运气点选」变为「按名字定位」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-07</td><td><b>多文档库首页</b></td>
+        <td class="now">打开即进入唯一那份 deck；「新建」直接覆盖</td>
+        <td>新增本地库视图：最近文稿、缩略图、标题搜索、复制/重命名/删除、从 JSON 新建</td>
+        <td class="val">像文件管理器一样管理作品，不必再靠导出 JSON 手工备份</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-08</td><td><b>选区浮动 AI 条</b></td>
+        <td class="now">AI 入口固定在右下角面板，选中元素后仍需手打指令</td>
+        <td>选中元素时在选区旁浮出 2–3 个建议动作与「更多」，点击即进入 Diff 流程；可关闭</td>
+        <td class="val">把 AI 带到注意力所在处，少一次「描述—等待—失望」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-S">S</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-09</td><td><b>命令面板</b></td>
+        <td class="now">快捷键分散，功能入口在工具栏/右键/属性条三处</td>
+        <td><code>Ctrl/Cmd + K</code> 统一检索跳页、元素、操作与 AI 指令</td>
+        <td class="val">熟练用户减少鼠标行程；新用户有可搜索的功能地图</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-S">S</span></td>
+      </tr>
+      <tr>
+        <td class="id">X-10</td><td><b>deck 起步向导</b></td>
+        <td class="now">首次进入有新手引导（高亮教程），但不引导「要做一套什么」</td>
+        <td>首次新建时用 3 步轻量表单收集：场景（课程/路演/培训）、页数区间、风格偏好，直接生成大纲；可跳过</td>
+        <td class="val">把空白页焦虑转成一次选择，首次成功率更高</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-S">S</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>5.2 改变</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:15%">交互</th><th style="width:24%">1.0 现状 → 2.0 变化</th><th>对用户的价值</th><th style="width:7%">优先级</th><th style="width:6%">工作量</th></tr></thead>
+    <tbody>
+      <tr><td class="id">X-11</td><td>AI 作用域</td><td class="now">默认且只能改当前页 → 输入框上方新增作用域切换：本页 / 选中 N 页 / 整稿；作用域在发送前始终可见</td><td class="val">避免「我以为它只改这页」的误伤；整稿操作前有明确预期</td><td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td></tr>
+      <tr><td class="id">X-12</td><td>任务卡信息层级</td><td class="now">单页线性步骤 + 思考流 → 整稿任务按页分组可折叠，单页任务保持原样</td><td class="val">长任务不再是几百行滚动，定位失败页更快</td><td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td></tr>
+      <tr><td class="id">X-13</td><td>状态栏</td><td class="now">元素数/保存状态/缩放 → 增加「一致性：3 个提醒」入口，点击打开体检面板</td><td class="val">问题可发现，不必等到导出才发现不齐</td><td><span class="badge p1">P1</span></td><td><span class="w-S">S</span></td></tr>
+      <tr><td class="id">X-14</td><td>演示入口</td><td class="now">固定从当前页开始 → 可选「从首页 / 当前页 / 选中页范围」，并记住上次选择</td><td class="val">评审时按章节放映，不用手动翻回去</td><td><span class="badge p2">P2</span></td><td><span class="w-S">S</span></td></tr>
+      <tr><td class="id">X-15</td><td>保存反馈</td><td class="now">状态栏显示「已保存 HH:MM」 → 增加「本地 · 仅此浏览器」提示与导出入口，避免误以为已上云</td><td class="val">降低「换电脑打开发现没了」的预期落差</td><td><span class="badge p1">P1</span></td><td><span class="w-S">S</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.3 保留（明确不改，避免无谓回归）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:20%">交互</th><th>保留理由</th></tr></thead>
+    <tbody>
+      <tr><td class="id">X-16</td><td>双击就地改字、拖拽/缩放/旋转、框选与 Shift 多选、吸附与辅助线</td><td>这是 1.0 的手感资产，2.0 只在其上叠加能力，不替换交互范式</td></tr>
+      <tr><td class="id">X-17</td><td>右侧 AI 对话面板（含附件、模型选择、任务卡、思考流）</td><td>用户已形成「右边说话、左边看结果」的心智模型，继续沿用</td></tr>
+      <tr><td class="id">X-18</td><td>顶部工具栏 + 属性条 + 左侧缩略图的整体布局</td><td>重构布局成本高、收益低；2.0 用「视图切换」扩展而非推倒</td></tr>
+      <tr><td class="id">X-19</td><td>快捷键体系（Ctrl+Z/Y/S/D/A、Delete、方向键、T、F5）</td><td>已有用户习惯，新增快捷键只做增量（Ctrl+K）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.4 不做</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:20%">不做项</th><th>为什么不做 / 边界说明</th></tr></thead>
+    <tbody>
+      <tr><td class="id">X-20</td><td>移动端完整编辑</td><td>画布依赖精确指针操作，触屏重构成本高于本期收益；仅保证演示页在窄屏可自适应</td></tr>
+      <tr><td class="id">X-21</td><td>语音输入 / 手势操作</td><td>无法验收，且与本版「可控」主题无关</td></tr>
+      <tr><td class="id">X-22</td><td>多人协同光标与评论</td><td>需要后端与身份体系，违反范围红线</td></tr>
+      <tr><td class="id">X-23</td><td>画布无限扩展 / 自由画板</td><td>PPT 的交付形态是固定 16:9，扩展画布会破坏导出与演示</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s6">
+  <h2><span class="num">06</span>差异对照表 · 视觉设计</h2>
+  <p class="lead">注意区分两层「视觉」：<b>编辑器界面</b>与<b>生成的 deck 本身</b>。2.0 的重点在后者；前者只做必要增量，不换设计语言。</p>
+
+  <h3>6.1 新增</h3>
+  <table>
+    <thead><tr><th style="width:6%">ID</th><th style="width:16%">能力</th><th style="width:22%">1.0 现状</th><th style="width:27%">2.0 变化</th><th>对用户的价值</th><th style="width:7%">优先级</th><th style="width:6%">工作量</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">V-01</td><td><b>主题令牌体系</b></td>
+        <td class="now">颜色/字阶/间距是 <code>design.js</code> 里的硬编码常量，只服务生成校验，用户不可见也不可改</td>
+        <td>主题成为 deck 的一等数据：调色板（主/辅/中性各 1 组）、字阶（5 级可调）、行高、圆角、描边、装饰密度、图片调性；可视化编辑并实时预览整稿</td>
+        <td class="val">用户第一次能「定义这套稿长什么样」，而不是碰运气重生成</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">V-02</td><td><b>内置主题包</b></td>
+        <td class="now">没有主题概念，只有 6 套背景渐变与灰阶色板</td>
+        <td>随版本内置 8 套主题（学术严谨 / 科技深色 / 极简白 / 商务蓝 / 活力橙 / 人文衬线 / 数据密集 / 发布会大字），每套含字体配对与装饰规则</td>
+        <td class="val">不懂配色也能一键得到「不丢人」的整体风格</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">V-03</td><td><b>页角色视觉模板</b></td>
+        <td class="now">封面/内容/结尾仅出现在示例 deck 里，是手写坐标，不是可复用模板</td>
+        <td>6 类页角色 × 2–3 套骨架，定义标题锚点、正文区、图区、页码区与留白；生成时按角色取骨架，保证跨页对齐</td>
+        <td class="val">多页之间的标题、页码、边距自动对齐，整稿看起来更「整」</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">V-04</td><td><b>一致性可视化</b></td>
+        <td class="now">没有跨页视图，字号/颜色是否统一只能靠记忆</td>
+        <td>体检面板用色板条与字号标尺展示全 deck 实际取值，越界项高亮；点击可跳到对应页与元素</td>
+        <td class="val">把「感觉不齐」变成「看见哪里不齐」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">V-05</td><td><b>问题高亮</b></td>
+        <td class="now">文本溢出、元素越界在画布上没有提示</td>
+        <td>画布上以细描边标出溢出文本、越界元素、低对比文字；hover 给出修复建议</td>
+        <td class="val">问题在编辑时就暴露，而不是在投影仪上</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">V-06</td><td><b>整稿美化</b></td>
+        <td class="now">美化模式只作用于当前页，逐页执行会得到 15 种「精修方向」</td>
+        <td>整稿保留式美化：以主题为基准统一字阶、间距、色彩与装饰，仍禁止删除/改文案/整页重建；先 Diff 再应用</td>
+        <td class="val">一套稿的「精致」是统一的，而不是每页各精致各的</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">V-07</td><td><b>真实截图视觉审计</b></td>
+        <td class="now">视觉审计读结构化元素（色板/字号/对齐/密度），不读像素；README 已把它列为后续方向</td>
+        <td>把页面本地渲染为 PNG，交给支持视觉的模型做审美评审（构图、层级、对比、留白），返回问题与建议；<b>默认关闭</b>，开启时明确提示「截图将发送给你配置的模型服务」</td>
+        <td class="val">审美判断从「规则近似」升级为「真的看了一眼」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">V-08</td><td><b>整套节奏视图</b></td>
+        <td class="now">只有左侧窄缩略图</td>
+        <td>Deck 视图用网格展示全稿，按「信息密度/图文比例」给出节奏提示（如连续 4 页纯文字）</td>
+        <td class="val">讲的时候有起伏，而不是 20 页同一种节奏</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-S">S</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>6.2 改变</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:16%">项目</th><th style="width:26%">1.0 现状 → 2.0 变化</th><th>对用户的价值</th><th style="width:7%">优先级</th><th style="width:6%">工作量</th></tr></thead>
+    <tbody>
+      <tr><td class="id">V-09</td><td>设计规范来源</td><td class="now">代码常量（对所有 deck 生效）→ deck 主题优先、常量作为默认回退，校验读同一份主题</td><td class="val">生成与校验不再各说各话，减少「校验通过但看着不齐」</td><td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td></tr>
+      <tr><td class="id">V-10</td><td>配色策略</td><td class="now">仅中性灰阶，强调色靠用户手填 → 主题提供主/辅/语义色与自动对比度校验（WCAG AA）</td><td class="val">深色背景上的浅灰字、浅色背景上的白字这类硬伤会被拦住</td><td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td></tr>
+      <tr><td class="id">V-11</td><td>图片处理</td><td class="now">每张图单独调滤镜 → 主题可定义统一调性（如全部降饱和/统一圆角/统一蒙版），仍支持单图覆盖</td><td class="val">配图风格统一，不用逐张调参数</td><td><span class="badge p1">P1</span></td><td><span class="w-S">S</span></td></tr>
+      <tr><td class="id">V-12</td><td>工作台视觉密度</td><td class="now">单页工作台，属性条 + 画布 + AI 面板 → 增加 Deck 视图时不改变现有色彩与字体，仅增加视图容器</td><td class="val">老用户零学习成本，新视图不割裂</td><td><span class="badge p1">P1</span></td><td><span class="w-S">S</span></td></tr>
+      <tr><td class="id">V-13</td><td>导出保真</td><td class="now">全部页 8K 位图，放大锐利但不可编辑 → 原生对象 + 位图回退，双通道导出</td><td class="val">归档仍高清，协作可编辑，按场景选</td><td><span class="badge p1">P1</span></td><td><span class="w-L">L</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>6.3 保留</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:22%">项目</th><th>保留理由</th></tr></thead>
+    <tbody>
+      <tr><td class="id">V-14</td><td>现有编辑器视觉语言（中性灰阶、圆角面板、细边框、蓝色主按钮）</td><td>1.0 的界面已统一且克制，换语言只会制造迁移成本</td></tr>
+      <tr><td class="id">V-15</td><td>画布 16:9、安全边距 64、12 列网格</td><td>与 PPTX 宽屏一致，是导出保真的基础</td></tr>
+      <tr><td class="id">V-16</td><td>演示全屏渲染方式（缩放 1280×720 画布）</td><td>与编辑态同源，避免「编辑所见 ≠ 演示所得」</td></tr>
+      <tr><td class="id">V-17</td><td>8K 图片版 PPTX 导出</td><td>作为兼容与归档通道保留，不作为默认</td></tr>
+    </tbody>
+  </table>
+
+  <h3>6.4 不做</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:22%">不做项</th><th>边界说明</th></tr></thead>
+    <tbody>
+      <tr><td class="id">V-18</td><td>编辑器换肤 / 主题商店界面</td><td>与 deck 主题无关，纯装饰性投入；2.0 只做 deck 主题</td></tr>
+      <tr><td class="id">V-19</td><td>3D、光泽、艺术字、粒子特效</td><td>无法在 PPTX 中原生还原，且违背「克制」的产品气质</td></tr>
+      <tr><td class="id">V-20</td><td>动画与转场</td><td>PPTX 动画模型复杂、纯前端工作量大；本期用「页节奏」而非动效解决讲述问题</td></tr>
+      <tr><td class="id">V-21</td><td>AI 文生图 / 抠图 / 生成式改图</td><td>需要图像生成服务与成本模型，1.0 已明确不支持；不在本期</td></tr>
+      <tr><td class="id">V-22</td><td>用户上传品牌字体文件</td><td>字体授权与嵌入 PPTX 的版权问题复杂，先只支持系统字体白名单</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s7">
+  <h2><span class="num">07</span>差异对照表 · 技术架构与工程化</h2>
+  <p class="lead">原则：<b>为 2.0 的新能力补数据层与编排层，不为追新技术栈而重构</b>。继续零运行时依赖、无构建、无后端。</p>
+
+  <h3>7.1 新增</h3>
+  <table>
+    <thead><tr><th style="width:6%">ID</th><th style="width:16%">能力</th><th style="width:22%">1.0 现状</th><th style="width:27%">2.0 变化</th><th>对用户 / 团队的价值</th><th style="width:7%">优先级</th><th style="width:6%">工作量</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">A-01</td><td><b>deck schema v2</b></td>
+        <td class="now"><code>{version:1, slides, current}</code>；每页只有 background + elements</td>
+        <td>新增 <code>theme</code>、<code>outline</code>、<code>notes</code>、<code>roles</code>、<code>meta</code>；JSON 导出/导入带版本号与迁移器，v1 自动升级并保留一次备份</td>
+        <td class="val">用户旧稿无损打开；后续版本有稳定的升级路径</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-02</td><td><b>存储适配层</b></td>
+        <td class="now">直接调用 <code>localStorage</code>，单键、同步 API、5–10MB 量级配额</td>
+        <td>抽象 <code>deckRepository</code>：IndexedDB 为主（多文档、大图片、快照），localStorage 作为不可用时的降级；启动时自动迁移旧键</td>
+        <td class="val">20 页 + 多图不再轻易爆配额；刷新与升级不丢稿</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-03</td><td><b>deck 编排器</b></td>
+        <td class="now">只有单页 <code>runAgentLoop</code>；没有跨页计划、没有任务队列</td>
+        <td>新增 deck planner：主题 + 大纲 → 页级任务队列（按角色取骨架）→ 逐页复用现有 14 工具链 → 汇总 Diff；失败页可单独重试</td>
+        <td class="val">整套能力落在可控的编排层，而不是靠一次超长提示词硬生成</td>
+        <td><span class="badge p0">P0</span></td><td><span class="w-XL">XL</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-04</td><td><b>任务队列与断点续跑</b></td>
+        <td class="now">单任务串行，22 动作上限，失败即结束（可手动重试）</td>
+        <td>页级串行 + 可暂停/继续；已完成页立即落盘，刷新后可从断点继续；配额与鉴权错误单独归类</td>
+        <td class="val">长任务不再「一断全废」，减少 token 与耐心浪费</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-05</td><td><b>一致性 lint 引擎</b></td>
+        <td class="now">只有 <code>validateDesignContract</code> 的单页 warning</td>
+        <td>纯本地规则引擎：输入 deck + theme，输出带定位的问题列表（页 ID/元素 ID/规则 ID/严重度），支持 autofix 补丁与撤销</td>
+        <td class="val">不花 token 就能做全稿质控；问题可定位可修</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-06</td><td><b>渲染服务抽象</b></td>
+        <td class="now">DOM 渲染（<code>render/dom.js</code>）与 Canvas 导出（<code>storage/io.js</code>）各写一套绘制逻辑</td>
+        <td>抽取统一的元素绘制契约，让缩略图、Diff 预览、视觉审计截图、PNG/PPTX 导出一致；继续无第三方渲染库</td>
+        <td class="val">Diff 与导出里看到的就是画布上的，减少「导出后才发现不一样」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-L">L</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-07</td><td><b>类型检查（开发期）</b></td>
+        <td class="now">纯 JS，无类型约束；跨模块字段靠约定</td>
+        <td>JSDoc + <code>tsc --noEmit --checkJs</code> 作为开发脚本，不进运行时、不改文件后缀</td>
+        <td class="val">schema 与动作协议的字段错误在提交前暴露</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-08</td><td><b>CI 流水线</b></td>
+        <td class="now">三个脚本靠本地手动跑</td>
+        <td>GitHub Actions：<code>check-modules</code> + 无头 <code>diag</code> + <code>e2e-agent</code> + 类型检查；PR 必过</td>
+        <td class="val">贡献者改动不再「本地过、合并炸」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-S">S</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-09</td><td><b>本地可观测性</b></td>
+        <td class="now">失败只看任务卡与 console；无导出</td>
+        <td>诊断面板汇总：模型调用耗时/失败原因/配额状态/迁移结果，可一键导出脱敏日志包</td>
+        <td class="val">用户反馈问题时可给可复现的证据，不必靠截图猜</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-S">S</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-10</td><td><b>性能治理</b></td>
+        <td class="now">每次 <code>renderAll()</code> 全量重绘；缩略图逐页创建；无虚拟化</td>
+        <td>缩略图按可视区虚拟化、画布增量更新、大图解码缓存与降采样；给出 30 页 deck 的性能预算与回归基准</td>
+        <td class="val">页数上去后仍然跟手，不卡在「切页等一秒」</td>
+        <td><span class="badge p1">P1</span></td><td><span class="w-M">M</span></td>
+      </tr>
+      <tr>
+        <td class="id">A-11</td><td><b>CLI 接缝（预埋）</b></td>
+        <td class="now">无 CLI；核心逻辑与 DOM 强耦合</td>
+        <td>把 deck schema、compile、validate、lint、PPTX 映射抽为无 DOM 依赖的纯函数模块，为 2.x 的 CLI 复用；<b>本版不提供命令入口</b></td>
+        <td class="val">未来做 CLI 时不用写第二套逻辑；本期不增加用户可见风险</td>
+        <td><span class="badge p2">P2</span></td><td><span class="w-L">L</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>7.2 改变</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:16%">项目</th><th style="width:27%">1.0 现状 → 2.0 变化</th><th>对用户 / 团队的价值</th><th style="width:7%">优先级</th><th style="width:6%">工作量</th></tr></thead>
+    <tbody>
+      <tr><td class="id">A-12</td><td>模块解耦</td><td class="now">39 模块 / 11 条循环依赖（集中在旧 UI、设置、存储）→ 按 <code>ARCHITECTURE.md</code> §6 的三步拆到 0 循环</td><td class="val">改 AI 链不再连带 UI/存储回归，新贡献者能读懂依赖方向</td><td><span class="badge p1">P1</span></td><td><span class="w-L">L</span></td></tr>
+      <tr><td class="id">A-13</td><td>测试范围</td><td class="now">E2E 覆盖单页 4 条工作流 + 评审失败修复 → 增加 deck 场景：多页生成、大纲裁剪、中断续跑、迁移、Diff 接受/拒绝</td><td class="val">2.0 的新主路径有回归保护</td><td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td></tr>
+      <tr><td class="id">A-14</td><td>动作协议</td><td class="now">10 个元素级操作 → 增加页级操作（新建/删除/复制/移动页、设页角色、设备注），并保持元素级协议向后兼容</td><td class="val">整稿操作能走同一条「编译—校验—应用」链路，安全边界不破</td><td><span class="badge p0">P0</span></td><td><span class="w-M">M</span></td></tr>
+      <tr><td class="id">A-15</td><td>隐私边界</td><td class="now">图片只发附件 ID/名称/宽高，密钥与文档不出浏览器 → 整稿任务增加「发送范围摘要」；若启用视觉审计，明确标注截图外发</td><td class="val">local-first 承诺可被用户核验，而不是只有一句口号</td><td><span class="badge p0">P0</span></td><td><span class="w-S">S</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.3 保留</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:24%">项目</th><th>保留理由</th></tr></thead>
+    <tbody>
+      <tr><td class="id">A-16</td><td>无框架 / 无构建 / 无后端</td><td>启动摩擦低、可 fork 即用；2.0 的复杂度用模块边界解决，而不是引入框架</td></tr>
+      <tr><td class="id">A-17</td><td>ES Module 按领域拆分（core/render/slides/ui/ai/models/settings/storage/present）</td><td>现有领域划分合理，2.0 只新增 deck 领域与 repository 层</td></tr>
+      <tr><td class="id">A-18</td><td>vendor 内置 JSZip + PptxGenJS</td><td>离线可用、无 CDN 依赖；可编辑 PPTX 继续复用 PptxGenJS</td></tr>
+      <tr><td class="id">A-19</td><td>tools/ 零依赖静态服务器与诊断脚本</td><td>只需 Node，无需 npm install 即可运行站点</td></tr>
+      <tr><td class="id">A-20</td><td>快照式撤销 + 事务式应用（评审通过 + 校验通过 + 快照未变才落地）</td><td>这是 1.0 最可靠的安全机制，2.0 的 Diff 与粒度回滚建立在它之上</td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.4 不做</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:6%">ID</th><th style="width:24%">不做项</th><th>边界说明</th></tr></thead>
+    <tbody>
+      <tr><td class="id">A-21</td><td>引入 React/Vue/Svelte 等框架</td><td>重写收益不抵迁移成本，且会破坏「无构建」约束</td></tr>
+      <tr><td class="id">A-22</td><td>TypeScript 全量重写</td><td>先以 JSDoc + checkJs 拿到 80% 收益；全量重写不在本期</td></tr>
+      <tr><td class="id">A-23</td><td>后端 / Serverless / 服务端密钥代理</td><td>违反 local-first 与零后端红线；密钥仍只在用户浏览器</td></tr>
+      <tr><td class="id">A-24</td><td>npm 运行时依赖 / CDN 资源</td><td>保持离线可用与供应链简单；新增能力优先原生实现</td></tr>
+      <tr><td class="id">A-25</td><td>多人协同基础设施（CRDT/WebSocket）</td><td>需要服务端与身份体系，明确不在 2.0</td></tr>
+      <tr><td class="id">A-26</td><td>CLI 命令入口（本版）</td><td>只做 A-11 的架构预埋；是否纳入见第 10 节 Q1</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s8">
+  <h2><span class="num">08</span>验收标准草案</h2>
+  <p class="lead">原则：每条都能被执行者独立判定为「通过 / 不通过」，不出现主观形容词。测试环境统一为：中端笔记本、Chrome 近两个大版本、本地 <code>tools/serve.js</code>、Mock 模型用于确定性用例、真实模型用于体验验收。</p>
+
+  <h3>8.1 P0 功能验收（2.0 发版门槛）</h3>
+  <table>
+    <thead><tr><th style="width:8%">ID</th><th style="width:20%">验收项</th><th>可测判定标准</th><th style="width:24%">验证方式</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">AC-01</td><td>整稿生成</td>
+        <td>输入一句主题 + 默认参数，产出 <b>≥8 页</b>；覆盖封面、目录、至少 1 个章节页、至少 1 个内容页、结尾页共 5 类角色；每页 <code>elements.length ≥ 3</code> 且不存在覆盖整页的 image 元素（即无截图式整页）</td>
+        <td>E2E 断言 + 人工抽检 3 套不同主题</td>
+      </tr>
+      <tr>
+        <td class="id">AC-02</td><td>大纲契约</td>
+        <td>在大纲中删除的页 <b>100% 不出现</b>；大纲中每页的「标题 + 要点」在对应页文本中命中率 100%（允许改写措辞但语义要点不得缺失，按要点逐条核对）；未经用户显式允许，不出现大纲外的页面</td>
+        <td>固定 5 组大纲用例（含删页、换序、加页）</td>
+      </tr>
+      <tr>
+        <td class="id">AC-03</td><td>主题一致性</td>
+        <td>生成页的字号 <b>100% 取自</b>当前主题 5 级字阶（允许 ±0）；颜色取自主题调色板；同一 deck 内主色 ≤3 个；对同一主题重复生成 3 次，页面主色与字阶一致</td>
+        <td>lint 引擎自动统计 + 截图目检</td>
+      </tr>
+      <tr>
+        <td class="id">AC-04</td><td>变更预演与回滚</td>
+        <td>任何会修改 ≥1 页的 AI 操作，应用前必须展示 Diff；拒绝后文档 JSON 与操作前 <b>完全一致</b>；接受后可通过「按任务撤销」一步回到操作前，且 JSON 与操作前一致</td>
+        <td>E2E 快照对比（深比较）</td>
+      </tr>
+      <tr>
+        <td class="id">AC-05</td><td>1.0 能力不回归</td>
+        <td>整页设计、局部修改、美化、纯问答 4 条工作流 E2E 全绿；删除守卫、评审失败修复、页面快照冲突拦截 3 类保护用例 0 回归</td>
+        <td><code>tools/e2e-agent.cjs</code> 全量</td>
+      </tr>
+      <tr>
+        <td class="id">AC-06</td><td>数据兼容</td>
+        <td>1.0 导出的 JSON 与本地旧存档可直接打开，无需手动操作；迁移后保存为 v2，且自动保留一份 v1 备份；迁移失败时进入只读保护，不覆盖原数据</td>
+        <td>提供 3 份真实 1.0 样本逐一验证</td>
+      </tr>
+      <tr>
+        <td class="id">AC-07</td><td>存储可靠性</td>
+        <td>单 deck 20 页 + 30 张 1MB 图片可保存、刷新、重开成功；配额不足时给出可操作提示（导出/清理素材），且不产生半损坏存档</td>
+        <td>构造大文件用例 + 手动填满配额</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>8.2 P1 验收（决定是否「好用」）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:8%">ID</th><th style="width:20%">验收项</th><th>可测判定标准</th><th style="width:22%">验证方式</th></tr></thead>
+    <tbody>
+      <tr><td class="id">AC-08</td><td>可编辑 PPTX 导出</td><td>标题与正文在 PowerPoint 中为可编辑文本（抽检 10 个文本元素，字体名/字号/颜色/对齐正确率 ≥90%）；基础形状为原生形状；回退为图片的元素在导出报告中逐项列出；PowerPoint 打开无「需要修复」提示</td><td>PowerPoint / WPS / LibreOffice 三方打开验证</td></tr>
+      <tr><td class="id">AC-09</td><td>一致性体检</td><td>可检出 ≥5 类问题（字号越界、颜色超限、标题位置漂移、文本溢出、图片比例失真）；一键修复覆盖 ≥3 类，修复结果可撤销且不改变文案</td><td>构造 10 个已知问题页面，命中率 ≥90%</td></tr>
+      <tr><td class="id">AC-10</td><td>多文档库</td><td>≥8 份 deck 并存；重命名/复制/删除/搜索均生效；删除单份不影响其他；库内缩略图与实际首屏一致</td><td>E2E + 人工操作</td></tr>
+      <tr><td class="id">AC-11</td><td>性能</td><td>20 页 deck：打开到可交互 ≤1.5s；切页 ≤100ms；输入与拖拽无可感知掉帧（Chrome Performance 无 >50ms 长任务连续出现）；生成单页耗时以真实模型实测记录，不设硬指标但需在发版说明披露</td><td>Performance 面板 + 脚本埋点</td></tr>
+      <tr><td class="id">AC-12</td><td>工程健康度</td><td>模块循环依赖 <b>11 → 0</b>；<code>check-modules</code> 与 <code>diag</code> 0 error；CI 在 PR 上必跑且全绿；类型检查 0 error（允许显式 any 注释）</td><td>CI 结果 + 本地脚本</td></tr>
+    </tbody>
+  </table>
+
+  <h3>8.3 体验验收（小样本，但必须有）</h3>
+  <ul>
+    <li><b>可用性测试</b>：招募 5 名目标用户（3 名学生 + 2 名职场），在无口头指导下完成「做一套 10 页课程汇报并导出 PPTX」；<b>≥4/5 独立完成</b>，且首次可用时长 ≤15 分钟。</li>
+    <li><b>信任感</b>：测试后询问「是否愿意让 AI 修改你已调好的页面」，<b>≥4/5 回答愿意</b>（对应 Diff 与回滚是否真的降低了心理门槛）。</li>
+    <li><b>一致性主观判定</b>：把 3 套生成稿混排给 5 名设计背景评审做「是否像同一套」二选一，<b>≥80% 判定为同一套</b>。</li>
+    <li><b>文案口径</b>：所有新增按钮与提示不得出现「智能」「一键变美」等无法验证的表述；能力边界（如回退为图片的元素数量）必须可见。</li>
+  </ul>
+
+  <div class="callout">
+    <strong>验收的排除项（明确不算数）</strong>
+    <p class="small" style="margin:0">「感觉更快了」「看起来更高级」不作为验收依据；未在真实模型下跑通的 Mock 用例不计入完成；任何未写进本节的隐性期待，需补充为正式验收项后再开发。</p>
+  </div>
+</section>
+
+<section id="s9">
+  <h2><span class="num">09</span>版本切分与工作量汇总</h2>
+  <p class="lead">2.0 只承诺 P0 + 指定 P1。里程碑按依赖顺序排列，不写日期；每个里程碑以「可演示、可验收」为退出条件。</p>
+
+  <h3>9.1 里程碑（按依赖顺序，非排期）</h3>
+  <table>
+    <thead><tr><th style="width:8%">阶段</th><th style="width:26%">目标</th><th style="width:34%">包含项（引用 ID）</th><th>退出条件（可演示）</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>M0</b><br><span class="tag">契约</span></td>
+        <td>把数据与协议定下来，避免边做边改</td>
+        <td>A-01 schema v2、A-14 页级动作、A-15 隐私边界、A-13 测试基线、F-17 意图枚举</td>
+        <td>schema 文档 + 迁移器 + 迁移用例通过；v1 样本全部可打开</td>
+      </tr>
+      <tr>
+        <td><b>M1</b><br><span class="tag">Deck 核心</span></td>
+        <td>一句话能出「大纲」，大纲能出「整套」</td>
+        <td>F-01、F-02、F-03、F-16、F-18、F-19、A-03、V-01、V-02、V-03、V-09、X-01、X-02</td>
+        <td>演示：输入一句主题 → 改两张大纲卡 → 生成 8 页 → 进入 Deck 视图；AC-01/02/03 通过</td>
+      </tr>
+      <tr>
+        <td><b>M2</b><br><span class="tag">信任</span></td>
+        <td>让用户看得见、退得回</td>
+        <td>F-05、F-22、X-03、X-04、X-11、X-12、V-06</td>
+        <td>演示：整稿美化 → 展示 Diff → 按页拒绝 → 一键回到生成前；AC-04 通过</td>
+      </tr>
+      <tr>
+        <td><b>M3</b><br><span class="tag">存储与交付</span></td>
+        <td>存得住、交得出</td>
+        <td>A-02、F-21、F-20、F-08（P1）、F-07（P1）、F-06（P1）、V-13（P1）</td>
+        <td>演示：两份 deck 并存、30 张图不爆、导出可编辑 PPTX 并在 PowerPoint 中改字；AC-06/07/08/10 通过</td>
+      </tr>
+      <tr>
+        <td><b>M4</b><br><span class="tag">硬化</span></td>
+        <td>可发布、可维护</td>
+        <td>A-12 解耦、A-07 类型、A-08 CI、A-10 性能、F-25 引导、X-13/X-15、V-04/V-05、F-09/F-10/F-11（视资源）</td>
+        <td>循环依赖 0、CI 绿、20 页性能达标、可用性测试 5 人中 ≥4 人独立完成</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>9.2 范围与工作量汇总</h3>
+  <div class="grid g4">
+    <div class="card"><div class="big">68</div><div class="small">新增 / 改变项总数（不含保留与不做）</div></div>
+    <div class="card"><div class="big">29</div><div class="small">P0 · 2.0 发版门槛</div></div>
+    <div class="card"><div class="big">29</div><div class="small">P1 · 决定是否好用</div></div>
+    <div class="card"><div class="big">10</div><div class="small">P2 · 不进主线，仅预埋</div></div>
+  </div>
+  <table class="t-compact" style="margin-top:16px">
+    <thead><tr><th style="width:16%">分组</th><th>新增</th><th>改变</th><th>保留</th><th>不做</th><th style="width:20%">其中 P0</th></tr></thead>
+    <tbody>
+      <tr><td>功能</td><td>15 项</td><td>10 项</td><td>9 项</td><td>10 项</td><td>12 项（F-01…F-05、F-16…F-22）</td></tr>
+      <tr><td>交互体验</td><td>10 项</td><td>5 项</td><td>4 项</td><td>4 项</td><td>6 项（X-01…X-04、X-11、X-12）</td></tr>
+      <tr><td>视觉设计</td><td>8 项</td><td>5 项</td><td>4 项</td><td>5 项</td><td>5 项（V-01、V-02、V-03、V-06、V-09）</td></tr>
+      <tr><td>技术架构</td><td>11 项</td><td>4 项</td><td>5 项</td><td>6 项</td><td>6 项（A-01、A-02、A-03、A-13、A-14、A-15）</td></tr>
+      <tr><td><b>合计</b></td><td><b>44</b></td><td><b>24</b></td><td><b>22</b></td><td><b>25</b></td><td><b>29</b></td></tr>
+    </tbody>
+  </table>
+  <p class="small">工作量级分布（仅统计新增与改变）：<span class="w-S">S</span> 15 项 · <span class="w-M">M</span> 34 项 · <span class="w-L">L</span> 17 项 · <span class="w-XL">XL</span> 2 项（F-01 整套生成、A-03 deck 编排器）。<b>两个 XL 都在 M1，是 2.0 的最大不确定性来源</b>；建议 M1 结束设一次「继续 / 缩范围」的决策点。</p>
+
+  <h3>9.3 资源不足时的削减顺序（从后往前砍）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:8%">顺序</th><th style="width:26%">先砍</th><th>砍掉的代价 / 用户可感知影响</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>P2 全部（F-12~15、X-09、X-14、V-08、A-09、A-11）</td><td>无发版影响；CLI 预埋顺延，需在发版说明中说明</td></tr>
+      <tr><td>2</td><td>V-07 真实截图视觉审计</td><td>审美仍靠规则审计；不影响一致性主线，但「高级感」上限较低</td></tr>
+      <tr><td>3</td><td>F-10 图层面板、F-11 快捷动作</td><td>复杂页维护回归手动，新手上手慢一些</td></tr>
+      <tr><td>4</td><td>F-08 可编辑 PPTX、F-07 多文档库</td><td>严重削弱「可交付」卖点，不建议砍；若必须砍，2.0 应改称「2.0 预览版」</td></tr>
+      <tr><td colspan="3"><b>不能砍</b>：F-01~F-05、F-16~F-22、A-01~A-03、A-13~A-15。缺任何一项，2.0 就不构成版本升级。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s10">
+  <h2><span class="num">10</span>需要拍板的开放问题</h2>
+  <p class="lead">以下 10 项我给了建议，但都属于产品定位或承诺级别，不应由我单方面决定。未拍板项不进入研发。</p>
+
+  <table>
+    <thead><tr><th style="width:5%">#</th><th style="width:20%">问题</th><th style="width:26%">选项与影响</th><th>我的建议</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">Q1</td><td><b>CLI 是否纳入 2.0？</b></td>
+        <td>A. 不纳入，仅架构预埋（A-11）<br>B. 纳入，作为 2.0 交付项<br>影响：选 B 需砍掉 P1 中的可编辑导出或多文档库，并新增无头渲染依赖</td>
+        <td><b>选 A</b>。2.0 的主题是「整套 + 一致 + 可控」，CLI 是分发形态问题，应等 deck schema 稳定后再做，避免把未定型的结构冻结成对外契约。</td>
+      </tr>
+      <tr>
+        <td class="id">Q2</td><td><b>可编辑 PPTX 是否作为默认导出？</b></td>
+        <td>A. 默认可编辑，图片版作为「高清归档」保留<br>B. 维持图片版为默认，可编辑作为实验选项<br>影响：A 更贴合真实交付，但保真差距会被用户直接看到</td>
+        <td><b>选 A</b>，同时强制提供「导出报告」（哪些元素回退为图片），把预期管理写进产品，而不是藏在 README。</td>
+      </tr>
+      <tr>
+        <td class="id">Q3</td><td><b>是否接受把存储迁到 IndexedDB？</b></td>
+        <td>A. 迁，自动迁移旧存档并保留备份<br>B. 继续 localStorage，只做容量提示<br>影响：A 能解决配额与多文档，但引入异步初始化与迁移失败路径</td>
+        <td><b>选 A</b>。当前「一个浏览器一份稿 + 图片即爆」是硬伤，不迁移就无法支撑 20 页带图 deck。</td>
+      </tr>
+      <tr>
+        <td class="id">Q4</td><td><b>是否允许可选匿名使用统计？</b></td>
+        <td>A. 完全不做，只用本地统计 + 访谈<br>B. 默认关闭、可主动开启的匿名上报<br>影响：B 能验证指标，但需要上报端点，触碰「无后端 / 数据不出浏览器」的承诺</td>
+        <td><b>选 A</b>，2.0 保持零上报；指标用 F-15 本地统计 + 用户主动导出的日志包来验证。若你更看重数据，B 需要同步修改对外文案与隐私说明。</td>
+      </tr>
+      <tr>
+        <td class="id">Q5</td><td><b>视觉模型审美审计是否进 2.0？</b></td>
+        <td>A. 进，默认关闭，开启时明确提示截图外发<br>B. 不进，继续结构化审计<br>影响：A 提升审美上限，但增加模型成本、延迟与隐私解释成本</td>
+        <td><b>建议 A 放 P1 末位</b>：只有 Q4 选择「数据不出浏览器」时，A 仍可成立（截图只发给用户自己配置的模型）。若 resources 紧张，按 §9.3 第 2 位砍掉。</td>
+      </tr>
+      <tr>
+        <td class="id">Q6</td><td><b>主题数量与自定义方式？</b></td>
+        <td>A. 8 套内置 + 主题参数可视化编辑 + 导入/导出 JSON<br>B. 只做 8 套内置，不允许自定义<br>影响：B 成本低，但「一套稿一个风格」的承诺会打折</td>
+        <td><b>选 A</b>。主题 JSON 与 deck 同源，可复用、可分享，也便于测试。</td>
+      </tr>
+      <tr>
+        <td class="id">Q7</td><td><b>单 deck 页数上限与目标场景？</b></td>
+        <td>A. 默认 10–15 页，硬上限 30 页<br>B. 不设上限，按性能自然限制<br>影响：A 让预算、进度、性能都有明确边界；B 会在 40+ 页时不可控</td>
+        <td><b>选 A</b>。30 页覆盖课程汇报与路演；超限时引导拆分 deck，而不是让任务烂尾。</td>
+      </tr>
+      <tr>
+        <td class="id">Q8</td><td><b>2.0 是否允许破坏 1.0 的 JSON 兼容？</b></td>
+        <td>A. 不允许，v2 必须能读 v1 并自动迁移<br>B. 允许，提供一次性转换工具<br>影响：A 增加迁移与回归成本；B 会流失已有用户的作品</td>
+        <td><b>选 A</b>。local-first 产品的信任建立在「我的稿不会因为升级而打不开」。</td>
+      </tr>
+      <tr>
+        <td class="id">Q9</td><td><b>移动端定位？</b></td>
+        <td>A. 本版只保证演示自适应，不承诺编辑<br>B. 本版做轻量查看/改字<br>影响：B 会牵动触屏交互与布局，工作量不小且难验收</td>
+        <td><b>选 A</b>。把移动端写进「不做」，避免用户以为可以手机上改稿。</td>
+      </tr>
+      <tr>
+        <td class="id">Q10</td><td><b>2.0 的发布形态？</b></td>
+        <td>A. 直接替换 1.0（同一入口，自动迁移）<br>B. 1.0 与 2.0 双版本并存灰度<br>影响：A 简单但风险集中；B 需要双份文档与两套回归</td>
+        <td><b>建议 A + 灰度开关</b>：同一入口替换，但保留「旧版导出」能力与迁移备份；不做双份维护。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>审批通过的最低条件</strong>
+    <ol>
+      <li>Q1、Q2、Q3、Q8 必须有明确结论（这四项直接决定架构与范围）。</li>
+      <li>P0 清单（29 项）整体确认，或明确指出要移出 / 加入的条目。</li>
+      <li>确认 §3.4 的五条范围红线不放开。</li>
+    </ol>
+  </div>
+</section>
+
+<section id="s11">
+  <h2><span class="num">11</span>风险与依赖</h2>
+  <table>
+    <thead><tr><th style="width:5%">#</th><th style="width:20%">风险</th><th style="width:10%">等级</th><th style="width:33%">触发条件与后果</th><th>缓解措施</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">R1</td><td>整套生成的成本与时长失控</td><td><span class="badge p0">高</span></td>
+        <td>15 页 × 每页 3–5 次模型调用，token 与等待时间线性增长；用户中途放弃，或输出被截断</td>
+        <td>大纲先行（先确认再花钱）、页角色骨架减少自由发挥、页级预算与中断续跑、单页失败只重试该页</td>
+      </tr>
+      <tr>
+        <td class="id">R2</td><td>一致性做过头，页面变雷同</td><td><span class="badge p1">中</span></td>
+        <td>主题令牌 + 固定骨架导致每页长得一样，用户觉得「AI 味重」</td>
+        <td>每页保留 1 个「自由区」，角色骨架提供 2–3 套变体；体检只拦硬伤，不追求像素级统一</td>
+      </tr>
+      <tr>
+        <td class="id">R3</td><td>可编辑 PPTX 保真不及预期</td><td><span class="badge p1">中</span></td>
+        <td>字体缺失、渐变遮罩、图片滤镜无法映射，导出后版式错位，用户认为「还不如图片版」</td>
+        <td>先做「我们自己的元素子集」映射；无法映射项强制回退并在报告中列出；导出前提供预览对比</td>
+      </tr>
+      <tr>
+        <td class="id">R4</td><td>IndexedDB 迁移失败或数据损坏</td><td><span class="badge p0">高</span></td>
+        <td>旧用户升级后打不开稿，或迁移一半失败，直接造成作品丢失与口碑风险</td>
+        <td>迁移前只读备份、迁移结果逐项校验、失败进入只读模式不覆盖原数据、提供手动导出旧数据入口</td>
+      </tr>
+      <tr>
+        <td class="id">R5</td><td>视觉审计的隐私与成本</td><td><span class="badge p2">低</span></td>
+        <td>页面截图外发给模型，与「数据不出浏览器」的直觉冲突；视觉模型按图计费</td>
+        <td>默认关闭 + 首次开启强提示；只发当前页缩略图；在设置页显示调用估算</td>
+      </tr>
+      <tr>
+        <td class="id">R6</td><td>范围膨胀</td><td><span class="badge p0">高</span></td>
+        <td>「既然都做整套了，不如把动画/图表/协作一起做」——最终 2.0 交付不了</td>
+        <td>P0 冻结清单；任何新增需走审批并说明砍掉什么；§9.3 预设削减顺序</td>
+      </tr>
+      <tr>
+        <td class="id">R7</td><td>指标不可验证</td><td><span class="badge p1">中</span></td>
+        <td>零后端导致无法量化成功，复盘只能凭感觉</td>
+        <td>F-15 本地统计 + 用户主动导出；灰度期做结构化访谈；把「假设」与「已验证」分开记录</td>
+      </tr>
+      <tr>
+        <td class="id">R8</td><td>单页能力回归</td><td><span class="badge p1">中</span></td>
+        <td>为支持整稿改动 AI 编排，破坏 1.0 已稳定的四条工作流与删除守卫</td>
+        <td>A-13 测试前置；动作协议只增不改；deck 编排复用现有工具链而非重写</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>11.1 外部依赖</h3>
+  <ul>
+    <li><b>模型能力</b>：整套生成依赖模型稳定输出结构化 JSON 与足够上下文长度；不同供应商差异较大，需要按模型给出降级策略（如整稿 → 分章生成）。</li>
+    <li><b>浏览器能力</b>：IndexedDB、Canvas 高质量缩放、大图解码；需在 Chrome / Edge / Safari 近两个大版本验证。</li>
+    <li><b>PPTX 生态</b>：PptxGenJS 对文本框、自动形状、字体的映射能力决定 F-08 的上限，需先做技术验证再承诺保真度。</li>
+    <li><b>字体授权</b>：当前只使用系统字体白名单，避免嵌入授权字体带来的分发风险。</li>
+  </ul>
+</section>
+
+<section id="s12">
+  <h2><span class="num">12</span>附录：证据索引与术语</h2>
+
+  <h3>12.1 代码证据索引（用于研发核对，不修改任何文件）</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:34%">结论</th><th>证据</th></tr></thead>
+    <tbody>
+      <tr><td>画布固定 1280×720、存储键与历史上限</td><td><code>js/core/constants.js:9-21</code></td></tr>
+      <tr><td>AI 只读当前页上下文</td><td><code>js/ai/legacy-actions.js:38-114</code></td></tr>
+      <tr><td>10 个编辑器动作白名单</td><td><code>js/ai/legacy-actions.js:19-32</code></td></tr>
+      <tr><td>意图枚举与 14 个 Agent 工具、限次</td><td><code>js/ai/tools.js:150-220</code>、<code>docs/AGENT-CHAIN.md</code> §2/§6</td></tr>
+      <tr><td>单页设计契约硬编码</td><td><code>js/ai/design.js:10-18</code></td></tr>
+      <tr><td>localStorage 单槽保存/恢复，失败仅 toast</td><td><code>js/storage/io.js:22-66</code></td></tr>
+      <tr><td>8K 图片版 PPTX 导出</td><td><code>js/storage/pptx.js:1185-1214</code></td></tr>
+      <tr><td>演示无备注/计时</td><td><code>js/present/present.js:27-80</code></td></tr>
+      <tr><td>模块 39 / 依赖边 212 / 循环 11</td><td><code>docs/ARCHITECTURE.md</code> §6</td></tr>
+      <tr><td>模型预设与本地指令模式</td><td><code>js/ai/chat.js:31-37</code></td></tr>
+      <tr><td>视觉审计不读像素</td><td><code>docs/AGENT-CHAIN.md</code> §8、README 已知限制</td></tr>
+      <tr><td>无 CLI：仓库无命令入口，<code>tools/</code> 仅开发脚本</td><td>仓库根目录与 <code>tools/package.json</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>12.2 术语</h3>
+  <table class="t-compact">
+    <thead><tr><th style="width:18%">术语</th><th>本文含义</th></tr></thead>
+    <tbody>
+      <tr><td>Deck</td><td>一整套演示文稿（多页 + 主题 + 大纲 + 备注），对应 2.0 的新交付单位</td></tr>
+      <tr><td>页角色</td><td>封面 / 目录 / 章节 / 内容 / 数据 / 结尾，决定版式骨架与信息密度</td></tr>
+      <tr><td>主题令牌</td><td>一套 deck 共享的视觉变量：色彩、字阶、行高、圆角、描边、装饰密度</td></tr>
+      <tr><td>Diff / 变更预演</td><td>应用 AI 改动前的结构化差异清单与前后预览</td></tr>
+      <tr><td>一致性体检</td><td>不依赖模型的本地规则扫描，检查跨页视觉与结构问题</td></tr>
+      <tr><td>P0 / P1 / P2</td><td>发版门槛 / 好用门槛 / 不阻塞的锦上添花（见 §3.2）</td></tr>
+      <tr><td>工作量级 S/M/L/XL</td><td>相对规模：单模块 / 跨模块 / 新子链路 / 新架构层；不代表工期</td></tr>
+    </tbody>
+  </table>
+
+  <h3>12.3 本次交付边界</h3>
+  <ul>
+    <li>本文件是<b>唯一交付物</b>，位于仓库新增目录 <code>proposals/</code>；未修改任何既有代码、样式、文档、资源，未启动开发，未创建其他任务。</li>
+    <li>仓库仍停留在 <code>Initial open-source release</code> 提交；新增文件未提交，是否入库由你在审批时决定。</li>
+    <li>审批通过后，建议的下一步：冻结 Q1/Q2/Q3/Q8 → 按 M0 产出 schema 与迁移设计 → 再拆研发任务。</li>
+  </ul>
+</section>
+
+  <div class="ft">
+    PPTER 2.0 差异清单 · 送审稿 v0.1 · 本文档为产品提案，不构成发布承诺；所有优先级与工作量级以审批结论为准。
+  </div>
+</div>
+</body>
+</html>
