@@ -1,0 +1,85 @@
+{
+  "app": "PPTER",
+  "version": 1,
+  "exportedAt": "2025-11-30T10:00:00.000Z",
+  "slides": [
+    {
+      "id": "s_cpx_1",
+      "background": {
+        "type": "image",
+        "value": "https://example.invalid/assets/cover.jpg",
+        "fit": "cover",
+        "overlay": { "type": "color", "value": "#000000", "opacity": 0.45 }
+      },
+      "elements": [
+        {
+          "id": "t_cpx_1",
+          "type": "text",
+          "x": 96,
+          "y": 420,
+          "w": 900,
+          "h": 120,
+          "rotation": 0,
+          "text": "复杂页·图片背景",
+          "fontSize": 56,
+          "fontFamily": "\"Microsoft YaHei\", sans-serif",
+          "fontWeight": 800,
+          "italic": false,
+          "underline": false,
+          "color": "#ffffff",
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "letterSpacing": 0,
+          "opacity": 1
+        },
+        {
+          "id": "i_cpx_1",
+          "type": "image",
+          "x": 640,
+          "y": 96,
+          "w": 480,
+          "h": 280,
+          "rotation": -4,
+          "src": "https://example.invalid/assets/chart.png",
+          "fit": "contain",
+          "radius": 18,
+          "brightness": 1.1,
+          "contrast": 1.05,
+          "saturation": 0.8,
+          "grayscale": 0.2,
+          "blur": 1,
+          "opacity": 0.95,
+          "futureFlag": true
+        }
+      ]
+    },
+    {
+      "id": "s_cpx_2",
+      "background": { "type": "gradient", "value": "ink", "opacity": 0.9 },
+      "elements": [
+        {
+          "id": "s_cpx_2",
+          "type": "shape",
+          "shape": "diamond",
+          "x": 560,
+          "y": 260,
+          "w": 200,
+          "h": 200,
+          "rotation": 45,
+          "fill": "#2f6bff",
+          "fillOpacity": 0.35,
+          "stroke": "#ffffff",
+          "strokeWidth": 2,
+          "strokeOpacity": 0.6,
+          "radius": 0,
+          "opacity": 1,
+          "futureFlag": true,
+          "pluginData": { "owner": "user", "rev": 3 }
+        }
+      ]
+    }
+  ],
+  "current": 1,
+  "vendor": { "tool": "legacy-editor", "rev": 2 }
+}

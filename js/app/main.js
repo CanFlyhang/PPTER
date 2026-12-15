@@ -8,6 +8,7 @@ import { bindCanvas, bindInspector, bindPaste, bindPresenter, bindShortcuts, bin
 import { bindToolbar, buildShapeMenu } from './toolbar.js';
 import { el } from '../core/dom.js';
 import { snapshot, updateHistoryButtons } from '../core/history.js';
+import { createDeckMeta, inferSlideRole } from '../core/schema.js';
 import { state } from '../core/state.js';
 import { clamp, toast, uid } from '../core/utils.js';
 import { createStarterDeck } from '../deck/starter.js';
@@ -26,17 +27,26 @@ function init() {
   // 读取本地存档，没有则使用示例内容
   const saved = loadFromStorage();
   if (saved) {
+    state.deck = saved.deck;
     state.slides = saved.slides.map(function (slide) {
-      return {
+      // 保留迁移后的未知字段，只补渲染必需字段
+      return Object.assign({}, slide, {
         id: slide.id || uid('slide'),
         background: slide.background || { type: 'color', value: '#ffffff' },
         elements: (slide.elements || []).map(function (element) { return normalizeElement(element); })
-      };
+      });
     });
     state.current = clamp(saved.current || 0, 0, state.slides.length - 1);
     el.statusSave.textContent = '已恢复本地存档';
+    if (saved.migrated) toast('本地存档已升级为 2.0 格式（已保留备份）');
   } else {
-    state.slides = createStarterDeck();
+    state.deck = createDeckMeta();
+    state.slides = createStarterDeck().map(function (slide, index, list) {
+      slide.role = inferSlideRole(index, list.length);
+      slide.title = null;
+      slide.notes = '';
+      return slide;
+    });
     state.current = 0;
   }
 
