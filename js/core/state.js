@@ -20,6 +20,15 @@ const state = {
   settingsTabOpen: true,  // 模型设置分页标签是否显示
   presenting: false,
   presentIndex: 0,
+  viewMode: 'canvas',     // canvas | deck：单页 / 整套视图
+  deckRun: {              // 整稿生成运行时状态（不持久化）
+    running: false,
+    pageIndex: 0,
+    total: 0,
+    cancelled: false,
+    preview: [],
+    statuses: {}
+  },
   deck: null              // deck 元数据（schema v2）：{schemaVersion,id,title,createdAt,updatedAt,theme,outline,meta}
 };
 

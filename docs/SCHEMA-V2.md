@@ -218,3 +218,84 @@ DECK_TASKS, isDeckTask(task), normalizePipelineIntent(data), detectEditPermissio
 3. 整稿任务（`*_deck`）在 M0 被安全拦截，不生成内容。
 4. `js/core/schema.js` 按任务书允许依赖 `core/utils.js`，而 `utils.js` 目前会间接引入 `core/dom.js` / `core/state.js`；因此「无 DOM 依赖」在 M0 只保证**本文件不出现 DOM 调用**，真正的 CLI 复用需要先拆分 `utils.js`（不在 M0 范围）。
 5. 页级动作的背景校验与 `ai/legacy-actions.js` 的 `setBackground` 规则一致，但为遵守模块边界是两份实现，后续如统一应下沉到 schema。
+
+## 10. M1 新增：outline（v2 可选字段，不升版本号）
+
+`state.deck.outline` 与 `serializeDeck` 输出的 `outline` 字段形状如下，字段只允许追加：
+
+```js
+outline: {
+  version: 1,
+  generatedAt: 1765000000000,
+  scenario: "校园创赛路演",
+  audience: "评委与投资人",
+  goal: "说明项目价值与可行性",
+  style: "科技感、克制",
+  pageCount: 12,              // 仅用于展示与校验
+  items: [{
+    id: "oi_1",               // 顺序重排后重新编号
+    role: "cover",            // cover | agenda | section | content | data | end
+    title: "让想法直接成页",   // ≤60 字
+    keyMessage: "一句话讲清产品是什么", // ≤120 字
+    points: ["副标题：AI 原生的演示工作台"], // ≤5 条，每条 ≤80 字
+    status: "planned",        // planned | generated | failed | skipped
+    slideId: null,            // 应用成功后回填
+    error: null
+  }]
+}
+```
+
+- `items.length` 是唯一页数来源，`pageCount` 必须与之一致；范围 6–30。
+- 大纲写入与编辑走 `commit()`，随 deck 保存与刷新恢复。
+- 生成阶段只把成功页回填 `slideId/status`；失败页保留 `failed + error`，不进入文档。
+- 用户手动删页不联动删大纲（M2 再做双向同步）。
+
+## 11. M1 新增：主题包与页角色骨架
+
+```js
+// js/deck/themes.js
+THEMES                          // 8 套：academic / tech-dark / minimal-white / business-blue /
+                                //       vivid-orange / humanist-serif / data-dense / launch-big
+getTheme(id)                    // 未知 id 回退默认主题
+listThemes()                    // [{id, name, preview:{bg, primary, accent, fontFamily}}]
+normalizeTheme(input)           // 字段补齐、颜色/字阶夹取，字体只取 FONT_FAMILIES 白名单
+themeScale(theme)               // [display, title, subtitle, body, caption]
+
+// js/deck/skeletons.js
+SKELETONS                       // 6 类角色 × 2 套
+listSkeletons() / skeletonsForRole(role) / getSkeleton(id)
+pickSkeleton(role, seed)        // 确定性：同角色 + 同种子返回同一套
+```
+
+骨架只锁定标题锚点、正文区、图区、页码区与 64px 安全边距，不限制内容排布。主题只允许改变调色板、字阶、行高、圆角、描边、装饰密度与图片调性，不引入新的字体文件；切换主题不回改既有元素。
+
+## 12. M1 新增：整稿页任务与预算
+
+```js
+// js/ai/deck-planner.js
+MIN_DECK_PAGES=6, MAX_DECK_PAGES=30, MAX_DECK_CALLS=70, MAX_PAGE_RETRIES=2
+extractDeckRequest(text)        // 页数 / 场景 / 风格 / 受众
+allocateRoles(count)            // root 角色分配，12 页覆盖 ≥5 类
+localOutline(request)           // 模型不可用时的合法结构
+normalizeOutline(data, request) // 字段补齐、页数对齐、角色覆盖
+planDeckOutline(agent, opts)    // 6–30 之外返回 E_PAGE_RANGE
+outlineToContent(item)          // 大纲要点 → 内容块（省去每页文本调用）
+buildPageTasks(outline, theme)  // 顺序 = items 顺序，按角色取骨架
+estimateDeckCalls(pages)        // min(70, 2×页数+1)，UI 与实际调用一致
+normalizeDeckPage(compiled, skeleton, theme, opts)
+                                // 字号吸附主题字阶、颜色收敛调色板、标题锚点对齐骨架
+capDeckTextColors(pages, theme) // 同 deck 文本主色 ≤3
+```
+
+## 13. M1 新增：deck 级记忆
+
+```js
+// js/ai/deck-memory.js
+DECK_MEMORY_KEY = 'ppter.ai.deck-memory.v1'
+DECK_MEMORY_LIMIT = 40 * 1024
+loadDeckMemory(deckId) / saveDeckMemory(deckId, patch)
+rememberTheme / rememberOutline / rememberTerms
+buildMemoryPrompt(memory)       // 主题、大纲结论、术语表、已否决风格
+```
+
+记忆只存结论（主题 id、页标题、术语），40KB 上限按最早条目淘汰；写入失败静默降级，不阻断生成。

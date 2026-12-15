@@ -4,7 +4,7 @@
  * ============================================================ */
 import { shared } from '../core/shared.js';
 import { runLocalCommand } from './legacy-actions.js';
-import { $, el } from '../core/dom.js';
+import { $, $$, el } from '../core/dom.js';
 import { state } from '../core/state.js';
 import { esc, toast } from '../core/utils.js';
 import { loadModels, modelState } from '../models/models.js';
@@ -39,11 +39,56 @@ const AI_MODELS = [
 const aiState = {
   config: { baseUrl: '', key: '', model: '', mode: 'local', webSearch: false },
   busy: false,
+  scope: 'page',        // page | deck：整稿作用域（U-05）
   history: [],
   editMemory: [],
   pendingContext: '',
   pendingImages: []
 };
+
+/** 单页 / 整稿输入框占位文案 */
+const AI_PLACEHOLDERS = {
+  page: '描述你想做的修改，例如：换成深色背景',
+  deck: '描述整套演示，例如：做一套 12 页的校园创赛路演，科技感'
+};
+
+/**
+ * 切换 AI 作用域（本页 / 整稿）
+ * @param {string} scope page | deck
+ */
+function setAiScope(scope) {
+  const next = scope === 'deck' ? 'deck' : 'page';
+  aiState.scope = next;
+  $$('#aiScope .ai-scope-btn').forEach(function (btn) {
+    const on = btn.dataset.scope === next;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-checked', String(on));
+  });
+  if (el.aiInput) el.aiInput.placeholder = AI_PLACEHOLDERS[next];
+}
+
+/**
+ * 绑定作用域胶囊；切换视图时同步默认值
+ */
+function bindAiScope() {
+  const scope = $('#aiScope');
+  if (scope && !scope.dataset.bound) {
+    scope.dataset.bound = '1';
+    scope.addEventListener('click', function (e) {
+      const btn = e.target.closest('.ai-scope-btn');
+      if (btn) setAiScope(btn.dataset.scope);
+    });
+  }
+  setAiScope(aiState.scope);
+}
+
+/**
+ * 当前作用域
+ * @returns {string} page | deck
+ */
+function getAiScope() {
+  return aiState.scope === 'deck' ? 'deck' : 'page';
+}
 
 /**
  * 读取本地保存的模型配置
@@ -599,4 +644,4 @@ function sendToAiOrPipeline(text) {
   });
 }
 
-export { AI_CONFIG_KEY, AI_CHAT_KEY, AI_EDIT_MEMORY_KEY, AI_CHAT_LIMIT, AI_EDIT_MEMORY_LIMIT, AI_MODELS, aiState, loadAiConfig, saveAiConfig, loadAiMemory, saveAiChatHistory, saveAiEditMemory, recordAiEditMemory, aiRecentConversation, aiRecentEditMemory, updateAiMemoryBadge, hasAiApi, pushAiMessage, hideAiWelcome, showAiWelcome, scrollAiToBottom, pushAiTyping, copyAiText, activeModelName, updateAiModelLabel, renderAiAttachments, readAiAttachment, renderModelPop, selectModel, updateAiSendState, resetAiChat, sendAiMessage, sendToAiOrPipeline };
+export { AI_CONFIG_KEY, AI_CHAT_KEY, AI_EDIT_MEMORY_KEY, AI_CHAT_LIMIT, AI_EDIT_MEMORY_LIMIT, AI_MODELS, AI_PLACEHOLDERS, aiState, loadAiConfig, saveAiConfig, loadAiMemory, saveAiChatHistory, saveAiEditMemory, recordAiEditMemory, aiRecentConversation, aiRecentEditMemory, updateAiMemoryBadge, hasAiApi, pushAiMessage, hideAiWelcome, showAiWelcome, scrollAiToBottom, pushAiTyping, copyAiText, activeModelName, updateAiModelLabel, renderAiAttachments, readAiAttachment, renderModelPop, selectModel, updateAiSendState, resetAiChat, sendAiMessage, sendToAiOrPipeline, setAiScope, bindAiScope, getAiScope };

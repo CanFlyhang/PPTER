@@ -72,6 +72,10 @@ function buildAgentStateSummary(agent) {
       issues: (agent.review.issues || []).slice(0, 6)
     } : null,
     handoffs: (agent.handoffs || []).slice(-6),
+    // 整稿任务卡展示大纲页数（不改变单页跳转规则）
+    outlinePages: agent.context && agent.context.outline && Array.isArray(agent.context.outline.items)
+      ? agent.context.outline.items.length
+      : (agent.intent && agent.intent.pageTargets ? agent.intent.pageTargets.length : 0),
     attachments: (agent.context.attachments || []).map(function (item) {
       return { id: item.id, name: item.name, width: item.width, height: item.height };
     }),
@@ -114,9 +118,9 @@ function agentStateFingerprint(agent) {
  */
 function fallbackAgentDecision(agent) {
   if (!agent.intent) return { next: 'intent', reason: '先理解用户需求与修改范围' };
-  // 整稿任务在 M0 只有契约没有能力，直接安全结束，不进入元素级链路
+  // 整稿任务由 deck 编排器接管，不进入单页 fallback / enforce
   if (isDeckTask(agent.intent.task)) {
-    return { next: 'finish', reason: '整稿能力将在 2.0-M1 提供' };
+    return { next: 'finish', reason: '整稿任务由 deck 编排器接管' };
   }
   const isQa = agent.intent.task === 'qa' || agent.intent.scope === 'none';
   if (isQa) {

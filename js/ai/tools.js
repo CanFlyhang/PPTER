@@ -11,6 +11,7 @@ import { applyPipelineCompiled, isRetryableAiError, repairPipelinePlanLocally } 
 import { AI_LOCAL_REPAIR_LIMIT, aiMaxOutput, aiPipelineCall, aiPipelineTextCall } from './transport.js';
 import { validateDeckCompiled, validatePipelineCompiled } from './validate.js';
 import { state } from '../core/state.js';
+import { uid } from '../core/utils.js';
 
 /**
  * 记录一次 Agent 之间的交接
@@ -164,6 +165,10 @@ async function agentIntentStep(agent, step) {
       '- 美化、高级感、精致、优化视觉、提升设计感，且当前页已有内容 → beautify + restyle。',
       '- beautify 表示保留原设计做视觉精修，不是整页重做；不要把“更高级感”判断成 design + full_page。',
       '- 纯提问、解释、建议，不要求改页面 → qa + none。',
+      '- 用户明确要做“一套 / 整套 / 多页 deck / 一份完整的演示 / 帮我做个汇报” → gen_deck + deck；这类需求进入整稿大纲，不要判成单页 design。',
+      '- 用户要求“整稿统一风格 / 整套美化 / 整稿体检” → restyle_deck 或 audit_deck，不要判成单页 beautify。',
+      '- 只要提到“这一页 / 本页 / 当前页 / 这个元素 / 这段文字” → 必须优先判为单页任务（design / modify / beautify），不得判成 gen_deck。',
+      '- gen_deck 与单页触发词互斥：同时出现时以“这一页 / 本页 / 当前页”为准。',
       '- 用户没有明确要求删除 / 移除 / 合并 / 精简时，不要规划删除元素；删除只用于用户点名的元素。',
       '- 用户使用“这个 / 这三个小点 / 这些字 / 标题 / 正文”等模糊指代时，结合 elements 的 text、fontSize、位置判断，在 targets 中填写最多 6 个最可能的元素 id。',
       '- targets 必须逐字复制当前页 elements 中的 id；无法判断时返回空数组，不要编造。',
@@ -376,6 +381,8 @@ function unusedAttachments(plan) {
  */
 function ensureAttachmentPlacement(agent) {
   if (!agent.plan) return;
+  // 整稿逐页生成时不为每页重复放置同一批上传图片
+  if (agent.noAttachments) return;
   const missing = unusedAttachments(agent.plan);
   if (!missing.length) return;
   const placements = missing.slice(0, 3).map(function (item, index) {
@@ -624,7 +631,13 @@ async function agentLayoutStep(agent, step) {
       '- 遵守设计规范：画布 1280×720、安全边距 64、12 列网格、typeScale、maxElements 18、decorationBudget 4。',
       '- 文字、形状、图片必须是编辑器原生元素，文字不要转成图片。',
       '- 只输出 JSON，不要 Markdown、解释或代码块。'
-    ].join('\n'),
+    ].concat(agent.theme ? [
+      '',
+      '当前主题（JSON）：字号只能取 typeScale 中的 5 个值，颜色取自 palette；不要引入新字体。',
+      JSON.stringify(agent.theme),
+      agent.skeleton ? '本页骨架（JSON）：标题锚点、正文区、图区、页码区均已固定，元素不要越出安全边距。\n' + JSON.stringify(agent.skeleton) : '',
+      agent.deckMemoryPrompt ? 'deck 记忆：\n' + agent.deckMemoryPrompt : ''
+    ] : []).filter(Boolean).join('\n'),
     user: [
       '用户需求：' + agent.promptText,
       '需求分析（JSON）：\n' + JSON.stringify(agent.intent, null, 2),
@@ -785,7 +798,7 @@ function agentCompileStep(agent, step) {
   let repairs = 0;
   for (let i = 0; i < AI_LOCAL_REPAIR_LIMIT; i++) {
     try {
-      const compiled = compilePipelinePlan(plan, agent.slideId, agent.intent && agent.intent.permissions);
+      const compiled = compilePipelinePlan(plan, agent.slideId, agent.intent && agent.intent.permissions, agent.compileSlide);
       agent.plan = plan;
       agent.compiled = compiled;
       agent.report = null;
@@ -940,8 +953,8 @@ async function agentValidateStep(agent, step) {
   }
   step.run('正在校验图片可用性与元素边界');
   const brokenImages = await pruneBrokenImages(agent.compiled);
-  const report = validatePipelineCompiled(agent.compiled, agent.plan);
-  const design = validateDesignContract(agent.compiled);
+  const report = validatePipelineCompiled(agent.compiled, agent.plan, agent.theme);
+  const design = validateDesignContract(agent.compiled, agent.theme);
   report.warnings = report.warnings.concat(design.warnings).slice(0, 8);
   if (brokenImages.length) {
     report.warnings = ['已跳过 ' + brokenImages.length + ' 张无法加载的图片'].concat(report.warnings).slice(0, 8);
@@ -1087,6 +1100,92 @@ async function agentAnswerStep(agent, step) {
 }
 
 /**
+ * 构造页级（整稿逐页）Agent 运行状态：复用现有 layout/review/compile/validate
+ * @param {object} task 页任务（来自 deck-planner.buildPageTasks）
+ * @param {object} options theme / totalPages / card / memory / promptText
+ * @returns {object} 页级 Agent
+ */
+function createPageAgent(task, options) {
+  const opts = options || {};
+  const source = task && typeof task === 'object' ? task : {};
+  const theme = opts.theme || null;
+  const draft = {
+    id: uid('slide'),
+    role: source.role || 'content',
+    title: source.title || null,
+    notes: '',
+    background: { type: 'color', value: (theme && theme.palette && theme.palette.neutrals && theme.palette.neutrals[0]) || '#ffffff' },
+    elements: []
+  };
+  const context = {
+    page: (source.index || 0) + 1,
+    totalPages: opts.totalPages || 0,
+    elements: [],
+    selected: [],
+    attachments: [],
+    role: source.role || 'content',
+    title: source.title || '',
+    keyMessage: source.keyMessage || '',
+    skeleton: source.skeleton || null,
+    theme: theme
+  };
+  return {
+    promptText: opts.promptText || source.title || '',
+    extraText: '',
+    contextText: JSON.stringify(context),
+    context: context,
+    slideId: draft.id,
+    slide: draft,
+    compileSlide: draft,
+    noAttachments: true,
+    theme: theme,
+    skeleton: source.skeleton || null,
+    deckMemoryPrompt: opts.memory || '',
+    intent: {
+      task: 'design',
+      scope: 'full_page',
+      topic: source.title || '',
+      goal: source.keyMessage || '',
+      style: theme && theme.name ? theme.name : '',
+      audience: '',
+      targets: [],
+      pageTargets: [],
+      constraints: ['只生成这一页', '文字必须可编辑', '不得使用整页图片承载文字'],
+      mustInclude: (source.points || []).slice(0, 5),
+      summary: '整稿逐页：' + (source.roleLabel || source.role || '内容页'),
+      permissions: {
+        allowDelete: false,
+        allowRebuild: true,
+        allowAddPages: false,
+        allowDeletePages: false,
+        allowReorderPages: false,
+        hasExistingElements: false
+      }
+    },
+    resolution: null,
+    audit: null,
+    content: source.content || null,
+    assets: { images: [], searchUsed: false, summary: '整稿页面不使用外部图片' },
+    plan: null,
+    review: null,
+    compiled: null,
+    report: null,
+    answer: '',
+    applied: false,
+    attempts: {
+      intent: 1, resolve: 0, audit: 0, restyle: 0,
+      content: 1, assets: 0, layout: 0,
+      plan: 0, review: 0, compile: 0, validate: 0, repair: 0, answer: 0, finish: 0
+    },
+    handoffs: [],
+    lastTool: '',
+    lastError: '',
+    currentStep: null,
+    card: opts.card || null
+  };
+}
+
+/**
  * 应用整稿（页级）编译结果：以整稿快照为守卫，成功后只提交一次
  * @param {object} agent Agent 运行状态
  * @param {object} step 任务卡步骤
@@ -1190,4 +1289,4 @@ function agentApplyResult(agent, step) {
   return { ok: true, summary: summary, result: result };
 }
 
-export { recordAgentHandoff, recentHandoffs, normalizeReviewResult, normalizeContentResult, normalizeAssetResult, agentIntentStep, agentResolveStep, agentAuditStep, agentRestyleStep, agentContentStep, agentAssetsStep, unusedAttachments, ensureAttachmentPlacement, agentPlanStep, agentLayoutStep, agentReviewStep, agentCompileStep, agentValidateStep, agentRepairStep, agentAnswerStep, agentApplyResult };
+export { recordAgentHandoff, recentHandoffs, normalizeReviewResult, normalizeContentResult, normalizeAssetResult, agentIntentStep, agentResolveStep, agentAuditStep, agentRestyleStep, agentContentStep, agentAssetsStep, unusedAttachments, ensureAttachmentPlacement, agentPlanStep, agentLayoutStep, agentReviewStep, agentCompileStep, agentValidateStep, agentRepairStep, agentAnswerStep, createPageAgent, agentApplyResult };

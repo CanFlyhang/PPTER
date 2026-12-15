@@ -4,7 +4,8 @@
  * ============================================================ */
 import { shared } from '../core/shared.js';
 import { initAiPanel } from '../ai/panel.js';
-import { bindCanvas, bindInspector, bindPaste, bindPresenter, bindShortcuts, bindSlideList } from './bindings.js';
+import { startDeckGeneration } from '../ai/deck-run.js';
+import { bindCanvas, bindDeckUi, bindInspector, bindPaste, bindPresenter, bindShortcuts, bindSlideList } from './bindings.js';
 import { bindToolbar, buildShapeMenu } from './toolbar.js';
 import { el } from '../core/dom.js';
 import { snapshot, updateHistoryButtons } from '../core/history.js';
@@ -19,6 +20,8 @@ import { applyZoom, renderAll } from '../render/dom.js';
 import { loadFromStorage, normalizeElement } from '../storage/io.js';
 import { bindElMenu, bindThumbMenu } from '../ui/context-menu.js';
 import { bindDropdowns } from '../ui/dropdown.js';
+import { renderDeckView, restoreViewMode } from '../ui/deck-view.js';
+import { setGenerateHandler } from '../ui/outline-panel.js';
 
 /**
  * 初始化
@@ -70,6 +73,12 @@ function init() {
   initAiPanel();
   bindStageTabs();
   initOnboarding();
+
+  // M1：视图切换、大纲/主题面板与整稿生成入口
+  bindDeckUi();
+  setGenerateHandler(function (options) { startDeckGeneration(options); });
+  restoreViewMode();
+  renderDeckView();
 
   // 尝试读取同目录本地配置：仅在浏览器没有可用 API 配置时生效
   loadConfigFromUrl(true).then(function (loaded) {
