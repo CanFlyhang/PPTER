@@ -1038,6 +1038,29 @@ async function readSlides(page) {
         deckCount: (document.querySelector('#deckCount') || {}).textContent || '',
         thumbFailed: document.querySelectorAll('.thumb-item.is-failed').length,
         thumbFailedText: (document.querySelector('.thumb-item.is-failed') || {}).textContent || '',
+        failedTag: (document.querySelector('.deck-card.is-failed .deck-fail-tag') || {}).textContent || '',
+        failedPageNo: (document.querySelector('.deck-card.is-failed .deck-no') || {}).textContent || '',
+        failedRole: (document.querySelector('.deck-card.is-failed .role-badge') || {}).textContent || '',
+        failedName: (document.querySelector('.deck-card.is-failed .deck-name') || {}).textContent || '',
+        failInsideThumb: !!document.querySelector('.deck-card.is-failed .deck-thumb .deck-fail'),
+        metaClear: (function () {
+          const card = document.querySelector('.deck-card.is-failed');
+          if (!card) return false;
+          const meta = card.querySelector('.deck-meta');
+          const bar = card.querySelector('.deck-fail');
+          if (!meta || !bar) return false;
+          return meta.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom - 1;
+        })(),
+        failedGridIndex: (function () {
+          const grid = document.querySelector('#deckGrid');
+          const card = grid ? grid.querySelector('.deck-card.is-failed') : null;
+          return card ? Array.prototype.indexOf.call(grid.children, card) : -1;
+        })(),
+        railFailedIndex: (function () {
+          const list = document.querySelector('#slideList');
+          const item = list ? list.querySelector('.thumb-item.is-failed') : null;
+          return item ? Array.prototype.indexOf.call(list.children, item) : -1;
+        })(),
         segments: lastBar ? {
           total: lastBar.querySelectorAll('.pipe-seg').length,
           done: lastBar.querySelectorAll('.pipe-seg.is-done').length,
@@ -1063,6 +1086,16 @@ async function readSlides(page) {
       { count: failResult.thumbFailed, text: failResult.thumbFailedText });
     check('[P1-2] 失败原因对比度配色为 #b91c1c',
       failResult.reasonColor === 'rgb(185, 28, 28)', failResult.reasonColor);
+    check('[N-8] 失败占位卡标注页码与状态',
+      failResult.failedTag.indexOf('第 5 页 · 失败') >= 0 && failResult.failedPageNo === '05',
+      { tag: failResult.failedTag, pageNo: failResult.failedPageNo });
+    check('[N-8] 失败卡保留角色徽章与标题且不被原因条遮挡',
+      failResult.failedRole.length > 0 && failResult.failedName.length > 0 &&
+      failResult.failInsideThumb && failResult.metaClear,
+      { role: failResult.failedRole, name: failResult.failedName, inThumb: failResult.failInsideThumb, clear: failResult.metaClear });
+    check('[N-8] 网格与左栏失败页位置一致',
+      failResult.failedGridIndex >= 0 && failResult.failedGridIndex === failResult.railFailedIndex,
+      { grid: failResult.failedGridIndex, rail: failResult.railFailedIndex });
     check('[P1-2] 失败卡不再撑高整行（与普通卡等高）',
       Math.abs(failResult.failedHeight - failResult.normalHeight) <= 2,
       { failed: failResult.failedHeight, normal: failResult.normalHeight });
