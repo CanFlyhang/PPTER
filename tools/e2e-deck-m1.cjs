@@ -547,6 +547,23 @@ async function readSlides(page) {
     check('[ui] 主题面板 8 张卡', uiBase.themeCards === 8, uiBase.themeCards);
     check('[ui] 点选主题写回 deck.theme', uiBase.themeAfter === 'tech-dark' && uiBase.themeChanged, uiBase);
     check('[ui] 主题提示仅作用于新页面', uiBase.themeHint.indexOf('新生成页面') >= 0, uiBase.themeHint);
+    const crumb = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      const deckNode = document.querySelector('#crumbDeck');
+      const roleNode = document.querySelector('#crumbRole');
+      const title = deckNode ? deckNode.textContent : '';
+      if (roleNode) {
+        roleNode.value = 'data';
+        roleNode.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return {
+        title: title,
+        role: stateMod.state.slides[0].role,
+        past: stateMod.state.history.past.length
+      };
+    });
+    check('[ui] 单页视图显示 deck 标题且角色可改',
+      crumb.title === 'M1 测试文稿' && crumb.role === 'data' && crumb.past >= 1, crumb);
 
     // C. 作用域胶囊
     const scopeState = await page.evaluate(function () {

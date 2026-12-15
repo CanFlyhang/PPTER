@@ -19,6 +19,47 @@
   display: none !important;
 }
 
+/* ---------- 单页视图：deck 标题 + 当前页角色（U-09） ---------- */
+.stage-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  padding-left: 4px;
+  min-width: 0;
+  max-width: 380px;
+}
+
+.stage-crumb-deck {
+  font-size: 12px;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-crumb-sep { color: var(--text-4); font-size: 12px; }
+
+.stage-crumb-role {
+  height: 22px;
+  padding: 0 18px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M1 1.5 4 4.5 7 1.5' fill='none' stroke='%2371717a' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  color: var(--text-2);
+  font-size: 11px;
+  appearance: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.stage-crumb-role:hover { background: var(--bg-hover); color: var(--text); }
+.stage-crumb-role:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.stage-crumb-role:disabled { opacity: 0.5; cursor: default; }
+
 .tb-seg {
   display: inline-flex;
   align-items: center;
@@ -42,6 +83,9 @@
 .tb-seg-btn:hover { background: var(--bg-hover); color: var(--text); }
 .tb-seg-btn.on { background: var(--bg-panel); color: var(--text); box-shadow: var(--sh-1); }
 .tb-seg-btn:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+
+/* 空 deck 时隐藏左侧页列表，避免出现 1 / 0 的计数 */
+.app.no-slides .panel-left { display: none; }
 
 /* ---------- Deck 视图 ---------- */
 .deck-view {
@@ -149,6 +193,8 @@
 }
 .deck-card:hover .deck-ops,
 .deck-card:focus-within .deck-ops { opacity: 1; pointer-events: auto; }
+/* 失败页的重试入口常驻，避免只能靠 hover 发现 */
+.deck-card.is-failed .deck-ops { opacity: 1; pointer-events: auto; }
 .deck-ops button {
   height: 24px;
   padding: 0 8px;
