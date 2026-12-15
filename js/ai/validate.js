@@ -3,6 +3,7 @@
  * 模块：js/ai/validate.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
 import { aiApplyAction } from './legacy-actions.js';
+import { validatePageActions } from './page-actions.js';
 import { SLIDE_H, SLIDE_W } from '../core/constants.js';
 import { state } from '../core/state.js';
 
@@ -141,4 +142,40 @@ function validatePipelineCompiled(compiled, plan) {
   };
 }
 
-export { aiColorLuminance, aiContrastRatio, validatePipelineCompiled };
+/**
+ * 校验整稿（页级）编译结果：页数、目标页、角色、备注与背景
+ * 与单页校验分开实现，避免影响 1.0 的 full / patch 链路
+ * @param {object} compiled 编译结果（mode=deck）
+ * @returns {{ok:boolean, errors:string[], warnings:string[], metrics:object}} 校验报告
+ */
+function validateDeckCompiled(compiled) {
+  const errors = [];
+  const warnings = [];
+  if (!compiled || compiled.mode !== 'deck') {
+    return {
+      ok: false,
+      errors: ['编译结果不是整稿模式'],
+      warnings: warnings,
+      metrics: { mode: 'deck', actions: 0 }
+    };
+  }
+  const actions = Array.isArray(compiled.actions) ? compiled.actions : [];
+  // 页级动作在整稿克隆上预演；这里只校验结构，不重复做权限判定
+  const checked = validatePageActions(
+    { deck: state.deck, slides: state.slides, current: state.current },
+    actions,
+    { allowAddPages: true, allowDeletePages: true, allowReorderPages: true }
+  );
+  checked.errors.forEach(function (item) {
+    errors.push(item.code + '：' + item.message);
+  });
+  if (!actions.length) warnings.push('整稿方案没有产生任何页级动作');
+  return {
+    ok: !errors.length,
+    errors: errors,
+    warnings: warnings.slice(0, 8),
+    metrics: { mode: 'deck', actions: actions.length, pages: state.slides.length }
+  };
+}
+
+export { aiColorLuminance, aiContrastRatio, validatePipelineCompiled, validateDeckCompiled };

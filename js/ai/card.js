@@ -23,11 +23,13 @@ function createAgentCard() {
       '<div class="pipe-foot"></div>' +
     '</div></div>';
   const stepsWrap = node.querySelector('.pipe-steps');
+  const head = node.querySelector('.pipe-head');
   const badge = node.querySelector('.pipe-badge');
   const result = node.querySelector('.pipe-result');
   const foot = node.querySelector('.pipe-foot');
   let lastStreamScroll = 0;
   let stepSeq = 0;
+  let privacyNode = null;
 
   hideAiWelcome();
   el.aiMessages.appendChild(node);
@@ -163,6 +165,20 @@ function createAgentCard() {
   return {
     node: node,
     beginStep: beginStep,
+    /**
+     * 展示发送范围摘要（只描述请求元数据，不含密钥与图片像素）
+     * @param {string} line 摘要文案
+     */
+    setPrivacy: function (line) {
+      const text = String(line || '').trim();
+      if (!text) return;
+      if (!privacyNode) {
+        privacyNode = document.createElement('p');
+        privacyNode.className = 'pipe-privacy';
+        head.insertAdjacentElement('afterend', privacyNode);
+      }
+      privacyNode.textContent = text;
+    },
     /**
      * 开始流式展示问答结果
      */

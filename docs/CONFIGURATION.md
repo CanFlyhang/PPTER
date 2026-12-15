@@ -80,12 +80,23 @@ node tools/serve.js
 
 | 键 | 内容 | 清理方式 |
 | --- | --- | --- |
-| `ppter.deck.v1` | 幻灯片文档与当前页 | 新建/导入文档或清除站点数据 |
+| `ppter.deck.v1` | 幻灯片文档与当前页（键名不变，2.0 起载荷为 schema v2） | 新建/导入文档或清除站点数据 |
+| `ppter.deck.v1.backup` | 首次从 1.0 存档迁移时的原文备份，只在不存在时写入 | 手动删除该键（一般无需清理） |
 | `ppter.ai.config` | 当前 AI 配置 | 模型设置 → 清除 |
 | `ppter.models` | 模型清单 | 模型设置 → 删除自定义模型 |
 | `ppter.ai.chat.v1` | 对话记忆 | 「新对话」清空 |
 | `ppter.ai.memory.v1` | 修改记忆 | 清除站点数据 |
 | `ppter.prefs` | 界面偏好 | 设置页恢复默认 |
+
+### 3.1 存档格式与兼容方向
+
+- 保存与导出统一写入 **schema v2**（`schemaVersion: 2`），新增 `theme`、`outline`、页 `role/title/notes`、`meta`。
+- 1.0 的本地存档与导出 JSON 会在打开时自动迁移，无需手动转换；迁移前原文写入 `ppter.deck.v1.backup`。
+- 迁移是幂等的，元素、坐标、文本与未知字段零丢失。
+- **旧 → 新必须兼容；新 → 旧不承诺**：用 1.0 打开 v2 存档仍能读到页面与元素，但会丢主题、大纲与备注元数据。
+- M0 不改存储键、不引入 IndexedDB；存储迁移到 IndexedDB 属 M3（Q3）。
+
+字段级说明见 [SCHEMA-V2.md](SCHEMA-V2.md)。
 
 ## 4. 输出与超时
 

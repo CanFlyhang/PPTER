@@ -2,6 +2,7 @@
  * 总控 Agent：状态摘要、决策与本地策略
  * 模块：js/ai/orchestrator.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
+import { isDeckTask } from './plan.js';
 import { AI_AGENT_TOOL_LIMITS, AI_AGENT_TOOLS, aiPipelineCall } from './transport.js';
 
 /* ---------- 总控 Agent：动态决定下一步与是否停止 ---------- */
@@ -18,8 +19,10 @@ function buildAgentStateSummary(agent) {
     intent: agent.intent ? {
       task: agent.intent.task,
       scope: agent.intent.scope,
+      deck: isDeckTask(agent.intent.task),
       summary: agent.intent.summary,
       targets: agent.intent.targets,
+      pageTargets: agent.intent.pageTargets || [],
       permissions: agent.intent.permissions
     } : null,
     resolution: agent.resolution ? {
@@ -87,7 +90,8 @@ function buildAgentStateSummary(agent) {
  */
 function agentStateFingerprint(agent) {
   return JSON.stringify([
-    agent.intent ? agent.intent.task + ':' + agent.intent.scope : '',
+    agent.intent ? agent.intent.task + ':' + agent.intent.scope + ':' +
+      (agent.intent.pageTargets || []).join(',') : '',
     agent.resolution ? agent.resolution.mode + ':' + agent.resolution.candidates.map(function (c) { return c.id; }).join(',') : '',
     agent.audit ? 'audit:' + agent.audit.density.label : '',
     agent.content ? 'content:' + agent.content.sections.length : '',
@@ -110,6 +114,10 @@ function agentStateFingerprint(agent) {
  */
 function fallbackAgentDecision(agent) {
   if (!agent.intent) return { next: 'intent', reason: '先理解用户需求与修改范围' };
+  // 整稿任务在 M0 只有契约没有能力，直接安全结束，不进入元素级链路
+  if (isDeckTask(agent.intent.task)) {
+    return { next: 'finish', reason: '整稿能力将在 2.0-M1 提供' };
+  }
   const isQa = agent.intent.task === 'qa' || agent.intent.scope === 'none';
   if (isQa) {
     if (!agent.answer) return { next: 'answer', reason: '纯问答，直接生成回答' };
@@ -154,6 +162,8 @@ function fallbackAgentDecision(agent) {
  * @returns {string} 可执行的下一步
  */
 function enforceAgentTransition(next, agent) {
+  // 整稿任务只允许结束，避免总控把它导到单页 plan/compile
+  if (agent.intent && isDeckTask(agent.intent.task)) return 'finish';
   const isQa = agent.intent && (agent.intent.task === 'qa' || agent.intent.scope === 'none');
   if (isQa) return agent.answer ? 'finish' : 'answer';
   const fullPage = !!(agent.intent && agent.intent.scope === 'full_page');
