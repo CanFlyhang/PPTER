@@ -1,0 +1,15 @@
+{
+  "startedAt": "2026-12-16T07:29:15.980Z",
+  "baseUrl": "https://api.deepseek.com/v1",
+  "model": "deepseek-flash",
+  "imageLayer": "off",
+  "steps": [
+    {
+      "step": "intent+outline",
+      "ms": 24324,
+      "confirm": "生成并追加"
+    }
+  ],
+  "ok": false,
+  "error": "402 Insufficient Balance：余额不足，已按约定立即停止，未重试"
+}

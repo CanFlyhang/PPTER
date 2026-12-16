@@ -95,6 +95,7 @@ function installMeter() {
     browser = await puppeteer.launch({
       executablePath: EXE,
       headless: true,
+      protocolTimeout: 900000,
       args: ['--no-sandbox', '--disable-dev-shm-usage'].concat(proxyArgs())
     });
     const page = await browser.newPage();
@@ -166,7 +167,21 @@ function installMeter() {
       if (replace) replace.click();
       document.querySelector('#btnDeckGenerate').click();
     });
-    await page.waitForSelector('.deck-diff', { visible: true, timeout: 900000 });
+    // 402 余额不足时立即停止，不重跑
+    await page.waitForFunction(function () {
+      if (document.querySelector('.deck-diff')) return 'staged';
+      const net = window.__m3net;
+      if (net && net.errors && net.errors.some(function (e) { return String(e).indexOf('402') === 0; })) return '402';
+      return false;
+    }, { timeout: 900000, polling: 1000 });
+    const stopReason = await page.evaluate(function () {
+      if (document.querySelector('.deck-diff')) return 'staged';
+      return '402';
+    });
+    if (stopReason === '402') {
+      await page.screenshot({ path: path.join(SHOT_DIR, 'real-402.png') });
+      throw new Error('402 Insufficient Balance：余额不足，已按约定立即停止，未重试');
+    }
     report.steps.push({ step: 'generate+stage', ms: Date.now() - t1 });
     await page.screenshot({ path: path.join(SHOT_DIR, 'real-diff.png') });
 
