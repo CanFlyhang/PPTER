@@ -17,18 +17,22 @@ import { loadConfigFromUrl } from '../models/models.js';
 import { bindStageTabs } from '../models/providers.js';
 import { initOnboarding } from './onboarding.js';
 import { applyZoom, renderAll } from '../render/dom.js';
-import { backupCorruptStorage, describeDeckError, flushAutoSave, loadFromStorage, normalizeElement } from '../storage/io.js';
+import { backupCorruptStorage, describeDeckError, flushAutoSave, initStorage, loadDeckDocument, normalizeElement } from '../storage/io.js';
 import { bindElMenu, bindThumbMenu } from '../ui/context-menu.js';
 import { bindDropdowns } from '../ui/dropdown.js';
 import { renderDeckView, restoreViewMode } from '../ui/deck-view.js';
 import { setGenerateHandler } from '../ui/outline-panel.js';
+import { bindImageSettings } from '../ui/image-settings.js';
 
 /**
- * 初始化
+ * 初始化：先确定存储模式（IndexedDB 优先），再读取存档
+ * @returns {Promise<void>}
  */
-function init() {
+async function init() {
+  if (typeof window !== 'undefined') window.__PPTER_READY__ = false;
+  await initStorage();
   // 读取本地存档，没有则使用示例内容
-  const saved = loadFromStorage();
+  const saved = await loadDeckDocument();
   if (saved && saved.ok === false) {
     // 存档结构异常（如重复页 id）：先备份原文，再提示可操作的处理方式
     const backedUp = backupCorruptStorage(saved.raw);
@@ -86,6 +90,7 @@ function init() {
 
   initAiPanel();
   bindStageTabs();
+  bindImageSettings();
   initOnboarding();
 
   // M1：视图切换、大纲/主题面板与整稿生成入口
@@ -101,13 +106,14 @@ function init() {
 
   // 首屏淡入
   el.stageInner.classList.add('fade-in');
+  if (typeof window !== 'undefined') window.__PPTER_READY__ = true;
 }
 
 // 等待布局稳定后再计算缩放
 if (document.readyState === 'complete' || document.readyState === 'interactive') {
-  requestAnimationFrame(init);
+  requestAnimationFrame(function () { init(); });
 } else {
-  document.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(init); });
+  document.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(function () { init(); }); });
 }
 
 export { init };

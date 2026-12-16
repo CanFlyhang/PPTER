@@ -559,8 +559,12 @@ async function sendPrompt(page, text) {
       const io = await import('/js/storage/io.js');
       io.flushAutoSave();
     });
-    await page.evaluate(function () {
+    await page.evaluate(async function () {
+      const io = await import('/js/storage/io.js');
+      const idb = await import('/js/storage/idb.js');
+      io.flushAutoSave();
       localStorage.clear();
+      await idb.idbClearAll();
       localStorage.setItem('ppter.onboarding.v1', '1');
     });
     await page.reload({ waitUntil: 'networkidle2', timeout: 30000 });
@@ -646,7 +650,11 @@ async function sendPrompt(page, text) {
 
     // D. 清空存档进入示例 deck
     const errorsBefore = pageErrors.length;
-    await page.evaluate(function () { localStorage.clear(); });
+    await page.evaluate(async function () {
+      const idb = await import('/js/storage/idb.js');
+      localStorage.clear();
+      await idb.idbClearAll();
+    });
     await page.reload({ waitUntil: 'networkidle2', timeout: 30000 });
     const starter = await page.evaluate(async function () {
       const stateMod = await import('/js/core/state.js');

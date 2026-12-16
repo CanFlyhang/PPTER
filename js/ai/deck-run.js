@@ -19,6 +19,9 @@ import {
 import { agentCompileStep, agentLayoutStep, agentReviewStep, agentValidateStep, createPageAgent } from './tools.js';
 import { applyPipelineCompiled } from './repair.js';
 import { describeAiPayload } from './privacy.js';
+import { buildImageJobs, attachImagesToPages, confirmImageGeneration, runImageLayer } from './image-layer.js';
+import { hasImageApi } from './image-provider.js';
+import { planImageSlots, layoutOverrides, validateImagePlan, estimateImageRun } from '../deck/image-spec.js';
 import { commit, snapshot, undo } from '../core/history.js';
 import { shared } from '../core/shared.js';
 import { MAX_SLIDES } from '../core/schema.js';
@@ -67,8 +70,10 @@ function buildDeckActions(results, oldIds, mode) {
     return {
       op: 'addSlide',
       role: page.role,
+      layout: page.layoutId || null,
       background: page.background,
-      elements: page.elements
+      elements: page.elements,
+      image: page.image || null
     };
   });
   if (mode !== 'replace') return { actions: actions, error: '' };
@@ -322,11 +327,32 @@ async function generateStage(agent, opts) {
     memoryPrompt = '';
   }
 
-  const tasks = buildPageTasks(outline, theme);
+  let tasks = buildPageTasks(outline, theme);
   const results = [];
   let failed = 0;
   let calls = 1;
   let budgetStop = '';
+
+  // 图片层：页面生成前先按角色排好图片位并锁定版式（封面 L02 / 章节 L06 / 内容 L09 / 结尾 L12）
+  const deckInfo = {
+    topic: outline.scenario || outline.goal || '',
+    style: outline.style || '',
+    palette: {
+      bg: theme.palette && theme.palette.neutrals ? theme.palette.neutrals[0] : '#0a0a0d',
+      surface: theme.palette && theme.palette.neutrals ? theme.palette.neutrals[1] : '#121216',
+      accent: theme.palette ? theme.palette.accent : '#2f6bff'
+    }
+  };
+  const imagesEnabled = hasImageApi();
+  const imagePlan = imagesEnabled ? planImageSlots(outline.items) : { slots: [], pageCount: total, errors: [] };
+  if (imagesEnabled && imagePlan.slots.length) {
+    layoutOverrides(outline.items, imagePlan).forEach(function (item) {
+      if (outline.items[item.index]) outline.items[item.index].layout = item.layoutId;
+    });
+    // 版式覆盖后重建任务，保证图片位与骨架一致
+    tasks = buildPageTasks(outline, theme);
+  }
+  const imageJobs = imagesEnabled ? buildImageJobs(imagePlan, tasks, deckInfo) : [];
 
   for (let i = 0; i < tasks.length; i++) {
     if (state.deckRun.cancelled) break;
@@ -343,8 +369,63 @@ async function generateStage(agent, opts) {
       continue;
     }
     calls += 2;
+    const pageOpts = {
+      pageNumber: i + 1,
+      role: task.role,
+      title: task.title,
+      roleLabel: task.roleLabel,
+      task: task
+    };
     const page = await runPage(agent, task, theme, card, total, memoryPrompt);
+    /**
+     * 模型页不合格时用本地排版兜底，保证整稿页数不缺
+     * @param {string} reason 原失败原因
+     * @returns {boolean} 是否兜底成功
+     */
+    const acceptLocalFallback = function (reason) {
+      // 仅在图片层开启时兜底：图片位已按大纲排定，缺页会让图片位与页码错位
+      if (!imagesEnabled) return false;
+      const local = normalizeDeckPage({}, task.skeleton, theme, pageOpts);
+      const localFit = checkSkeletonFit(local, task.skeleton);
+      const localDensity = validateDensity(local, {
+        role: task.role,
+        layout: task.skeleton,
+        layoutId: task.layoutId,
+        accent: theme.palette && theme.palette.accent,
+        bodySize: theme.typeScale && theme.typeScale.body
+      });
+      if (!localFit.ok || !localDensity.ok) return false;
+      results.push({
+        index: i,
+        role: task.role,
+        title: task.title,
+        layoutId: task.layoutId,
+        background: local.background,
+        elements: local.elements
+      });
+      outline.items[i].status = 'generated';
+      outline.items[i].error = '本地排版兜底：' + reason;
+      state.deckRun.statuses[i] = 'generated';
+      state.deckRun.preview.push({
+        index: i,
+        role: task.role,
+        title: task.title,
+        status: 'generated',
+        slide: {
+          id: 'preview_' + i,
+          role: task.role,
+          title: task.title,
+          notes: '',
+          background: local.background,
+          elements: local.elements
+        }
+      });
+      card.endPage('done', '本地排版兜底（模型页未通过校验）');
+      renderDeckView();
+      return true;
+    };
     if (!page.ok) {
+      if (acceptLocalFallback(page.error || '模型页未通过校验')) continue;
       failed += 1;
       outline.items[i].status = 'failed';
       outline.items[i].error = page.error;
@@ -353,13 +434,7 @@ async function generateStage(agent, opts) {
       renderDeckView();
       continue;
     }
-    const normalized = normalizeDeckPage(page.compiled, task.skeleton, theme, {
-      pageNumber: i + 1,
-      role: task.role,
-      title: task.title,
-      roleLabel: task.roleLabel,
-      task: task
-    });
+    const normalized = normalizeDeckPage(page.compiled, task.skeleton, theme, pageOpts);
     // 骨架校验：标题锚点、越界、叠字、遮挡、装饰压字
     const fit = checkSkeletonFit(normalized, task.skeleton);
     // 密度硬校验 D1–D8 / D10：空卡、短标签卡、字数、字阶、行宽、强调触点、无口径数字
@@ -372,6 +447,7 @@ async function generateStage(agent, opts) {
     });
     if (!fit.ok || !density.ok) {
       const reason = '版式校验未通过：' + fit.errors.concat(density.errors).join('；');
+      if (acceptLocalFallback(reason)) continue;
       failed += 1;
       outline.items[i].status = 'failed';
       outline.items[i].error = reason;
@@ -384,6 +460,7 @@ async function generateStage(agent, opts) {
       index: i,
       role: task.role,
       title: task.title,
+      layoutId: task.layoutId,
       background: normalized.background,
       elements: normalized.elements
     });
@@ -420,6 +497,45 @@ async function generateStage(agent, opts) {
     card.fail(reason);
     return { ok: false, deck: true, reason: reason };
   }
+
+  // 图片层：先确认张数 / 花费 / 耗时，再并发 2 生成；失败按三级兜底
+  let imageStats = null;
+  let imageDecision = 'skipped';
+  const runnableJobs = imageJobs.filter(function (job) {
+    return results.some(function (page) { return page.index === job.index; });
+  });
+  if (imagesEnabled && runnableJobs.length && results.length) {
+    const estimate = estimateImageRun(runnableJobs.length);
+    const step = card.beginStep('图片层',
+      '预计 ' + estimate.count + ' 张 · ¥' + estimate.cost.toFixed(2) +
+      ' · 约 ' + Math.round(estimate.seconds / 60) + ' 分钟', { next: 'images', count: estimate.count });
+    const confirmed = await confirmImageGeneration(runnableJobs);
+    if (!confirmed) {
+      imageDecision = 'cancelled';
+      step.done('已跳过图片，保留无图版式');
+    } else {
+      imageDecision = 'confirmed';
+      const run = await runImageLayer(runnableJobs, card, theme, results);
+      imageStats = run.stats;
+      const attached = attachImagesToPages(results, runnableJobs, theme);
+      results.length = 0;
+      attached.forEach(function (page) { results.push(page); });
+      // 预览同步图片结果，避免应用前 Deck 视图闪回无图版
+      state.deckRun.preview.forEach(function (item) {
+        const hit = results.filter(function (page) { return page.index === item.index; })[0];
+        if (!hit) return;
+        item.slide.background = hit.background;
+        item.slide.elements = hit.elements;
+      });
+      step.done('图片 ' + imageStats.generated + ' 张成功' +
+        (imageStats.procedural ? ' · ' + imageStats.procedural + ' 张程序化兜底' : '') +
+        (imageStats.none ? ' · ' + imageStats.none + ' 张退回无图' : '') +
+        ' · 计费 ' + imageStats.billed + ' 次（¥' + imageStats.cost.toFixed(2) + '）',
+        { stats: imageStats });
+      renderDeckView();
+    }
+  }
+  const imageQuota = imagesEnabled ? validateImagePlan(imagePlan, outline.items) : { ok: true, errors: [], metrics: {} };
 
   // 整稿 D9：同族 ≤2、不连续；内容页至少三种构图
   const layoutReport = validateDeckLayouts(tasks);
@@ -498,6 +614,13 @@ async function generateStage(agent, opts) {
 
   const summary = '已生成 ' + results.length + ' 页' +
     (failed ? '，失败 ' + failed + ' 页（可在任务卡或 Deck 视图单页重试）' : '') +
+    (imageStats
+      ? '；图片 ' + imageStats.generated + ' 张' +
+        (imageStats.procedural ? ' / 兜底 ' + imageStats.procedural + ' 张' : '') +
+        (imageStats.none ? ' / 无图 ' + imageStats.none + ' 张' : '') +
+        '（计费 ' + imageStats.billed + ' 次，¥' + imageStats.cost.toFixed(2) + '）'
+      : (imagesEnabled && imageDecision === 'cancelled' ? '；已跳过图片' : '')) +
+    (imageQuota.ok ? '' : '；图片配额提醒：' + imageQuota.errors.join('；')) +
     (layoutReport.ok ? '' : '；版式提醒：' + layoutReport.errors.join('；')) +
     '；一次撤销可回到生成前';
   return {
@@ -506,6 +629,7 @@ async function generateStage(agent, opts) {
     applied: true,
     pages: results.length,
     failed: failed,
+    images: imageStats,
     summary: summary
   };
 }

@@ -122,7 +122,10 @@ function normalizePageAction(raw) {
       role: SLIDE_ROLES.indexOf(raw.role) >= 0 ? raw.role : 'content'
     };
     if (raw.background) out.background = raw.background;
+    if (typeof raw.layout === 'string') out.layout = raw.layout.slice(0, 8);
     if (Array.isArray(raw.elements)) out.elements = raw.elements.filter(isPlainObject);
+    // 图片层元数据（蒙版 / 对比度 / 判废原因）随页保留，便于导出与复检
+    if (isPlainObject(raw.image)) out.image = raw.image;
     return out;
   }
 
@@ -226,8 +229,10 @@ function runPageActions(draft, actions, permissions) {
         role: action.role,
         title: null,
         notes: '',
+        layout: action.layout || null,
         background: background,
-        elements: elements
+        elements: elements,
+        image: action.image ? deepClone(action.image) : null
       });
       if (at <= working.current) working.current += 1;
       stats.added += 1;

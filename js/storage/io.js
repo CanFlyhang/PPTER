@@ -11,6 +11,8 @@ import { state } from '../core/state.js';
 import { currentSlide, download, hexA, hexToRgba, toast, uid } from '../core/utils.js';
 import { applyZoom, imageFilterCss, renderAll, shapePathD } from '../render/dom.js';
 import { uiPrefs } from '../settings/prefs.js';
+import { idbClearAll, idbGetDoc, idbInit, idbPutAssets, idbPutDoc, idbReady } from './idb.js';
+import { assetIdFor, eachImage, isDataUrl, prepareDocImages, resolveDocImages } from './assets.js';
 
 /* ============================================================
  * 十四、导入 / 导出 / 保存
@@ -19,11 +21,69 @@ import { uiPrefs } from '../settings/prefs.js';
 /** 首次迁移前的只读备份键：只在不存在时写入，永不覆盖 */
 const BACKUP_KEY = STORAGE_KEY + '.backup';
 
+/** IndexedDB 文档键 */
+const IDB_DOC_KEY = 'deck.current';
+
+/** 当前存储模式：idb（主）| local（降级） */
+let storageMode = 'local';
+
+/** 串行化落盘，避免并发写同一文档 */
+let saveChain = Promise.resolve();
+
 /** 保存失败时驻留的提示节点 */
 let saveErrorNode = null;
 
 /** 是否存在尚未落盘的改动（防抖窗口内或上次保存失败） */
 let pendingSave = false;
+
+/**
+ * 初始化存储：优先打开 IndexedDB，失败则降级 localStorage
+ * @returns {Promise<string>} idb | local
+ */
+async function initStorage() {
+  try {
+    await idbInit();
+  } catch (err) {
+    /* 打不开就降级 */
+  }
+  storageMode = idbReady() ? 'idb' : 'local';
+  return storageMode;
+}
+
+/**
+ * 当前存储模式
+ * @returns {string} idb | local
+ */
+function getStorageMode() {
+  return storageMode;
+}
+
+/**
+ * 把文档中的 data URL 换成资源引用（同步，供降级镜像使用）
+ * @param {object} doc v2 文档
+ * @returns {object} 镜像文档
+ */
+function mirrorDocument(doc) {
+  const clone = JSON.parse(JSON.stringify(doc || {}));
+  eachImage(clone, function (holder, key, value) {
+    if (isDataUrl(value)) holder[key] = 'idb:' + assetIdFor(value);
+  });
+  return clone;
+}
+
+/**
+ * 清空全部本地存储（含 IndexedDB），供「清空存档」与测试使用
+ * @returns {Promise<boolean>} 是否清空
+ */
+async function clearAllStorage() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(BACKUP_KEY);
+  } catch (err) {
+    /* 忽略 */
+  }
+  return idbClearAll();
+}
 
 /**
  * 显示 / 复用保存失败提示：说明数据仍在内存，并提供重试与导出
@@ -98,11 +158,23 @@ function writeMigrationBackup(raw) {
 }
 
 /**
- * 保存到 localStorage（始终写入 schema v2）
- * @param {boolean} silent 是否静默保存
+ * 标记保存成功：更新状态栏并按需提示
+ * @param {boolean} silent 是否静默
  */
-function saveToStorage(silent) {
-  pendingSave = false;
+function markSaved(silent) {
+  clearSaveError();
+  const d = new Date();
+  const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (el.statusSave) el.statusSave.textContent = '已保存 ' + time;
+  if (!silent) toast('已保存到浏览器本地');
+}
+
+/**
+ * 保存到 localStorage（降级路径，始终写入完整 data URL）
+ * @param {boolean} silent 是否静默保存
+ * @returns {boolean} 是否成功
+ */
+function saveToLocal(silent) {
   try {
     const payload = JSON.stringify(serializeDeck({
       deck: state.deck,
@@ -110,11 +182,7 @@ function saveToStorage(silent) {
       current: state.current
     }));
     localStorage.setItem(STORAGE_KEY, payload);
-    clearSaveError();
-    const d = new Date();
-    const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    el.statusSave.textContent = '已保存 ' + time;
-    if (!silent) toast('已保存到浏览器本地');
+    markSaved(silent);
     return true;
   } catch (err) {
     // 配额失败时保留内存中的文稿，提示导出并允许重试；静默自动保存也必须可见
@@ -124,6 +192,73 @@ function saveToStorage(silent) {
     return false;
   }
 }
+
+/**
+ * 保存到 IndexedDB：文档存引用，图片 Blob 存资源表
+ * @param {object} doc v2 文档
+ * @param {boolean} silent 是否静默
+ * @returns {Promise<boolean>} 是否成功
+ */
+async function saveToIdb(doc, silent) {
+  let prep = null;
+  try {
+    prep = await prepareDocImages(doc, { downsample: true });
+  } catch (err) {
+    prep = null;
+  }
+  if (!prep) return saveToLocal(silent);
+  const ok = await idbPutDoc(IDB_DOC_KEY, prep.doc);
+  if (!ok) {
+    storageMode = 'local';
+    return saveToLocal(silent);
+  }
+  await idbPutAssets(prep.assets);
+  markSaved(silent);
+  return true;
+}
+
+/**
+ * 保存到本地：IndexedDB 为主，localStorage 只保留降级镜像
+ * 降级镜像同步写入，保证 pagehide / beforeunload 时大纲与文本不丢。
+ * @param {boolean} silent 是否静默保存
+ * @returns {boolean} 是否成功
+ */
+function saveToStorage(silent) {
+  pendingSave = false;
+  if (storageMode !== 'idb') return saveToLocal(silent);
+  // 测试入口：模拟两种存储同时写入失败，验证提示与重试
+  if (typeof window !== 'undefined' && window.__PPTER_FORCE_IDB_FAIL__ === true) {
+    pendingSave = true;
+    showSaveError('QuotaExceededError');
+    if (!silent) toast('保存失败：本地存储空间不足，请导出 JSON 备份', 'warn');
+    return false;
+  }
+  let doc = null;
+  try {
+    doc = serializeDeck({
+      deck: state.deck,
+      slides: state.slides,
+      current: state.current
+    });
+  } catch (err) {
+    doc = null;
+  }
+  if (!doc) return saveToLocal(silent);
+  // 同步镜像：图片用内容哈希引用，体积与图片数量无关
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(mirrorDocument(doc)));
+  } catch (err) {
+    // 镜像写不进去不阻断主存储
+  }
+  saveChain = saveChain.then(function () {
+    return saveToIdb(doc, silent);
+  }).catch(function (err) {
+    pendingSave = true;
+    showSaveError(err && err.message ? err.message : 'IndexedDB 写入失败');
+  });
+  return true;
+}
+
 
 /**
  * 延迟自动保存
@@ -196,6 +331,82 @@ function backupCorruptStorage(raw) {
     return false;
   }
 }
+
+/**
+ * 读取本地文档：IndexedDB 优先，localStorage 镜像按时间戳兜底
+ * - 镜像更新（含外部写入的旧版存档）时以镜像为准；
+ * - 镜像里的 idb: 引用回填为 data URL 后再进入 schema 校验。
+ * @returns {Promise<object|null>} 与 loadFromStorage 同构的结果，另带 source
+ */
+async function loadDeckDocument() {
+  let idbDoc = null;
+  try {
+    idbDoc = await idbGetDoc(IDB_DOC_KEY);
+  } catch (err) {
+    idbDoc = null;
+  }
+  let localRaw = null;
+  try {
+    localRaw = localStorage.getItem(STORAGE_KEY);
+  } catch (err) {
+    localRaw = null;
+  }
+  let localDoc = null;
+  if (localRaw) {
+    try {
+      localDoc = JSON.parse(localRaw);
+    } catch (err) {
+      localDoc = null;
+    }
+  }
+  const localUpdated = localDoc && typeof localDoc.updatedAt === 'number' ? localDoc.updatedAt : 0;
+  const idbUpdated = idbDoc && typeof idbDoc.updatedAt === 'number' ? idbDoc.updatedAt : 0;
+  const externalSeed = !!localDoc && (localDoc.schemaVersion == null || !localDoc.id);
+  const localWins = !!localDoc && (!idbDoc || externalSeed ||
+    (localDoc.id && idbDoc.id && localDoc.id !== idbDoc.id) || localUpdated > idbUpdated);
+
+  if (localWins) {
+    // 镜像里的图片是 idb: 引用，需先回填 data URL 再进入 schema 校验
+    const resolved = await resolveDocImages(localDoc);
+    const result = hydrateDeck(resolved.doc);
+    if (result.ok) {
+      if (result.migrated && localRaw) writeMigrationBackup(localRaw);
+      result.source = 'local';
+      if (resolved.missing.length) {
+        result.warnings.push({
+          code: 'W_IMAGE_MISSING',
+          path: '',
+          message: resolved.missing.length + ' 张图片资源缺失，已按无图版式显示'
+        });
+      }
+    } else {
+      result.raw = localRaw;
+    }
+    return result;
+  }
+  if (!localDoc && localRaw) {
+    const result = loadFromStorage();
+    if (result) result.source = 'local';
+    return result;
+  }
+  if (!idbDoc) return null;
+  const resolved = await resolveDocImages(idbDoc);
+  const result = hydrateDeck(resolved.doc);
+  if (result.ok) {
+    result.source = 'idb';
+    if (resolved.missing.length) {
+      result.warnings.push({
+        code: 'W_IMAGE_MISSING',
+        path: '',
+        message: resolved.missing.length + ' 张图片资源缺失，已按无图版式显示'
+      });
+    }
+    // v1 升级备份仍以原始镜像为准
+    if (result.migrated && localRaw) writeMigrationBackup(localRaw);
+  }
+  return result;
+}
+
 
 /**
  * 把加载 / 导入错误转成可操作提示
@@ -602,4 +813,4 @@ async function exportPng() {
   }
 }
 
-export { saveToStorage, scheduleAutoSave, flushAutoSave, loadFromStorage, backupCorruptStorage, describeDeckError, showSaveError, exportJson, importJson, normalizeElement, loadCanvasImage, drawCanvasImage, fillCanvasGradient, drawCanvasOverlay, drawBackgroundToCanvas, wrapCanvasText, drawElementToCanvas, exportPng };
+export { saveToStorage, scheduleAutoSave, flushAutoSave, loadFromStorage, loadDeckDocument, initStorage, getStorageMode, clearAllStorage, backupCorruptStorage, describeDeckError, showSaveError, exportJson, importJson, normalizeElement, loadCanvasImage, drawCanvasImage, fillCanvasGradient, drawCanvasOverlay, drawBackgroundToCanvas, wrapCanvasText, drawElementToCanvas, exportPng };

@@ -334,6 +334,21 @@
 .settings-row:first-child { padding-top: 0; }
 .settings-row:last-child { padding-bottom: 0; border-bottom: none; }
 .settings-value { color: var(--text); font-variant-numeric: tabular-nums; }
+.settings-input {
+  width: 320px;
+  max-width: 60%;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+  text-align: left;
+}
+.settings-input:focus { border-color: #a1a1aa; outline: none; }
+
 
 .settings-actions { display: flex; gap: 8px; margin-top: 16px; }
 .settings-btn {

@@ -710,3 +710,80 @@
   .theme-panel { width: 320px; }
   .tb-seg-btn { padding: 0 var(--sp-3); }
 }
+
+/* ============================================================
+ * 图片层确认弹窗（M2-2）
+ * ============================================================ */
+.image-confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 13, 0.52);
+  backdrop-filter: blur(2px);
+}
+.image-confirm-card {
+  width: 520px;
+  max-width: calc(100vw - 48px);
+  padding: 22px 24px 18px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #18181b;
+  box-shadow: 0 24px 64px rgba(10, 10, 13, 0.32);
+}
+.image-confirm-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.image-confirm-line {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #3f3f46;
+}
+.image-confirm-line b { color: #18181b; }
+.image-confirm-list {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: 8px;
+  background: #f4f4f5;
+  font-size: 12px;
+  line-height: 1.9;
+  color: #52525b;
+  max-height: 180px;
+  overflow: auto;
+}
+.image-confirm-hint {
+  margin: 0 0 14px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #71717a;
+}
+.image-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.image-confirm-actions button {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #52525b;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.image-confirm-actions button:hover { background: #f4f4f5; color: #18181b; }
+.image-confirm-actions button[data-image-act="ok"] {
+  border-color: #2f6bff;
+  background: #2f6bff;
+  color: #ffffff;
+}
+.image-confirm-actions button[data-image-act="ok"]:hover { background: #2457d6; }

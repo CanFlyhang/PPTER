@@ -338,6 +338,9 @@
           <button class="settings-nav-item on" data-settings="model">
             <svg class="icon"><use href="#i-sparkle"/></svg><span>模型</span>
           </button>
+          <button class="settings-nav-item" data-settings="image">
+            <svg class="icon"><use href="#i-image"/></svg><span>图像生成</span>
+          </button>
           <button class="settings-nav-item" data-settings="plugins">
             <svg class="icon"><use href="#i-grid"/></svg><span>插件市场</span>
           </button>
@@ -486,6 +489,39 @@
               <span class="dot"></span>
               <span class="text">未接入模型 · 当前使用内置指令</span>
             </div>
+          </section>
+
+          <!-- 图像生成 -->
+          <section class="settings-section" data-section="image" hidden>
+            <h1 class="settings-title">图像生成</h1>
+            <p class="settings-desc">为封面、章节、内容与结尾页生成氛围图。API Key 只保存在本机浏览器，不会写入文稿、导出文件或截图。</p>
+            <div class="settings-card">
+              <div class="settings-row">
+                <span>启用图片层</span>
+                <label class="switch"><input type="checkbox" id="optImageEnabled" checked /><span class="track"></span></label>
+              </div>
+              <div class="settings-row">
+                <span>接口地址</span>
+                <input class="settings-input" id="imageEndpoint" type="text" placeholder="https://ai.cerintl.com/api/v1/images/generations" />
+              </div>
+              <div class="settings-row">
+                <span>API Key</span>
+                <input class="settings-input" id="imageKey" type="password" placeholder="仅保存在本机" autocomplete="off" />
+              </div>
+              <div class="settings-row">
+                <span>模型</span>
+                <input class="settings-input" id="imageModel" type="text" placeholder="kling-image-o1" />
+              </div>
+              <div class="settings-row">
+                <span>分辨率</span>
+                <input class="settings-input" id="imageResolution" type="text" placeholder="1k" />
+              </div>
+            </div>
+            <div class="settings-actions">
+              <button class="settings-btn" id="imageSaveBtn">保存图片配置</button>
+              <button class="settings-btn ghost" id="imageClearBtn">清除密钥</button>
+            </div>
+            <p class="settings-hint">12 页基准出 4 张图；单张 1024 约 ¥0.2、约 85 秒。生成前会显示预计张数、花费与耗时并等待确认；网络超时不自动重试，避免重复扣费。</p>
           </section>
 
           <!-- 插件市场 -->

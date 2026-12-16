@@ -688,8 +688,10 @@ async function resetDeck(page, pages) {
   await page.evaluate(async function (count) {
     // 先落盘旧状态并清掉待保存标记，避免刷新兜底把刚写入的种子存档覆盖
     const io = await import('/js/storage/io.js');
+    const idb = await import('/js/storage/idb.js');
     io.flushAutoSave();
     localStorage.clear();
+    await idb.idbClearAll();
     localStorage.setItem('ppter.onboarding.v1', '1');
     const slides = [];
     for (let i = 0; i < count; i++) {
@@ -727,7 +729,7 @@ async function resetDeck(page, pages) {
       id: 'deck_m1',
       title: 'M1 测试文稿',
       createdAt: 1,
-      updatedAt: 1,
+      updatedAt: Date.now() + 60000,
       theme: null,
       outline: null,
       slides: slides,
@@ -744,6 +746,7 @@ async function resetDeck(page, pages) {
     localStorage.removeItem('ppter.ai.chat.v1');
   }, pages || 1);
   await page.reload({ waitUntil: 'networkidle2', timeout: 30000 });
+  await page.waitForFunction(function () { return window.__PPTER_READY__ === true; }, { timeout: 15000 });
   await page.evaluate(installMock);
 }
 
@@ -1668,7 +1671,9 @@ async function readSlides(page) {
       const stateMod = await import('/js/core/state.js');
       const original = Storage.prototype.setItem;
       Storage.prototype.setItem = function () { throw new Error('QuotaExceededError'); };
+      window.__PPTER_FORCE_IDB_FAIL__ = true;
       const ok = io.saveToStorage(true);
+      window.__PPTER_FORCE_IDB_FAIL__ = false;
       Storage.prototype.setItem = original;
       const status = document.querySelector('#statusSave');
       const notice = document.querySelector('.toast.is-persist');
