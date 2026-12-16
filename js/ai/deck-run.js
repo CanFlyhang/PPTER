@@ -31,6 +31,7 @@ import { toast } from '../core/utils.js';
 import { normalizeTheme } from '../deck/themes.js';
 import { hideDeckConfirm, renderOutlinePanel, setOutlineBusy, setOutlineTab, showDeckConfirm } from '../ui/outline-panel.js';
 import { renderDeckView } from '../ui/deck-view.js';
+import { getStagedChange, isDiffPreviewEnabled, stageDeckChange } from './deck-stage.js';
 
 /** 待生成的上下文：大纲面板点「生成」时复用 */
 let pending = null;
@@ -308,6 +309,8 @@ async function generateStage(agent, opts) {
   }
 
   const baseSnapshot = JSON.stringify({ slides: state.slides, current: state.current });
+  // 生成前的完整文档快照：拒绝 / 回滚后必须与它完全一致（含大纲状态）
+  const baseDoc = JSON.parse(JSON.stringify({ deck: state.deck, slides: state.slides, current: state.current }));
   state.deckRun = {
     running: true,
     pageIndex: 0,
@@ -542,6 +545,57 @@ async function generateStage(agent, opts) {
   // 整稿颜色收敛：同 deck 文本主色不超过 3 种
   capDeckTextColors(results.map(function (page) { return { elements: page.elements }; }), theme);
 
+  // M3：应用前预演。暂存差异，等用户整稿或按页确认；拒绝后文档保持生成前状态
+  if (isDiffPreviewEnabled()) {
+    if (JSON.stringify({ slides: state.slides, current: state.current }) !== baseSnapshot) {
+      const reason = '文稿在生成过程中已被修改，本次结果未应用。可以重试或稍后再试。';
+      state.deckRun.running = false;
+      setOutlineBusy(false);
+      card.fail(reason);
+      return { ok: false, deck: true, reason: reason };
+    }
+    const failures = outline.items.map(function (item, index) {
+      return item && item.status === 'failed' ? { index: index, error: item.error || '' } : null;
+    }).filter(Boolean);
+    const staged = stageDeckChange({
+      mode: mode,
+      results: results,
+      outlineItems: outline.items,
+      before: baseDoc,
+      failures: failures,
+      label: '整套生成 ' + results.length + ' 页' + (failed ? '（失败 ' + failed + ' 页）' : ''),
+      scope: 'deck',
+      failed: failed
+    });
+    state.deckRun.running = false;
+    setOutlineBusy(false);
+    renderDeckView();
+    if (!staged.ok) {
+      card.fail(staged.reason || '变更预演失败');
+      return { ok: false, deck: true, reason: staged.reason || '变更预演失败' };
+    }
+    try {
+      const mod = await import('./deck-memory.js');
+      mod.rememberOutline(state.deck.id, state.deck.outline);
+      mod.rememberTheme(state.deck.id, state.deck.theme);
+    } catch (err) {
+      /* 忽略记忆失败 */
+    }
+    const stats = staged.stats || { add: 0, modify: 0, delete: 0 };
+    const summary = '已生成 ' + results.length + ' 页，等待确认应用（新增 ' + stats.add +
+      ' · 修改 ' + stats.modify + ' · 删除 ' + stats.delete + '）';
+    card.finish(summary, false);
+    return {
+      ok: true,
+      deck: true,
+      staged: true,
+      pages: results.length,
+      failed: failed,
+      images: imageStats,
+      summary: summary
+    };
+  }
+
   const oldIds = state.slides.map(function (slide) { return slide.id; });
   const actionSet = buildDeckActions(results, oldIds, mode);
   if (actionSet.error) {
@@ -662,6 +716,10 @@ async function startDeckGeneration(options) {
     return { ok: false, reason: '未配置 API Key' };
   }
   if (aiState.busy) return { ok: false, reason: '正在执行其他任务' };
+  if (getStagedChange()) {
+    toast('还有待确认的变更：请先在「变更预演」里接受或拒绝', 'warn');
+    return { ok: false, reason: '有待确认的变更' };
+  }
   const agent = pending.agent;
   const card = createAgentCard();
   aiState.busy = true;
@@ -677,7 +735,7 @@ async function startDeckGeneration(options) {
     });
     if (outcome.ok) {
       step.done(outcome.summary);
-      card.finish(outcome.summary, true, undo);
+      card.finish(outcome.summary, !outcome.staged, undo);
     } else {
       step.error(outcome.reason || '生成未完成');
       card.fail(outcome.reason || '生成未完成', function () {
@@ -704,6 +762,10 @@ async function retryDeckPage(index) {
     return { ok: false, reason: '未配置 API Key' };
   }
   if (aiState.busy) return { ok: false, reason: '正在执行其他任务' };
+  if (getStagedChange()) {
+    toast('还有待确认的变更：请先在「变更预演」里接受或拒绝', 'warn');
+    return { ok: false, reason: '有待确认的变更' };
+  }
   const outline = state.deck && state.deck.outline;
   const item = outline && outline.items ? outline.items[index] : null;
   if (!item) return { ok: false, reason: '找不到这一页' };
@@ -716,6 +778,8 @@ async function retryDeckPage(index) {
   card.beginPage(index + 1, outline.items.length, roleLabel(item.role));
   const task = buildPageTasks({ items: [item] }, theme)[0];
   task.index = index;
+  // 单页预演也以重试开始前的完整文档为基线，拒绝后原样恢复
+  const retryBase = JSON.parse(JSON.stringify({ deck: state.deck, slides: state.slides, current: state.current }));
   const page = await runPage(pending.agent, task, theme, card, outline.items.length, '');
   if (!page.ok) {
     item.status = 'failed';
@@ -755,6 +819,36 @@ async function retryDeckPage(index) {
     renderDeckView();
     return { ok: false, reason: reason };
   }
+  // M3：单页应用前也先预演；接受后才写入文档
+  if (isDiffPreviewEnabled()) {
+    const staged = stageDeckChange({
+      mode: 'append',
+      scope: 'page',
+      label: '单页重试：第 ' + (index + 1) + ' 页',
+      outlineItems: outline.items,
+      before: retryBase,
+      results: [{
+        index: index,
+        role: task.role,
+        title: task.title,
+        layoutId: task.layoutId,
+        background: normalized.background,
+        elements: normalized.elements
+      }]
+    });
+    aiState.busy = false;
+    updateAiSendState();
+    renderDeckView();
+    if (!staged.ok) {
+      card.endPage('failed', staged.reason || '变更预演失败');
+      card.fail(staged.reason || '变更预演失败');
+      return { ok: false, reason: staged.reason || '变更预演失败' };
+    }
+    card.endPage('done', '已生成，等待确认应用');
+    card.finish('第 ' + (index + 1) + ' 页已生成，请在「变更预演」中确认应用', false);
+    return { ok: true, staged: true, summary: '第 ' + (index + 1) + ' 页已生成，等待确认应用' };
+  }
+
   const beforeIds = state.slides.map(function (slide) { return slide.id; });
   const applied = applyPipelineCompiled({
     mode: 'deck',

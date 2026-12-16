@@ -13,6 +13,7 @@ import { state } from '../core/state.js';
 import { esc, toast } from '../core/utils.js';
 import { applyZoom, buildSlideDom, renderAll } from '../render/dom.js';
 import { deleteSlide, duplicateSlide, goToSlide } from '../slides/slides.js';
+import { bindDeckPanels, renderDeckPanels } from './deck-panels.js';
 
 /** 视图偏好存储键 */
 const VIEW_KEY = 'ppter.ui.view';
@@ -212,6 +213,8 @@ function renderDeckView() {
   if (!observer) {
     $$('.deck-card', grid).forEach(function (card) { buildThumb(card, card._slide); });
   }
+  // M3：变更预演与体检面板跟随 Deck 视图刷新
+  renderDeckPanels();
 }
 
 /**
@@ -424,6 +427,25 @@ function bindDeckView() {
     syncStageCrumb();
     if (state.viewMode === 'deck') renderDeckView();
   });
+
+  // M3：暂存变更后切到整套视图并刷新预演面板
+  window.addEventListener('ppter:deck-staged', function () {
+    setViewMode('deck');
+    renderDeckView();
+  });
+
+  // M3：体检问题定位到画布
+  window.addEventListener('ppter:locate-slide', function (e) {
+    const detail = e && e.detail ? e.detail : {};
+    const index = Number(detail.index);
+    if (!isFinite(index) || index < 0 || index >= state.slides.length) return;
+    setViewMode('canvas');
+    goToSlide(index);
+    state.selection = detail.elementId ? [String(detail.elementId)] : [];
+    renderAll();
+  });
+
+  bindDeckPanels();
 
   const fromTheme = $('#btnDeckFromTheme');
   if (fromTheme) {

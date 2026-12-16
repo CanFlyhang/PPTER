@@ -693,6 +693,8 @@ async function resetDeck(page, pages) {
     localStorage.clear();
     await idb.idbClearAll();
     localStorage.setItem('ppter.onboarding.v1', '1');
+    // M3 起默认开启应用前预演；M1 用例验证的是应用后的文档，这里关闭预演保持原有流程
+    localStorage.setItem('ppter.prefs', JSON.stringify({ diffPreview: false }));
     const slides = [];
     for (let i = 0; i < count; i++) {
       slides.push({

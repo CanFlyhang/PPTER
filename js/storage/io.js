@@ -483,6 +483,7 @@ function importJson(file) {
     state.history.past.length = 0;
     state.history.future.length = 0;
     shared.lastSnapshot = snapshot();
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('ppter:document-reset'));
     renderAll();
     applyZoom();
     updateHistoryButtons();

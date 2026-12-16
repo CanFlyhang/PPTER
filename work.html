@@ -266,8 +266,10 @@
             <span class="deck-title" id="deckTitle">整套演示</span>
             <span class="deck-count" id="deckCount">0 页</span>
           </div>
+          <button class="btn btn-ghost" id="btnDeckAudit" title="整稿一致性体检">体检</button>
           <button class="btn btn-ghost" id="btnDeckTheme" title="主题设置">主题</button>
         </div>
+        <div class="deck-panels" id="deckPanels" hidden></div>
         <div class="deck-empty" id="deckEmpty" hidden>
           <p class="deck-empty-title">还没有整套内容</p>
           <p class="deck-empty-desc">用一句话描述主题，先生成大纲，确认后逐页生成；也可以先写大纲。</p>
@@ -400,6 +402,10 @@
               <div class="settings-row">
                 <span>自动保存到本地</span>
                 <label class="switch"><input type="checkbox" id="optAutosave" checked /><span class="track"></span></label>
+              </div>
+              <div class="settings-row">
+                <span>应用前预演变更</span>
+                <label class="switch"><input type="checkbox" id="optDiffPreview" checked /><span class="track"></span></label>
               </div>
               <div class="settings-row">
                 <span>PNG 导出倍率</span>

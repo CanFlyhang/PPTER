@@ -13,7 +13,7 @@ import { syncConfigInputs, updateAccountInfo, updateSettingsStatus, updateUsageI
 const PREFS_KEY = 'ppter.prefs';
 
 /** 编辑器偏好（持久化到本地） */
-const uiPrefs = { snap: true, autosave: true, pngScale: 2, aiConfirm: true };
+const uiPrefs = { snap: true, autosave: true, pngScale: 2, aiConfirm: true, diffPreview: true };
 
 /**
  * 读取本地偏好设置
