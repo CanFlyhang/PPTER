@@ -46,13 +46,22 @@ async function waitCardDone(page, timeout) {
 
 /** 页面内：网络计量（不读取请求头，避免 Key 进入内存快照） */
 function installMeter() {
-  window.__m3net = { calls: 0, inChars: 0, outChars: 0, usage: null, errors: [] };
+  window.__m3net = { calls: 0, inChars: 0, outChars: 0, streams: 0, usage: null, errors: [] };
   const original = window.fetch;
   window.fetch = async function () {
     const args = arguments;
     const body = args[1] && args[1].body ? String(args[1].body) : '';
     const res = await original.apply(this, args);
+    const contentType = String(res.headers.get('content-type') || '');
     try {
+      // SSE 只能消费一次，clone 读取会把流式片段重复计入，输出侧不做字符计量
+      if (contentType.indexOf('event-stream') >= 0) {
+        window.__m3net.calls += 1;
+        window.__m3net.streams += 1;
+        window.__m3net.inChars += body.length;
+        if (!res.ok) window.__m3net.errors.push(res.status);
+        return res;
+      }
       const clone = res.clone();
       const text = await clone.text();
       window.__m3net.calls += 1;
@@ -136,10 +145,6 @@ function installMeter() {
     await page.reload({ waitUntil: 'networkidle2', timeout: 30000 });
     await page.waitForFunction(function () { return window.__PPTER_READY__ === true; }, { timeout: 15000 });
     await page.evaluate(installMeter);
-    const baseline = await page.evaluate(async function () {
-      const stateMod = await import('/js/core/state.js');
-      return JSON.stringify({ deck: stateMod.state.deck, slides: stateMod.state.slides, current: stateMod.state.current });
-    });
 
     // 整稿作用域 + 真实生成
     await page.evaluate(function () {
@@ -147,10 +152,14 @@ function installMeter() {
       if (btn) btn.click();
     });
     const t0 = Date.now();
+    // 用真实键盘输入，确保框架内部草稿同步（避免只改 value 不触发内部状态）
+    await page.click('#aiInput');
     await page.evaluate(function () {
       const input = document.querySelector('#aiInput');
-      input.value = '做一套 12 页的校园创赛路演，科技感';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (input) input.value = '';
+    });
+    await page.type('#aiInput', '做一套 12 页的校园创赛路演，科技感', { delay: 8 });
+    await page.evaluate(function () {
       document.querySelector('#btnAiSend').click();
     });
     await waitCardDone(page, 300000);
@@ -160,6 +169,11 @@ function installMeter() {
     });
     report.steps.push({ step: 'intent+outline', ms: Date.now() - t0, confirm: outlineReady });
     if (!outlineReady) throw new Error('大纲未生成：' + outlineReady);
+    // 预演基线取「大纲已确认、尚未生成」的文档，而不是对话前的空文档
+    const baseline = await page.evaluate(async function () {
+      const stateMod = await import('/js/core/state.js');
+      return JSON.stringify({ deck: stateMod.state.deck, slides: stateMod.state.slides, current: stateMod.state.current });
+    });
 
     const t1 = Date.now();
     await page.evaluate(function () {
@@ -303,24 +317,22 @@ function installMeter() {
       'real-diff.png', 'real-deck.png', 'real-audit-before.png', 'real-audit-after.png'
     ]);
 
-    // 用量与费用估算（字符 → token 按 0.55，汇率 7.2）
+    // 输入侧字符可计；SSE 输出不做字符计量，费用以两次 /user/balance 差值为准
     const net = await page.evaluate(function () { return window.__m3net; });
     const inTokens = Math.round(net.inChars * 0.55);
-    const outTokens = Math.round(net.outChars * 0.55);
-    const costUsd = inTokens / 1e6 * 0.15 + outTokens / 1e6 * 0.6;
     report.net = net;
     report.usageEstimate = {
       inChars: net.inChars,
-      outChars: net.outChars,
       inTokens: inTokens,
-      outTokens: outTokens,
-      costUsd: Math.round(costUsd * 10000) / 10000,
-      costCny: Math.round(costUsd * 7.2 * 100) / 100
+      note: '流式输出无法可靠计字符；模型费用以账户余额差值为准'
     };
     report.elapsedMs = Date.now() - startedAt;
     report.pageErrors = pageErrors;
+    const repairDeltaOk = repaired.before.fixable === 0
+      ? repaired.historyDelta === 0
+      : repaired.historyDelta === 1;
     report.ok = pageErrors.length === 0 && applied.slides >= 6 &&
-      staged.doc === baseline && repaired.historyDelta === 1 && idempotent.changed === false;
+      staged.doc === baseline && repairDeltaOk && idempotent.changed === false;
 
     // 清理测试浏览器里的密钥
     await page.evaluate(function () {
@@ -336,8 +348,7 @@ function installMeter() {
       auditBefore: repaired.before,
       auditAfter: repaired.after,
       idempotent: idempotent.changed,
-      net: { calls: net.calls, inTokens: inTokens, outTokens: outTokens },
-      costCny: report.usageEstimate.costCny,
+      net: { calls: net.calls, inTokens: inTokens, streams: net.streams },
       elapsedMs: report.elapsedMs,
       screenshots: report.screenshots,
       errors: pageErrors.slice(0, 3)

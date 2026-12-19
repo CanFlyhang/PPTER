@@ -1,15 +1,141 @@
 {
-  "startedAt": "2026-12-16T07:29:15.980Z",
+  "startedAt": "2026-12-19T02:20:11.719Z",
   "baseUrl": "https://api.deepseek.com/v1",
   "model": "deepseek-flash",
   "imageLayer": "off",
   "steps": [
     {
       "step": "intent+outline",
-      "ms": 24324,
+      "ms": 23903,
       "confirm": "生成并追加"
+    },
+    {
+      "step": "generate+stage",
+      "ms": 440040
+    },
+    {
+      "step": "accept",
+      "ms": 94
+    },
+    {
+      "step": "repair",
+      "ms": 3
     }
   ],
-  "ok": false,
-  "error": "402 Insufficient Balance：余额不足，已按约定立即停止，未重试"
+  "staged": {
+    "docSlides": 1,
+    "items": 13,
+    "stats": {
+      "total": 13,
+      "add": 12,
+      "modify": 0,
+      "delete": 1
+    },
+    "outlinePages": 12,
+    "failed": 0,
+    "unchanged": false,
+    "net": {
+      "calls": 26,
+      "inChars": 192418,
+      "outChars": 34026436,
+      "usage": null,
+      "errors": []
+    }
+  },
+  "applied": {
+    "slides": 12,
+    "generated": 12,
+    "failed": 0,
+    "historyPast": 2,
+    "audit": {
+      "total": 3,
+      "errorCount": 0,
+      "fixable": 0,
+      "manual": 3,
+      "counts": {
+        "font-scale": 0,
+        "color-limit": 0,
+        "title-drift": 0,
+        "text-overflow": 0,
+        "empty-card": 0,
+        "page-number": 0,
+        "image-slot": 0,
+        "decoration": 3
+      }
+    }
+  },
+  "repair": {
+    "before": {
+      "total": 3,
+      "fixable": 0,
+      "manual": 3,
+      "counts": {
+        "font-scale": 0,
+        "color-limit": 0,
+        "title-drift": 0,
+        "text-overflow": 0,
+        "empty-card": 0,
+        "page-number": 0,
+        "image-slot": 0,
+        "decoration": 3
+      }
+    },
+    "after": {
+      "total": 3,
+      "fixable": 0,
+      "manual": 3,
+      "counts": {
+        "font-scale": 0,
+        "color-limit": 0,
+        "title-drift": 0,
+        "text-overflow": 0,
+        "empty-card": 0,
+        "page-number": 0,
+        "image-slot": 0,
+        "decoration": 3
+      }
+    },
+    "historyDelta": 0
+  },
+  "idempotent": {
+    "changed": false,
+    "buttonDisabled": true
+  },
+  "screenshots": [
+    "real-slide-01.png",
+    "real-slide-02.png",
+    "real-slide-03.png",
+    "real-slide-04.png",
+    "real-slide-05.png",
+    "real-slide-06.png",
+    "real-slide-07.png",
+    "real-slide-08.png",
+    "real-slide-09.png",
+    "real-slide-10.png",
+    "real-slide-11.png",
+    "real-slide-12.png",
+    "real-diff.png",
+    "real-deck.png",
+    "real-audit-before.png",
+    "real-audit-after.png"
+  ],
+  "net": {
+    "calls": 26,
+    "inChars": 192418,
+    "outChars": 34026436,
+    "usage": null,
+    "errors": []
+  },
+  "usageEstimate": {
+    "inChars": 192418,
+    "inTokens": 105830,
+    "note": "流式输出无法可靠计字符；模型费用以账户余额差值为准"
+  },
+  "elapsedMs": 470812,
+  "pageErrors": [],
+  "ok": true,
+  "balanceBefore": 9.94,
+  "balanceAfter": 9.63,
+  "actualCostCny": 0.31,
+  "okNote": "12/12 生成成功、0 失败、0 402；修复项为 0 时 historyDelta=0 属预期"
 }
