@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/Version-1.0.0-2f6bff" />
+  <img alt="Version" src="https://img.shields.io/badge/Version-2.0.0-2f6bff" />
   <img alt="Status" src="https://img.shields.io/badge/Status-Public_Beta-d97706" />
   <img alt="Frontend" src="https://img.shields.io/badge/Frontend-HTML_%2B_CSS_%2B_JS-111827" />
   <img alt="Local First" src="https://img.shields.io/badge/Local-First-0f766e" />
@@ -49,6 +49,10 @@ PPTER 尝试补齐这条链路：**AI 负责生成与协作，用户保留最终
 | **完整演示工作流** | 支持撤销重做、自动保存、全屏演示、PPTX / JSON 导入、PNG / JSON 导出。 |
 | **8K PPTX 导出** | 将全部页面逐页渲染为 7680×4320 图片，并打包为宽屏 PPTX。 |
 | **保留式美化** | 只精修字阶、间距、颜色与有限装饰，不因“美化”而重做整页。 |
+| **整稿变更预演** | 生成结束先出新增 / 修改 / 删除 Diff，可整稿接受、按页接受、拒绝全部或一步回滚；接受只产生 1 个撤销节点。 |
+| **整稿一致性体检** | 8 类规则本地检测字号、颜色、标题层级、溢出、空卡、页码、图片位与装饰越界，自动项可一键修复。 |
+| **12 版式族与 8 档字阶** | 按内容密度选版式（L01–L12），D1–D10 密度硬校验，避免空卡与稀疏页。 |
+| **可选图片层** | 接入可灵文生图，水印裁切与蒙版对比度校验；图片存本地 IndexedDB，不上传用户素材。 |
 
 ## 产品演示
 
@@ -171,7 +175,7 @@ flowchart LR
 | 页面元素 | 可编辑 DOM：文本、形状、图片 |
 | 历史与存储 | 快照式撤销重做、自动保存、localStorage |
 | AI 编排 | 总控 Agent、结构化工具产物、交接记录、语义评审 |
-| 图片处理 | 本地图片附件、Canvas 渲染与滤镜；只向模型发送附件 ID、名称和宽高 |
+| 图片处理 | 本地图片附件、Canvas 渲染与滤镜；生成图以 IndexedDB 存储；只向模型发送附件 ID、名称和宽高 |
 | PPTX 处理 | JSZip + PptxGenJS，本地第三方库位于 `vendor/` |
 | 本地服务 | `tools/serve.js` 零依赖静态服务器 |
 
@@ -248,7 +252,13 @@ node tools/diag.js
 node tools/e2e-agent.cjs
 ```
 
-E2E 使用 Puppeteer 与 Mock 模型，覆盖正常协作、美化模式、整页设计、评审失败修复、纯问答短路与任务卡步骤。
+E2E 使用 Puppeteer 与 Mock 模型，覆盖正常协作、美化模式、整页设计、评审失败修复、纯问答短路与任务卡步骤。整稿链路另有独立用例（零真实调用）：
+
+```bash
+node tools/e2e-deck.cjs      # 整稿基础链路
+node tools/e2e-deck-m2.cjs   # 版式族、字阶、密度与图片层
+node tools/e2e-deck-m3.cjs   # 变更预演、整稿体检与一键修复
+```
 
 ## Roadmap
 
@@ -257,6 +267,11 @@ E2E 使用 Puppeteer 与 Mock 模型，覆盖正常协作、美化模式、整�
 - [x] 方案评审、删除守卫与保留式美化
 - [x] 演示模式、PPTX / JSON 导入、PNG / JSON 导出
 - [x] 8K 图片版 PPTX 导出
+- [x] L01–L12 版式族与 8 档字阶、D1–D10 密度硬校验（V2.0.0 · M2-1）
+- [x] 可灵图片层、蒙版对比度校验与 IndexedDB 图片存储（V2.0.0 · M2-2）
+- [x] 整稿变更预演：Diff、按页接受、一步回滚（V2.0.0 · M3）
+- [x] 整稿一致性体检与一键修复（V2.0.0 · M3）
+- [ ] 装饰压字等人工修复项的自动化
 - [ ] 扩展更多模型接入与验证
 - [ ] 提升复杂 PPTX 的对象级还原度
 - [ ] 接入视觉模型，增强基于真实截图的审美审计
@@ -264,7 +279,10 @@ E2E 使用 Puppeteer 与 Mock 模型，覆盖正常协作、美化模式、整�
 
 ## 已知限制
 
-- V1.0.0 为灰度测试版本，暂不承诺生产级 SLA。
+- V2.0.0 为公开测试版本，暂不承诺生产级 SLA。
+- 成稿体检的「装饰线压住文字」目前只标记不自动修复，需人工微调：为避免误伤版式，本版不自动挪动装饰。
+- 单页重试的变更预演路径当前只有 Mock 覆盖，真实模型失败重试后建议复核预演清单。
+- 正文溢出为字符宽度估算，极端字距或英文混排可能误报，只提示不改写。
 - PPTX 导入是基础版式还原，复杂对象会被跳过并提示数量。
 - 8K PPTX 导出为图片版，页数较多时文件更大、导出更久。
 - 美化模式当前读取结构化视觉审计，而非真实页面截图。

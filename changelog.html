@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>更新日志 · PPTER</title>
-<meta name="description" content="PPTER 更新日志：从 TRAE AI 全国大学生创造力大赛出发，2026 年 11 月完成开发并发布 V1.0.0 灰度测试版。" />
+<meta name="description" content="PPTER 更新日志：从 TRAE AI 全国大学生创造力大赛出发，2026 年 11 月发布 V1.0.0，2026 年 12 月发布 V2.0.0（12 版式族、图片层、变更预演与整稿体检）。" />
 <meta name="theme-color" content="#f7f8fb" />
 <link rel="icon" type="image/png" href="logo-mark.png" />
 <link rel="stylesheet" href="styles/landing.css" />
@@ -71,14 +71,14 @@
       <h1>更新日志</h1>
       <p class="cl-lead">
         从「TRAE AI 全国大学生创造力大赛」出发，PPTER 在 2026 年 11 月完成产品开发并发布上线。
-        这里记录每个版本的变化，以及灰度测试阶段的边界。
+        这里记录每个版本的变化，以及公开测试阶段的边界。
       </p>
       <div class="cl-hero-meta">
-        <span class="tag tag-blue">V1.0.0 · 灰度测试</span>
-        <span class="cl-date">2026-11-27 发布上线</span>
+        <span class="tag tag-blue">V2.0.0 · 公开测试</span>
+        <span class="cl-date">2026-12-22 发布</span>
       </div>
       <div class="cl-hero-actions">
-        <a class="btn btn-dark" href="#v1">查看 V1.0.0<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-dark" href="#v2">查看 V2.0.0<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <a class="btn btn-ghost" href="work.html">打开工作台</a>
       </div>
     </div>
@@ -108,9 +108,9 @@
 
       <aside class="cl-status-card reveal">
         <span class="tag tag-pink">当前版本</span>
-        <strong>V1.0.0</strong>
-        <span class="cl-status-sub">灰度测试版</span>
-        <p>仅支持 DeepSeek 模型的 API 接入；其他模型接入会在后续版本逐步验证和开放。</p>
+        <strong>V2.0.0</strong>
+        <span class="cl-status-sub">公开测试版</span>
+        <p>正式支持 DeepSeek 模型 API 接入；整稿生成后先变更预演、再写文档，并支持整稿一致性体检与一键修复。</p>
       </aside>
     </div>
   </section>
@@ -123,10 +123,50 @@
           <p class="label">RELEASES</p>
           <h2>版本记录</h2>
         </div>
-        <p class="section-sub">按时间倒序记录。灰度测试期间，功能和模型支持会持续迭代。</p>
+        <p class="section-sub">按时间倒序记录。公开测试期间，功能和模型支持会持续迭代。</p>
       </header>
 
       <div class="cl-timeline">
+        <article class="cl-version reveal" id="v2">
+          <div class="cl-version-side">
+            <span class="cl-dot" aria-hidden="true"></span>
+            <time datetime="2026-12-22">2026-12-22</time>
+            <span>第二个公开版本</span>
+          </div>
+          <div class="cl-version-card">
+            <div class="cl-version-head">
+              <h3>V2.0.0</h3>
+              <span class="tag tag-blue">公开测试</span>
+              <span class="tag">2026-12-22 发布</span>
+            </div>
+            <p class="cl-version-lead">
+              从「能生成」到「生成得整齐、改得回来」：本版把版式、字阶、图片层与成稿质检补齐，
+              整稿生成改为先预演、后写入，并新增整稿一致性体检与一键修复。
+            </p>
+            <ul class="cl-list">
+              <li><strong>M0 基线</strong>：schemaVersion 2、14 个 Agent 工具与 7 个页动作契约固化，回归与模块检查纳入固定验证流程。</li>
+              <li><strong>M1 真实模型联调</strong>：DeepSeek 官方端点跑通 12 页整稿；文本色硬收敛到 ≤3、形状遮挡拦截、数字溢出兜底、正文互斥错行与模型自写页码剔除。</li>
+              <li><strong>M2-1 视觉系统</strong>：L01–L12 十二版式族与 8 档字阶，D1–D10 密度硬校验；内容页正文量从 52–75 字提升到 151–165 字，空卡比例降到 0。</li>
+              <li><strong>M2-2 图片层</strong>：接入可灵文生图，水印裁切、蒙版对比度校验与 WebP 压缩，图片经 IndexedDB 本地存储，不上传用户的素材。</li>
+              <li><strong>M3 变更预演</strong>：生成结束先出 Diff（新增 / 修改 / 删除），支持整稿接受、按页接受、拒绝全部与一步回滚；接受只产生 1 个撤销节点，拒绝不产生撤销节点。</li>
+              <li><strong>M3 整稿体检</strong>：字号、颜色、标题层级、正文溢出、空卡、页码、图片位、装饰越界 8 类规则本地检测，支持规则筛选、问题定位、TXT / JSON 导出与一键修复（自动项一次修复只产生 1 个撤销节点）。</li>
+              <li>设置新增「应用前预演变更」开关，默认开启；关闭后回到直接应用流程。</li>
+            </ul>
+            <div class="cl-note">
+              <strong>验收数据</strong>
+              <p>真实 DeepSeek 12 页整稿：12/12 页生成成功、失败 0、未触发 402，总耗时 470.8 秒、花费 ¥0.31；预演新增 12 页 / 删除 1 页，一次应用写入并只产生 1 个撤销节点。成稿体检：错误 0、提醒 3，自动项 0。自动化回归：M3 32/32、M2-2 38/38、Deck 115 全通过。</p>
+            </div>
+            <div class="cl-note">
+              <strong>已知问题</strong>
+              <p>① 真实 12 页成稿剩余 3 条「装饰线压住文字」提醒（第 1 页「PPTTER 2.0」标、第 3 页「PART 03」、第 7 页「07 · 数据与结论」），属提醒级、需人工微调；为避免误伤版式，本版不自动挪动装饰，不影响生成、编辑、导出、撤销与保存。② 单页重试的预演路径当前只有 Mock 覆盖。③ 正文溢出为字符宽度估算，极端字距或英文混排可能误报，只提示不改写。④ 仍只正式支持 DeepSeek 模型接入。</p>
+            </div>
+            <div class="cl-note">
+              <strong>回滚</strong>
+              <p>产品内可用「拒绝全部」或「回滚本次生成」一步回到生成前；版本级回滚点为 V1.0.0（提交 <code>8cfe2cd</code>），可回退静态站点到上一版。</p>
+            </div>
+          </div>
+        </article>
+
         <article class="cl-version reveal">
           <div class="cl-version-side">
             <span class="cl-dot" aria-hidden="true"></span>
@@ -185,7 +225,7 @@
         <div class="cta-copy">
           <p class="label">START NOW</p>
           <h2>现在，试着说一句话</h2>
-          <p>打开工作台，配置 DeepSeek API Key，从一个主题开始。V1.0.0 为灰度测试版，欢迎反馈问题与建议。</p>
+          <p>打开工作台，配置 DeepSeek API Key，从一个主题开始。V2.0.0 为公开测试版，欢迎反馈问题与建议。</p>
           <div class="cta-actions">
             <a class="btn btn-dark" href="work.html">打开工作台<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <a class="btn btn-ghost" href="index.html">回到首页</a>
@@ -238,7 +278,7 @@
   </div>
   <div class="wrap footer-bottom">
     <span>© <span id="year">2026</span> PPTER · 网页版 PPT Agent</span>
-    <span>V1.0.0 · 灰度测试 · 本地优先</span>
+    <span>V2.0.0 · 公开测试 · 本地优先</span>
   </div>
 </footer>
 
