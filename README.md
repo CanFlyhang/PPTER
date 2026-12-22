@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/Version-1.0.0-2f6bff" />
+  <img alt="Version" src="https://img.shields.io/badge/Version-2.0.0-2f6bff" />
   <img alt="Status" src="https://img.shields.io/badge/Status-Public_Beta-d97706" />
   <img alt="Frontend" src="https://img.shields.io/badge/Frontend-HTML_%2B_CSS_%2B_JS-111827" />
   <img alt="Local First" src="https://img.shields.io/badge/Local-First-0f766e" />
@@ -53,7 +53,7 @@ PPTER 尝试补齐这条链路：**AI 负责生成与协作，用户保留最终
 ## 产品演示
 
 <a href="./assets/video/ppter-v1-demo.mp4">
-  <img src="./assets/video/ppter-v1-demo-cover.png" alt="点击观看 PPTER V1.0.0 全流程演示视频" />
+  <img src="./assets/video/ppter-v1-demo-cover.png" alt="点击观看 PPTER V2.0.0 全流程演示视频" />
 </a>
 
 <p align="center">
@@ -120,7 +120,7 @@ http://127.0.0.1:5178/work.html 工作台
 | `model` | 供应商支持的模型 ID |
 | `webSearch` | DeepSeek 官方 `deepseek-flash` 可声明联网工具 |
 
-V1.0.0 正式支持 DeepSeek API 接入。详细配置见 [配置与存储](./docs/CONFIGURATION.md)。
+V2.0.0 正式支持 DeepSeek API 接入。详细配置见 [配置与存储](./docs/CONFIGURATION.md)。
 
 > **密钥安全**：`ppter.config.json` 可用于本地配置，但填入 Key 后请勿提交、公开或分享。浏览器会把请求发送给你配置的模型服务，PPTER 自身不经过额外后端转发。
 
@@ -264,7 +264,7 @@ E2E 使用 Puppeteer 与 Mock 模型，覆盖正常协作、美化模式、整�
 
 ## 已知限制
 
-- V1.0.0 为灰度测试版本，暂不承诺生产级 SLA。
+- V2.0.0 为灰度测试版本，暂不承诺生产级 SLA。
 - PPTX 导入是基础版式还原，复杂对象会被跳过并提示数量。
 - 8K PPTX 导出为图片版，页数较多时文件更大、导出更久。
 - 美化模式当前读取结构化视觉审计，而非真实页面截图。
