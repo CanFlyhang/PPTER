@@ -23,8 +23,9 @@
   /* 文本 */
   --text: #18181b;
   --text-2: #52525b;
-  --text-3: #8b8b94;
-  --text-4: #b6b6bd;
+  --text-3: #71717a;
+  --text-4: #8b8b94;
+  --text-on-accent: #ffffff;
 
   /* 强调色：以深炭灰替代彩色，保持纯灰白调性 */
   --accent: #27272a;
@@ -32,7 +33,9 @@
   --accent-soft: rgba(24, 24, 27, 0.055);
   --accent-line: #3f3f46;
   --danger: #dc2626;
-  --success: #1f9d63;
+  --danger-strong: #b91c1c;
+  --danger-soft: #fef2f2;
+  --success: #15803d;
   --guide: #e11d48;
 
   /* 圆角 */
@@ -40,6 +43,28 @@
   --r-sm: 6px;
   --r-md: 8px;
   --r-lg: 12px;
+  --r-pill: 999px;
+
+  /* 字号阶梯：5 档 + 展示级 */
+  --fs-caption: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 14px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+
+  /* 间距阶梯 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* 控件高度 */
+  --h-ctl-sm: 24px;
+  --h-ctl-md: 28px;
+  --h-ctl-lg: 32px;
 
   /* 阴影 */
   --sh-1: 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -55,8 +80,60 @@
 
   /* 动效 */
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 0.12s;
+  --dur: 0.16s;
+
+  /* 层级 */
+  --z-base: 10;
+  --z-panel: 30;
+  --z-topbar: 40;
+  --z-popover: 60;
+  --z-modal: 160;
 
   /* 字体 */
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+
+  /* ---------- 幻灯片视觉令牌（visual-spec v2.0 §11.1） ---------- */
+  /* 表面阶梯：近黑画布 + 同色系微差，层次来自 1px 线与留白 */
+  --slide-bg: #0a0a0d;
+  --slide-s1: #121216;
+  --slide-s2: #17171d;
+  --slide-s3: #232329;
+  --slide-line: rgba(255, 255, 255, 0.08);
+  --slide-line-strong: rgba(255, 255, 255, 0.16);
+  /* 文本：3 种，14px 起全部通过 AA */
+  --slide-t1: #fafafa;
+  --slide-t2: #a1a1aa;
+  --slide-t3: #7c7c89;
+  /* 强调：每页 ≤3 触点，只用于关键词 / 2px 强调条 / 图表主系列 */
+  --slide-accent: #2f6bff;
+  --slide-accent-tint: rgba(47, 107, 255, 0.15);
+  /* 字阶：8 档 */
+  --fs-numeral: 176px;
+  --fs-display: 96px;
+  --fs-section: 72px;
+  --fs-title: 52px;
+  --fs-subtitle: 26px;
+  --fs-body: 19px;
+  --fs-caption: 14px;
+  --fs-micro: 11px;
+  /* 行高 */
+  --lh-numeral: 1;
+  --lh-display: 1.08;
+  --lh-section: 1.14;
+  --lh-title: 1.2;
+  --lh-subtitle: 1.5;
+  --lh-body: 1.72;
+  --lh-caption: 1.45;
+  --lh-micro: 1.4;
+  /* 网格与圆角 */
+  --grid-cols: 12;
+  --grid-gutter: 24px;
+  --grid-col: 74px;
+  --grid-margin: 64px;
+  --baseline: 8px;
+  --r-bleed: 0;
+  --r-chip: 4px;
+  --r-card: 8px;
 }

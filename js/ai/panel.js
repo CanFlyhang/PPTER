@@ -3,7 +3,7 @@
  * 模块：js/ai/panel.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
 import { shared } from '../core/shared.js';
-import { AI_CONFIG_KEY, aiState, copyAiText, hasAiApi, hideAiWelcome, loadAiConfig, loadAiMemory, pushAiMessage, readAiAttachment, renderAiAttachments, renderModelPop, resetAiChat, scrollAiToBottom, selectModel, sendAiMessage, updateAiModelLabel, updateAiSendState } from './chat.js';
+import { AI_CONFIG_KEY, aiState, bindAiScope, copyAiText, hasAiApi, hideAiWelcome, loadAiConfig, loadAiMemory, pushAiMessage, readAiAttachment, renderAiAttachments, renderModelPop, resetAiChat, scrollAiToBottom, selectModel, sendAiMessage, updateAiModelLabel, updateAiSendState } from './chat.js';
 import { $, el } from '../core/dom.js';
 import { undo } from '../core/history.js';
 import { toast } from '../core/utils.js';
@@ -154,6 +154,7 @@ function initAiPanel() {
   loadAiConfig();
   loadAiMemory();
   bindAiPanel();
+  bindAiScope();
   restoreAiChat();
   updateAiModelLabel();
   updateAiSendState();

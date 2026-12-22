@@ -18,7 +18,7 @@ import { scheduleAutoSave } from '../storage/io.js';
  * 生成当前文档快照
  */
 function snapshot() {
-  return JSON.stringify({ slides: state.slides, current: state.current });
+  return JSON.stringify({ deck: state.deck, slides: state.slides, current: state.current });
 }
 
 /**
@@ -33,6 +33,10 @@ function commit() {
   shared.lastSnapshot = snap;
   updateHistoryButtons();
   scheduleAutoSave();
+  // 通知 Deck 视图等派生 UI 刷新（不改变历史语义）
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('ppter:deck-changed'));
+  }
 }
 
 /**
@@ -42,6 +46,8 @@ function applySnapshot(snap) {
   const data = JSON.parse(snap);
   // 撤销/重做只回滚内容，保留用户当前所在的页码，避免视角跳转
   const keepIndex = state.current;
+  // deck 元数据随快照回滚；旧快照没有该字段时保留当前值
+  if (data.deck !== undefined) state.deck = data.deck;
   state.slides = data.slides;
   state.current = clamp(keepIndex, 0, state.slides.length - 1);
   state.selection = [];

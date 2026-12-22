@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "updatedAt": 1733000000000,
+  "current": 0,
+  "slides": [
+    {
+      "id": "s_min_1",
+      "background": { "type": "color", "value": "#ffffff" },
+      "elements": [
+        {
+          "id": "t_min_1",
+          "type": "text",
+          "x": 120,
+          "y": 200,
+          "w": 800,
+          "h": 120,
+          "rotation": 0,
+          "text": "最简一页",
+          "fontSize": 48,
+          "fontFamily": "\"Segoe UI\", sans-serif",
+          "fontWeight": 700,
+          "italic": false,
+          "underline": false,
+          "color": "#18181b",
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.35,
+          "letterSpacing": 0,
+          "opacity": 1
+        },
+        {
+          "id": "s_min_2",
+          "type": "shape",
+          "shape": "rect",
+          "x": 120,
+          "y": 360,
+          "w": 240,
+          "h": 6,
+          "rotation": 0,
+          "fill": "#3f3f46",
+          "fillOpacity": 1,
+          "stroke": "#ffffff",
+          "strokeWidth": 0,
+          "strokeOpacity": 1,
+          "radius": 3,
+          "opacity": 1
+        }
+      ]
+    }
+  ]
+}

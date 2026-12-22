@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="styles/ai-panel.css" />
 <link rel="stylesheet" href="styles/agent-card.css" />
 <link rel="stylesheet" href="styles/ai-input.css" />
+<link rel="stylesheet" href="styles/deck.css" />
 <link rel="stylesheet" href="styles/presenter.css" />
 <link rel="stylesheet" href="styles/toast.css" />
 <link rel="stylesheet" href="styles/onboarding.css" />
@@ -130,6 +131,14 @@
 
     <div class="tb-divider"></div>
 
+    <!-- 视图切换：单页 / 整套（U-01） -->
+    <div class="tb-seg" id="viewSwitch" role="tablist" aria-label="视图切换">
+      <button class="tb-seg-btn on" data-view="canvas" role="tab" aria-selected="true">单页</button>
+      <button class="tb-seg-btn" data-view="deck" role="tab" aria-selected="false">整套</button>
+    </div>
+
+    <div class="tb-divider"></div>
+
     <div class="tb-group">
       <button class="tb-btn" id="btnUndo" title="撤销 (Ctrl+Z)">
         <svg class="icon"><use href="#i-undo"/></svg>
@@ -157,6 +166,10 @@
       <button class="tb-btn" id="btnAddImage" title="插入图片">
         <svg class="icon"><use href="#i-image"/></svg>
         <span>图片</span>
+      </button>
+      <button class="tb-btn" id="btnTheme" title="主题">
+        <svg class="icon"><use href="#i-sparkle"/></svg>
+        <span>主题</span>
       </button>
     </div>
 
@@ -208,6 +221,18 @@
     <div class="stage-wrap">
       <!-- 分页导航：画布 / 模型设置 -->
       <div class="stage-tabs">
+        <div class="stage-crumb" id="stageCrumb">
+          <span class="stage-crumb-deck" id="crumbDeck">未命名演示</span>
+          <span class="stage-crumb-sep">/</span>
+          <select class="stage-crumb-role" id="crumbRole" aria-label="当前页角色" title="修改当前页角色">
+            <option value="cover">封面</option>
+            <option value="agenda">目录</option>
+            <option value="section">章节</option>
+            <option value="content">内容</option>
+            <option value="data">数据</option>
+            <option value="end">结尾</option>
+          </select>
+        </div>
         <button class="stage-tab on" data-tab="canvas">
           <svg class="icon"><use href="#i-bg"/></svg>
           <span>画布</span>
@@ -234,6 +259,68 @@
         </div>
       </main>
 
+      <!-- 整套视图：Deck 缩略图网格（U-02 / U-09 / U-10） -->
+      <div class="deck-view" id="deckView" hidden>
+        <div class="deck-head">
+          <div class="deck-head-main">
+            <span class="deck-title" id="deckTitle">整套演示</span>
+            <span class="deck-count" id="deckCount">0 页</span>
+          </div>
+          <button class="btn btn-ghost" id="btnDeckAudit" title="整稿一致性体检">体检</button>
+          <button class="btn btn-ghost" id="btnDeckTheme" title="主题设置">主题</button>
+        </div>
+        <div class="deck-panels" id="deckPanels" hidden></div>
+        <div class="deck-empty" id="deckEmpty" hidden>
+          <p class="deck-empty-title">还没有整套内容</p>
+          <p class="deck-empty-desc">用一句话描述主题，先生成大纲，确认后逐页生成；也可以先写大纲。</p>
+          <div class="deck-empty-actions">
+            <button class="btn btn-primary" id="btnDeckFromTheme">从主题生成</button>
+            <button class="btn btn-ghost" id="btnDeckWriteOutline">先写大纲</button>
+            <button class="btn btn-ghost" id="btnDeckEmptyTheme">选择主题</button>
+          </div>
+        </div>
+        <div class="deck-grid" id="deckGrid" aria-live="polite"></div>
+      </div>
+
+      <!-- 主题面板（U-07） -->
+      <div class="theme-panel" id="themePanel" hidden>
+        <div class="theme-panel-head">
+          <span class="theme-panel-title">主题</span>
+          <button class="theme-panel-close" id="themeClose" title="关闭">×</button>
+        </div>
+        <p class="theme-hint">主题只作用于新生成页面，已有页面样式不变。</p>
+        <div class="theme-panel-body">
+          <div class="theme-grid" id="themeGrid"></div>
+          <div class="theme-params">
+            <label class="theme-param">
+              <span>主色</span>
+              <input type="color" id="themePrimary" aria-label="主色" />
+            </label>
+            <label class="theme-param">
+              <span>辅色</span>
+              <input type="color" id="themeAccent" aria-label="辅色" />
+            </label>
+            <label class="theme-param">
+              <span>字阶</span>
+              <select id="themeScale" aria-label="字阶">
+                <option value="compact">紧凑</option>
+                <option value="standard">标准</option>
+                <option value="loose">宽松</option>
+                <option value="custom">自定义</option>
+              </select>
+            </label>
+            <label class="theme-param">
+              <span>圆角 <em id="themeRadiusValue">12px</em></span>
+              <input type="range" id="themeRadius" min="0" max="24" step="1" value="12" aria-label="圆角" />
+            </label>
+            <label class="theme-param">
+              <span>装饰密度 <em id="themeDecoValue">4 个</em></span>
+              <input type="range" id="themeDeco" min="0" max="6" step="1" value="4" aria-label="装饰密度" />
+            </label>
+          </div>
+        </div>
+      </div>
+
       <!-- 设置页 -->
       <div class="settings-page" id="settingsPage">
         <aside class="settings-nav">
@@ -252,6 +339,9 @@
           </button>
           <button class="settings-nav-item on" data-settings="model">
             <svg class="icon"><use href="#i-sparkle"/></svg><span>模型</span>
+          </button>
+          <button class="settings-nav-item" data-settings="image">
+            <svg class="icon"><use href="#i-image"/></svg><span>图像生成</span>
           </button>
           <button class="settings-nav-item" data-settings="plugins">
             <svg class="icon"><use href="#i-grid"/></svg><span>插件市场</span>
@@ -312,6 +402,10 @@
               <div class="settings-row">
                 <span>自动保存到本地</span>
                 <label class="switch"><input type="checkbox" id="optAutosave" checked /><span class="track"></span></label>
+              </div>
+              <div class="settings-row">
+                <span>应用前预演变更</span>
+                <label class="switch"><input type="checkbox" id="optDiffPreview" checked /><span class="track"></span></label>
               </div>
               <div class="settings-row">
                 <span>PNG 导出倍率</span>
@@ -401,6 +495,39 @@
               <span class="dot"></span>
               <span class="text">未接入模型 · 当前使用内置指令</span>
             </div>
+          </section>
+
+          <!-- 图像生成 -->
+          <section class="settings-section" data-section="image" hidden>
+            <h1 class="settings-title">图像生成</h1>
+            <p class="settings-desc">为封面、章节、内容与结尾页生成氛围图。API Key 只保存在本机浏览器，不会写入文稿、导出文件或截图。</p>
+            <div class="settings-card">
+              <div class="settings-row">
+                <span>启用图片层</span>
+                <label class="switch"><input type="checkbox" id="optImageEnabled" checked /><span class="track"></span></label>
+              </div>
+              <div class="settings-row">
+                <span>接口地址</span>
+                <input class="settings-input" id="imageEndpoint" type="text" placeholder="https://ai.cerintl.com/api/v1/images/generations" />
+              </div>
+              <div class="settings-row">
+                <span>API Key</span>
+                <input class="settings-input" id="imageKey" type="password" placeholder="仅保存在本机" autocomplete="off" />
+              </div>
+              <div class="settings-row">
+                <span>模型</span>
+                <input class="settings-input" id="imageModel" type="text" placeholder="kling-image-o1" />
+              </div>
+              <div class="settings-row">
+                <span>分辨率</span>
+                <input class="settings-input" id="imageResolution" type="text" placeholder="1k" />
+              </div>
+            </div>
+            <div class="settings-actions">
+              <button class="settings-btn" id="imageSaveBtn">保存图片配置</button>
+              <button class="settings-btn ghost" id="imageClearBtn">清除密钥</button>
+            </div>
+            <p class="settings-hint">12 页基准出 4 张图；单张 1024 约 ¥0.2、约 85 秒。生成前会显示预计张数、花费与耗时并等待确认；网络超时不自动重试，避免重复扣费。</p>
           </section>
 
           <!-- 插件市场 -->
@@ -632,6 +759,12 @@
         </div>
       </div>
 
+      <!-- 对话 / 大纲切换（U-03） -->
+      <div class="ai-tabs" id="aiTabs" role="tablist" aria-label="AI 面板">
+        <button class="ai-tab on" data-ai-tab="chat" role="tab" aria-selected="true">对话</button>
+        <button class="ai-tab" data-ai-tab="outline" role="tab" aria-selected="false">大纲</button>
+      </div>
+
       <div class="ai-config" id="aiConfig">
         <div class="ai-field">
           <label>API 地址</label>
@@ -652,6 +785,38 @@
         <p class="ai-tip">配置仅保存在本机浏览器；不配置时使用内置指令助手。</p>
       </div>
 
+      <!-- 大纲面板（U-03 / U-04 / U-08） -->
+      <div class="ai-outline" id="aiOutline" hidden>
+        <div class="outline-head">
+          <span class="outline-title">大纲</span>
+          <span class="outline-count" id="outlineCount">暂无大纲</span>
+        </div>
+        <div class="outline-list" id="outlineList"></div>
+        <div class="outline-empty" id="outlineEmpty">
+          <p class="outline-empty-title">还没有大纲</p>
+          <p class="outline-empty-desc">在对话里输入「做一套 12 页的校园创赛路演，科技感」，生成后在这里修改标题、要点与顺序。</p>
+        </div>
+        <div class="outline-foot">
+          <div class="deck-confirm" id="deckConfirm" hidden>
+            <p class="deck-confirm-line" id="deckConfirmLine">将生成 0 页</p>
+            <p class="deck-confirm-calls" id="deckConfirmCalls">约 0 次模型调用</p>
+            <div class="deck-confirm-mode">
+              <label><input type="radio" name="deckMode" value="append" checked /> 追加</label>
+              <label class="danger"><input type="radio" name="deckMode" value="replace" />
+                <span>替换当前文稿</span>
+                <em id="deckReplaceHint">将删除现有页面（可撤销一次）</em>
+              </label>
+            </div>
+            <div class="deck-confirm-actions">
+              <button class="btn btn-ghost" id="btnDeckBack">返回修改大纲</button>
+              <button class="btn btn-primary" id="btnDeckGenerate">生成并追加</button>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" id="btnOutlineGenerate">生成整套</button>
+          <p class="outline-hint" id="outlineHint">确认大纲后生成；生成期间不改动文稿，完成后一次应用，一次撤销可回退。</p>
+        </div>
+      </div>
+
       <div class="ai-scroll" id="aiScroll">
         <div class="ai-welcome" id="aiWelcome">
           <div class="ai-welcome-brand">
@@ -665,6 +830,11 @@
 
       <div class="ai-composer">
         <div class="ai-attach-list" id="aiAttachList"></div>
+        <!-- 作用域胶囊（U-05） -->
+        <div class="ai-scope" id="aiScope" role="radiogroup" aria-label="作用域">
+          <button type="button" class="ai-scope-btn on" data-scope="page" role="radio" aria-checked="true">本页</button>
+          <button type="button" class="ai-scope-btn" data-scope="deck" role="radio" aria-checked="false">整稿</button>
+        </div>
         <div class="ai-input-card">
           <textarea id="aiInput" rows="1" placeholder="描述你想做的修改，例如：换成深色背景"></textarea>
           <div class="ai-input-tools">

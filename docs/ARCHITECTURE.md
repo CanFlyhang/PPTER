@@ -32,11 +32,11 @@ work.html                   工作台
 
 | 目录 | 职责 | 关键模块 |
 | --- | --- | --- |
-| `js/core` | 全局状态、常量、DOM 引用、工具函数、撤销历史 | `state.js`、`constants.js`、`history.js` |
+| `js/core` | 全局状态、常量、DOM 引用、工具函数、撤销历史、deck schema v2 | `state.js`、`constants.js`、`history.js`、`schema.js` |
 | `js/render` | 画布渲染、元素节点、拖拽缩放、文本编辑、图片滤镜 | `dom.js`、`elements.js`、`interaction.js` |
 | `js/slides` | 幻灯片新建、复制、删除、切换 | `slides.js` |
 | `js/ui` | 自定义下拉框、属性面板、右键菜单 | `dropdown.js`、`inspector.js` |
-| `js/ai` | Agent 群链、模型传输、记忆、任务卡、设计规范、美化守卫 | `loop.js`、`orchestrator.js`、`tools.js`、`design.js`、`beautify.js` |
+| `js/ai` | Agent 群链、模型传输、记忆、任务卡、页级动作、发送范围摘要 | `loop.js`、`orchestrator.js`、`tools.js`、`design.js`、`beautify.js`、`page-actions.js`、`privacy.js` |
 | `js/models` | 模型列表、配置导入导出、连通性测试 | `models.js`、`model-form.js` |
 | `js/settings` | 界面偏好、设置页同步 | `prefs.js`、`panel.js` |
 | `js/storage` | localStorage、JSON 导入导出、PNG 导出 | `io.js` |
@@ -92,7 +92,21 @@ work.html                   工作台
   → 方案评审 → 动作编译 → 代码校验 → 应用
 ```
 
-详细设计见 [AGENT-CHAIN.md](AGENT-CHAIN.md)。
+详细设计见 [AGENT-CHAIN.md](AGENT-CHAIN.md) 与 [SCHEMA-V2.md](SCHEMA-V2.md)。
+
+### 3.3 deck 元数据与序列化边界（2.0-M0）
+
+```text
+state.deck   = { schemaVersion, id, title, createdAt, updatedAt, theme, outline, meta }
+state.slides = 1.0 形态的页数组（含 role/title/notes，元素模型不变）
+state.current= 当前页下标
+
+保存 / 导出：serializeDeck({deck, slides, current}) → schema v2 嵌套文档
+读取 / 导入：hydrateDeck(raw) → {deck, slides, current, migrated, warnings}
+快照：{deck, slides, current}（撤销/重做会把 deck 元数据一起回滚）
+```
+
+取舍：内部状态不做嵌套改造，用一次序列化换取 render / slides / present 零改动。页级动作（`ai/page-actions.js`）在整稿克隆上原子执行，成功后一次性写回并只 `commit()` 一次。
 
 ## 4. 渲染与图片
 
@@ -109,7 +123,8 @@ work.html                   工作台
 
 | 键 | 内容 |
 | --- | --- |
-| `ppter.deck.v1` | 幻灯片文档与当前页 |
+| `ppter.deck.v1` | 幻灯片文档与当前页（键名不变，2.0 起载荷为 schema v2） |
+| `ppter.deck.v1.backup` | 首次从 v1 迁移时的原文备份，只在不存在时写入 |
 | `ppter.ai.config` | 当前 AI 配置 |
 | `ppter.models` | 模型清单（内置 + 自定义） |
 | `ppter.ai.chat.v1` | 对话记忆（最近 40 条） |
@@ -124,11 +139,11 @@ work.html                   工作台
 node tools/check-modules.js
 ```
 
-当前结果：
+当前结果（2.0-M1 实测）：
 
-- 39 个模块
-- 212 条依赖边
-- 11 条历史循环依赖，主要集中在旧 UI / 设置 / 存储模块
+- 52 个模块（M1 新增 `deck/themes.js`、`deck/skeletons.js`、`ai/deck-planner.js`、`ai/deck-run.js`、`ai/deck-memory.js`、`ui/deck-view.js`、`ui/outline-panel.js`、`ui/theme-panel.js`）
+- 281 条依赖边
+- 11 条历史循环依赖，全部为 M0 基线已有；M1 未新增循环
 - AI 核心链已通过动态导入解除 `chat ↔ loop` 循环
 
 后续建议按以下顺序继续拆分：
@@ -143,6 +158,32 @@ node tools/check-modules.js
 node tools/check-modules.js     # 模块图
 node tools/diag.js              # 启动诊断
 node tools/e2e-agent.cjs        # Agent 协作链 E2E
+node tools/e2e-deck.cjs         # M0 契约 + M1 分流回归（115 条）
+node tools/e2e-deck-m1.cjs      # M1：主题 / 骨架 / 大纲 / 失败隔离 / 撤销 / 进度（113 条）
 ```
 
-E2E 使用 Puppeteer + Mock 模型，验证真实 DOM 中的任务卡、步骤顺序、评审失败修复、问答短路和控制台错误。
+E2E 使用 Puppeteer + Mock 模型，验证真实 DOM 中的任务卡、步骤顺序、评审失败修复、问答短路和控制台错误。浏览器路径可用 `CHROME_PATH` / `EDGE_PATH` 指定；`e2e-deck.cjs` 的基线结果见 [M0-BASELINE.md](M0-BASELINE.md)。
+
+## 8. M1 Deck Core 数据流
+
+```
+用户一句主题
+  → ai/loop.js intent（gen_deck · scope=deck）
+  → ai/deck-run.js createOutlineStage
+      → ai/deck-planner.js planDeckOutline（模型；失败本地补齐）
+      → state.deck.outline + commit()（不改页面）
+      → ui/outline-panel.js 大纲卡片 + U-08 确认条
+  → 用户确认（追加 / 替换）
+  → ai/deck-run.js generateStage
+      → buildPageTasks（顺序 = items，按角色取 deck/skeletons.js）
+      → 每页 createPageAgent → layout → review → compile → validate（复用 M0 链）
+      → 单页重试 ≤2；失败隔离，不拖垮其他页
+      → normalizeDeckPage（字号吸附主题、标题对齐骨架）
+      → applyPipelineCompiled(mode:"deck") 一次事务应用（1 个撤销节点）
+      → 回填 outline.slideId/status，Deck 视图与大纲面板同步刷新
+```
+
+- `ui/deck-view.js` 只读 state：缩略图复用 `render/dom.js`，可视区懒渲染；
+- `ui/theme-panel.js` 只改 `state.deck.theme`，不回改既有页；
+- `ai/deck-memory.js` 只存结论，按 deckId 分组、40KB 上限；
+- 生成期间只写 `state.deckRun.preview`，取消或刷新不改文档。

@@ -1,0 +1,400 @@
+{
+  "prompt": "做一套 12 页的校园创赛路演，科技感",
+  "outlineMs": 16136,
+  "generateMs": 241979,
+  "confirmToDoneMs": 159672,
+  "totalMs": 260810,
+  "imageConfirmText": "图片层生成确认将生成 4 张图片（封面 / 章节 / 内容 / 结尾），预计花费 ¥0.80，耗时约 6 分钟。第 1 页 · cover · 16:9 · 让校园设备自己会报修第 4 页 · content · 16:9 · 三条证据说明痛点成立第 9 页 · content · 16:9 · 团队与落地进度第 12 页 · end · 16:9 · 让每栋楼自己报修判废会先重生成 1 次（会计费），仍不合格用程序化抽象背景兜底；网络超时或 5xx 不自动重试，避免重复扣费。API Key 只保存在本机浏览器。跳过图片确认生成",
+  "metrics": {
+    "pages": 12,
+    "imageSlides": [
+      {
+        "page": 1,
+        "role": "cover",
+        "layout": "L02",
+        "hasBackground": true,
+        "imageEls": 0,
+        "image": {
+          "slotId": "cover",
+          "layoutId": "L02",
+          "status": "generated",
+          "ratio": "16:9",
+          "objectPosition": "66% 42%",
+          "mask": {
+            "stops": [
+              [
+                0,
+                0.9739599999999999
+              ],
+              [
+                0.3,
+                0.9558399999999999
+              ],
+              [
+                0.45,
+                0.90752
+              ],
+              [
+                0.62,
+                0.7384
+              ],
+              [
+                0.8,
+                0.53304
+              ],
+              [
+                1,
+                0.44848
+              ]
+            ],
+            "ink": 0.18999999999999997,
+            "direction": "90deg"
+          },
+          "alpha": 1.18,
+          "contrast": {
+            "minContrast": 6.45,
+            "maxMean": 0.0161,
+            "maxStd": 0.007,
+            "sampled": 11,
+            "failed": 0
+          },
+          "rejectReasons": [],
+          "billed": 1
+        }
+      },
+      {
+        "page": 4,
+        "role": "content",
+        "layout": "L09",
+        "hasBackground": true,
+        "imageEls": 0,
+        "image": {
+          "slotId": "content",
+          "layoutId": "L09",
+          "status": "generated",
+          "ratio": "16:9",
+          "objectPosition": "70% 50%",
+          "mask": {
+            "stops": [
+              [
+                0,
+                0.9739599999999999
+              ],
+              [
+                0.3,
+                0.9558399999999999
+              ],
+              [
+                0.45,
+                0.90752
+              ],
+              [
+                0.62,
+                0.7384
+              ],
+              [
+                0.8,
+                0.53304
+              ],
+              [
+                1,
+                0.4726399999999999
+              ]
+            ],
+            "ink": 0.18999999999999997,
+            "direction": "90deg"
+          },
+          "alpha": 1.18,
+          "contrast": {
+            "minContrast": 6.76,
+            "maxMean": 0.011,
+            "maxStd": 0.0044,
+            "sampled": 14,
+            "failed": 0
+          },
+          "rejectReasons": [
+            "右下角疑似水印残留（边缘密度 23%）"
+          ],
+          "billed": 2
+        }
+      },
+      {
+        "page": 9,
+        "role": "content",
+        "layout": "L07",
+        "hasBackground": true,
+        "imageEls": 0,
+        "image": {
+          "slotId": "content",
+          "layoutId": "L09",
+          "status": "generated",
+          "ratio": "16:9",
+          "objectPosition": "70% 50%",
+          "mask": {
+            "stops": [
+              [
+                0,
+                0.97704
+              ],
+              [
+                0.3,
+                0.96816
+              ],
+              [
+                0.45,
+                0.94448
+              ],
+              [
+                0.62,
+                0.8616
+              ],
+              [
+                0.8,
+                0.7609600000000001
+              ],
+              [
+                1,
+                0.7313600000000001
+              ]
+            ],
+            "ink": 0.26,
+            "direction": "90deg"
+          },
+          "alpha": 1.32,
+          "contrast": {
+            "minContrast": 6.83,
+            "maxMean": 0.0102,
+            "maxStd": 0.004,
+            "sampled": 13,
+            "failed": 0
+          },
+          "rejectReasons": [],
+          "billed": 1
+        }
+      },
+      {
+        "page": 12,
+        "role": "end",
+        "layout": "L12",
+        "hasBackground": true,
+        "imageEls": 0,
+        "image": {
+          "slotId": "end",
+          "layoutId": "L12",
+          "status": "generated",
+          "ratio": "16:9",
+          "objectPosition": "50% 50%",
+          "mask": {
+            "stops": [
+              [
+                0,
+                0.96
+              ],
+              [
+                0.45,
+                0.9
+              ],
+              [
+                1,
+                0.72
+              ]
+            ],
+            "ink": 0.45,
+            "direction": "90deg"
+          },
+          "alpha": 1,
+          "contrast": {
+            "minContrast": 7.5,
+            "maxMean": 0.0066,
+            "maxStd": 0.0014,
+            "sampled": 10,
+            "failed": 0
+          },
+          "rejectReasons": [],
+          "billed": 1
+        }
+      }
+    ],
+    "textColors": [
+      "#a1a1aa",
+      "#fafafa",
+      "#7c7c89"
+    ],
+    "overflow": 0,
+    "overlaps": 0,
+    "occlusions": 0,
+    "pageNumberIssues": 0,
+    "imageBytes": 72389,
+    "billed": 5,
+    "layouts": [
+      {
+        "page": 1,
+        "role": "cover",
+        "layout": "L02"
+      },
+      {
+        "page": 2,
+        "role": "agenda",
+        "layout": "L03"
+      },
+      {
+        "page": 3,
+        "role": "section",
+        "layout": "L05"
+      },
+      {
+        "page": 4,
+        "role": "content",
+        "layout": "L09"
+      },
+      {
+        "page": 5,
+        "role": "content",
+        "layout": "L08"
+      },
+      {
+        "page": 6,
+        "role": "content",
+        "layout": "L09"
+      },
+      {
+        "page": 7,
+        "role": "data",
+        "layout": "L10"
+      },
+      {
+        "page": 8,
+        "role": "data",
+        "layout": "L11"
+      },
+      {
+        "page": 9,
+        "role": "content",
+        "layout": "L07"
+      },
+      {
+        "page": 10,
+        "role": "section",
+        "layout": "L06"
+      },
+      {
+        "page": 11,
+        "role": "content",
+        "layout": "L08"
+      },
+      {
+        "page": 12,
+        "role": "end",
+        "layout": "L12"
+      }
+    ],
+    "slopes": [
+      {
+        "page": 1,
+        "elements": 6,
+        "texts": 5,
+        "units": 0
+      },
+      {
+        "page": 2,
+        "elements": 23,
+        "texts": 16,
+        "units": 0
+      },
+      {
+        "page": 3,
+        "elements": 9,
+        "texts": 7,
+        "units": 1
+      },
+      {
+        "page": 4,
+        "elements": 9,
+        "texts": 8,
+        "units": 0
+      },
+      {
+        "page": 5,
+        "elements": 14,
+        "texts": 10,
+        "units": 0
+      },
+      {
+        "page": 6,
+        "elements": 21,
+        "texts": 14,
+        "units": 0
+      },
+      {
+        "page": 7,
+        "elements": 14,
+        "texts": 11,
+        "units": 6
+      },
+      {
+        "page": 8,
+        "elements": 24,
+        "texts": 18,
+        "units": 0
+      },
+      {
+        "page": 9,
+        "elements": 19,
+        "texts": 13,
+        "units": 0
+      },
+      {
+        "page": 10,
+        "elements": 15,
+        "texts": 11,
+        "units": 6
+      },
+      {
+        "page": 11,
+        "elements": 14,
+        "texts": 10,
+        "units": 0
+      },
+      {
+        "page": 12,
+        "elements": 15,
+        "texts": 10,
+        "units": 0
+      }
+    ],
+    "historyPast": 2,
+    "storageMode": "idb"
+  },
+  "pageErrors": [],
+  "summary": "已完成",
+  "exports": {
+    "png": "/workspace/PPTER-4pjb45w9/docs/design/shots-real6/exports/slide-1.png",
+    "pngBytes": 532468,
+    "pptx": "/workspace/PPTER-4pjb45w9/docs/design/shots-real6/exports/ppter-8k-20261216-1151.pptx",
+    "pptxBytes": 9310764,
+    "presentPage": "2 / 12"
+  },
+  "realCost": {
+    "klingBilled": 5,
+    "klingUnit": 0.2,
+    "klingCost": 1,
+    "note": "第三次整稿运行：4 张成品 + 1 次判废重生成；不含前两次试跑与单张验证"
+  },
+  "validation": {
+    "browser": {
+      "width": 1360,
+      "height": 768,
+      "bytes": 1260750,
+      "durationMs": 91276
+    },
+    "curl": {
+      "width": 1360,
+      "height": 768,
+      "bytes": 1021571,
+      "durationMs": 96832
+    },
+    "requestAspect": "16:9",
+    "resolution": "1k",
+    "sizeIgnored": true
+  }
+}

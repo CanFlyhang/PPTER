@@ -3,6 +3,7 @@
  * 模块：js/ai/validate.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
 import { aiApplyAction } from './legacy-actions.js';
+import { validatePageActions } from './page-actions.js';
 import { SLIDE_H, SLIDE_W } from '../core/constants.js';
 import { state } from '../core/state.js';
 
@@ -39,9 +40,10 @@ function aiContrastRatio(a, b) {
  * 代码校验编译结果
  * @param {object} compiled 编译结果
  * @param {object} plan 原始方案
+ * @param {object} [theme] 主题；不传时与 M0 行为完全一致
  * @returns {{ok:boolean, errors:string[], warnings:string[], metrics:object}} 校验报告
  */
-function validatePipelineCompiled(compiled, plan) {
+function validatePipelineCompiled(compiled, plan, theme) {
   const errors = [];
   const warnings = [];
   if (compiled.mode === 'patch') {
@@ -128,6 +130,33 @@ function validatePipelineCompiled(compiled, plan) {
     if (text.fontSize < 10) warnings.push('存在小于 10px 的文本，可读性可能不足');
   });
 
+  // 主题生效时按主题字阶与调色板判定；只增加提醒，不改变错误分级
+  if (theme && typeof theme === 'object') {
+    const scale = theme.typeScale || {};
+    const scaleValues = ['numeral', 'display', 'section', 'title', 'subtitle', 'body', 'caption', 'micro'].map(function (key) {
+      return Number(scale[key]);
+    }).filter(function (value) { return isFinite(value); });
+    texts.forEach(function (text) {
+      const size = Number(text.fontSize);
+      if (!isFinite(size) || !scaleValues.length) return;
+      const hit = scaleValues.some(function (value) { return Math.abs(value - size) <= 2; });
+      if (!hit) warnings.push('字号 ' + size + ' 不在主题 8 档字阶内');
+    });
+    const palette = theme.palette && typeof theme.palette === 'object' ? theme.palette : {};
+    const colors = [palette.primary, palette.secondary, palette.accent]
+      .concat(Array.isArray(palette.neutrals) ? palette.neutrals : [])
+      .filter(function (item) { return typeof item === 'string' && item; })
+      .map(function (item) { return item.toLowerCase(); });
+    if (colors.length) {
+      texts.forEach(function (text) {
+        const color = String(text.color || '').toLowerCase();
+        if (color && colors.indexOf(color) < 0) {
+          warnings.push('文本颜色 ' + text.color + ' 不在主题调色板内');
+        }
+      });
+    }
+  }
+
   return {
     ok: !errors.length,
     errors: errors,
@@ -141,4 +170,40 @@ function validatePipelineCompiled(compiled, plan) {
   };
 }
 
-export { aiColorLuminance, aiContrastRatio, validatePipelineCompiled };
+/**
+ * 校验整稿（页级）编译结果：页数、目标页、角色、备注与背景
+ * 与单页校验分开实现，避免影响 1.0 的 full / patch 链路
+ * @param {object} compiled 编译结果（mode=deck）
+ * @returns {{ok:boolean, errors:string[], warnings:string[], metrics:object}} 校验报告
+ */
+function validateDeckCompiled(compiled) {
+  const errors = [];
+  const warnings = [];
+  if (!compiled || compiled.mode !== 'deck') {
+    return {
+      ok: false,
+      errors: ['编译结果不是整稿模式'],
+      warnings: warnings,
+      metrics: { mode: 'deck', actions: 0 }
+    };
+  }
+  const actions = Array.isArray(compiled.actions) ? compiled.actions : [];
+  // 页级动作在整稿克隆上预演；这里只校验结构，不重复做权限判定
+  const checked = validatePageActions(
+    { deck: state.deck, slides: state.slides, current: state.current },
+    actions,
+    { allowAddPages: true, allowDeletePages: true, allowReorderPages: true }
+  );
+  checked.errors.forEach(function (item) {
+    errors.push(item.code + '：' + item.message);
+  });
+  if (!actions.length) warnings.push('整稿方案没有产生任何页级动作');
+  return {
+    ok: !errors.length,
+    errors: errors,
+    warnings: warnings.slice(0, 8),
+    metrics: { mode: 'deck', actions: actions.length, pages: state.slides.length }
+  };
+}
+
+export { aiColorLuminance, aiContrastRatio, validatePipelineCompiled, validateDeckCompiled };

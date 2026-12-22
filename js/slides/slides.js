@@ -50,8 +50,10 @@ function duplicateSlide(index) {
 
 /**
  * 删除指定幻灯片
+ * @param {number} index 页下标
+ * @param {object} [options] quiet=true 时不弹默认 Toast（由调用方接管撤销提示）
  */
-function deleteSlide(index) {
+function deleteSlide(index, options) {
   if (state.slides.length <= 1) {
     toast('至少需要保留一张幻灯片', 'warn');
     return;
@@ -61,7 +63,7 @@ function deleteSlide(index) {
   state.selection = [];
   commit();
   renderAll();
-  toast('已删除幻灯片');
+  if (!(options && options.quiet)) toast('已删除幻灯片');
 }
 
 /**
@@ -76,6 +78,7 @@ function goToSlide(index) {
   renderThumbnails();
   renderInspector();
   updateStatus();
+  window.dispatchEvent(new CustomEvent('ppter:slide-changed', { detail: { index: index } }));
 }
 
 export { addSlide, duplicateSlide, deleteSlide, goToSlide };

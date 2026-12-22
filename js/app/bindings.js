@@ -3,12 +3,16 @@
  * 模块：js/app/bindings.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
 import { $, el } from '../core/dom.js';
+import { setAiScope } from '../ai/chat.js';
 import { commit, redo, undo } from '../core/history.js';
 import { state } from '../core/state.js';
 import { clamp, currentSlide, findElement, isTypingTarget, selectedElements, toast } from '../core/utils.js';
+import { bindDeckView } from '../ui/deck-view.js';
+import { bindOutlinePanel, setOutlineTab } from '../ui/outline-panel.js';
+import { bindThemePanel } from '../ui/theme-panel.js';
 import { presentNext, renderPresentSlide, startPresent, stopPresent } from '../present/present.js';
 import { applyZoom, renderCanvas, renderSelection, renderThumbnails, updateStatus } from '../render/dom.js';
-import { addText, deleteSelection, duplicateSelection, insertImageFile, pasteClipboard, setSlideBackground, stashSelection } from '../render/elements.js';
+import { addText, checkImageFileSize, deleteSelection, duplicateSelection, insertImageFile, pasteClipboard, setSlideBackground, stashSelection } from '../render/elements.js';
 import { onSlidePointerDown } from '../render/interaction.js';
 import { enterTextEdit } from '../render/text-edit.js';
 import { deleteSlide, duplicateSlide, goToSlide } from '../slides/slides.js';
@@ -97,6 +101,7 @@ function bindInspector() {
       const file = this.files && this.files[0];
       this.value = '';
       if (!file) return;
+      if (!checkImageFileSize(file)) return;
       const reader = new FileReader();
       reader.onload = function () {
         const slide = currentSlide();
@@ -293,4 +298,47 @@ function bindPaste() {
   });
 }
 
-export { bindCanvas, bindSlideList, bindInspector, bindPresenter, bindShortcuts, bindPaste };
+/**
+ * 绑定 Deck Core 相关界面：视图切换、Deck 卡片、大纲与主题面板
+ */
+function bindDeckUi() {
+  bindDeckView();
+  bindOutlinePanel();
+  bindThemePanel();
+
+  // 视图切换时同步作用域默认值（本页 / 整稿）
+  window.addEventListener('ppter:view-changed', function (e) {
+    const mode = e && e.detail ? e.detail.mode : 'canvas';
+    setAiScope(mode === 'deck' ? 'deck' : 'page');
+  });
+
+  // Deck 空态入口
+  window.addEventListener('ppter:open-outline', function () { setOutlineTab('outline'); });
+  window.addEventListener('ppter:focus-deck-input', function () {
+    setAiScope('deck');
+    if (el.aiInput) el.aiInput.focus();
+  });
+
+  // 失败页单页重试（Deck 视图与任务卡共用）
+  window.addEventListener('ppter:retry-page', function (e) {
+    const index = e && e.detail ? Number(e.detail.index) : -1;
+    if (!isFinite(index) || index < 0) return;
+    import('../ai/deck-run.js').then(function (mod) {
+      mod.retryDeckPage(index);
+    }).catch(function (err) {
+      toast('单页重试失败：' + (err && err.message ? err.message : '未知错误'), 'warn');
+    });
+  });
+
+  // 整稿生成中的「停止」入口：只设置取消标记，已生成页不会写入文档
+  window.addEventListener('ppter:deck-stop', function () {
+    import('../ai/deck-run.js').then(function (mod) {
+      mod.cancelDeckRun();
+      toast('已停止生成，本次未修改文稿');
+    }).catch(function () {
+      toast('停止失败，请稍后重试', 'warn');
+    });
+  });
+}
+
+export { bindCanvas, bindSlideList, bindInspector, bindPresenter, bindShortcuts, bindPaste, bindDeckUi };

@@ -2,6 +2,7 @@
  * 总控 Agent：状态摘要、决策与本地策略
  * 模块：js/ai/orchestrator.js（拆分自 index.html，可继续迭代）
  * ============================================================ */
+import { isDeckTask } from './plan.js';
 import { AI_AGENT_TOOL_LIMITS, AI_AGENT_TOOLS, aiPipelineCall } from './transport.js';
 
 /* ---------- 总控 Agent：动态决定下一步与是否停止 ---------- */
@@ -18,8 +19,10 @@ function buildAgentStateSummary(agent) {
     intent: agent.intent ? {
       task: agent.intent.task,
       scope: agent.intent.scope,
+      deck: isDeckTask(agent.intent.task),
       summary: agent.intent.summary,
       targets: agent.intent.targets,
+      pageTargets: agent.intent.pageTargets || [],
       permissions: agent.intent.permissions
     } : null,
     resolution: agent.resolution ? {
@@ -69,6 +72,10 @@ function buildAgentStateSummary(agent) {
       issues: (agent.review.issues || []).slice(0, 6)
     } : null,
     handoffs: (agent.handoffs || []).slice(-6),
+    // 整稿任务卡展示大纲页数（不改变单页跳转规则）
+    outlinePages: agent.context && agent.context.outline && Array.isArray(agent.context.outline.items)
+      ? agent.context.outline.items.length
+      : (agent.intent && agent.intent.pageTargets ? agent.intent.pageTargets.length : 0),
     attachments: (agent.context.attachments || []).map(function (item) {
       return { id: item.id, name: item.name, width: item.width, height: item.height };
     }),
@@ -87,7 +94,8 @@ function buildAgentStateSummary(agent) {
  */
 function agentStateFingerprint(agent) {
   return JSON.stringify([
-    agent.intent ? agent.intent.task + ':' + agent.intent.scope : '',
+    agent.intent ? agent.intent.task + ':' + agent.intent.scope + ':' +
+      (agent.intent.pageTargets || []).join(',') : '',
     agent.resolution ? agent.resolution.mode + ':' + agent.resolution.candidates.map(function (c) { return c.id; }).join(',') : '',
     agent.audit ? 'audit:' + agent.audit.density.label : '',
     agent.content ? 'content:' + agent.content.sections.length : '',
@@ -110,6 +118,10 @@ function agentStateFingerprint(agent) {
  */
 function fallbackAgentDecision(agent) {
   if (!agent.intent) return { next: 'intent', reason: '先理解用户需求与修改范围' };
+  // 整稿任务由 deck 编排器接管，不进入单页 fallback / enforce
+  if (isDeckTask(agent.intent.task)) {
+    return { next: 'finish', reason: '整稿任务由 deck 编排器接管' };
+  }
   const isQa = agent.intent.task === 'qa' || agent.intent.scope === 'none';
   if (isQa) {
     if (!agent.answer) return { next: 'answer', reason: '纯问答，直接生成回答' };
@@ -154,6 +166,8 @@ function fallbackAgentDecision(agent) {
  * @returns {string} 可执行的下一步
  */
 function enforceAgentTransition(next, agent) {
+  // 整稿任务只允许结束，避免总控把它导到单页 plan/compile
+  if (agent.intent && isDeckTask(agent.intent.task)) return 'finish';
   const isQa = agent.intent && (agent.intent.task === 'qa' || agent.intent.scope === 'none');
   if (isQa) return agent.answer ? 'finish' : 'answer';
   const fullPage = !!(agent.intent && agent.intent.scope === 'full_page');

@@ -167,6 +167,7 @@ function bindStageTabs() {
   bindToggle('#optSnap', 'snap');
   bindToggle('#optAutosave', 'autosave');
   bindToggle('#optAiConfirm', 'aiConfirm');
+  bindToggle('#optDiffPreview', 'diffPreview');
 
   const scaleSel = $('#optPngScale');
   if (scaleSel) {

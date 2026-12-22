@@ -329,6 +329,8 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
           badge: card.querySelector('.pipe-badge').textContent,
           steps: steps,
           result: result ? result.textContent : '',
+          privacy: card.querySelector('.pipe-privacy') ? card.querySelector('.pipe-privacy').textContent : '',
+          cardText: card.textContent,
           fontSize: style ? style.fontSize : '',
           fontFamily: style ? style.fontFamily : '',
           titleSize: titleStyle ? titleStyle.fontSize : '',
@@ -361,6 +363,9 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
       normal.log.filter(function (r) { return r.type === 'orchestrator'; }).length === 6,
       normal.log.map(function (r) { return r.type; }));
     check('正常任务无控制台报错', normal.errors.length === 0 && pageErrors.length === 0, normal.errors.concat(pageErrors));
+    // M0：任务卡一行发送范围摘要，且不含 API Key
+    check('任务卡展示发送范围摘要', normal.privacy.indexOf('不含图片像素') >= 0, normal.privacy);
+    check('任务卡不泄露 API Key', normal.cardText.indexOf('test-key') < 0, 'leaked');
 
     // 场景二：评审不通过 → 方案修复 → 再次评审通过
     const repaired = await runPrompt('把正文小字改成楷体并放大', 'review-fail');
